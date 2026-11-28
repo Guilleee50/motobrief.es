@@ -1,9 +1,7 @@
-import type { Forecast } from './forecast';
-import { assess, spells, type HourStatus, type RainLevel, type Spell } from './rules';
-import { dayLabel, dayOf, hourOf } from './time';
-
-/** Primera hora que se muestra para mañana (antes casi nadie sale) */
-const FIRST_HOUR = 6;
+import type { Forecast } from './forecast.ts';
+import { assess, spells, type HourStatus, type RainLevel, type Spell } from './rules.ts';
+import { dayLabel, dayOf, hourOf } from './time.ts';
+import { selectView } from './view.ts';
 
 const LEVEL_TEXT: Record<RainLevel, string> = {
   dry: 'Seco',
@@ -140,20 +138,10 @@ function legend(): HTMLElement {
 
 /** Pinta la previsión dentro de `root`. `now` es la hora actual de la zona ("YYYY-MM-DDTHH:00"). */
 export function renderForecast(root: HTMLElement, forecast: Forecast, now: string): void {
-  const statuses = assess(forecast.hours);
-  const currentIndex = statuses.findIndex((s) => s.time === now);
-  if (currentIndex === -1) throw new Error('La previsión no incluye la hora actual');
+  const view = selectView(assess(forecast.hours), now);
 
-  const current = statuses[currentIndex];
-  const ahead = statuses.slice(currentIndex);
-  const today = dayOf(now);
-  const todayHours = ahead.filter((s) => dayOf(s.time) === today);
-  const tomorrowHours = ahead.filter((s) => dayOf(s.time) !== today && hourOf(s.time) >= FIRST_HOUR);
-  const tomorrow = tomorrowHours[0] ? dayOf(tomorrowHours[0].time) : undefined;
-  const upcoming = spells(ahead.slice(1))[0];
-
-  const parts: HTMLElement[] = [nowCard(current, upcoming), daySection('Hoy', today, todayHours)];
-  if (tomorrow) parts.push(daySection('Mañana', tomorrow, tomorrowHours));
+  const parts: HTMLElement[] = [nowCard(view.current, view.upcoming), daySection('Hoy', view.today.day, view.today.hours)];
+  if (view.tomorrow) parts.push(daySection('Mañana', view.tomorrow.day, view.tomorrow.hours));
   parts.push(legend());
 
   root.replaceChildren(...parts);

@@ -1,4 +1,4 @@
-import type { HourData } from './forecast';
+import type { HourData } from './forecast.ts';
 
 /**
  * Reglas del veredicto. Todos los umbrales están aquí: para ajustar cuándo

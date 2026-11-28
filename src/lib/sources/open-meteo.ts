@@ -1,4 +1,24 @@
-import type { Forecast, HourData } from '../forecast';
+import type { Forecast, HourData } from '../forecast.ts';
+import type { Zone } from '../zones.ts';
+
+export const OPEN_METEO_ORIGIN = 'https://api.open-meteo.com';
+
+/**
+ * Consulta a Open-Meteo para una zona (ruta + parámetros, sin el dominio).
+ * - past_days=1: incluye ayer, para saber si el suelo sigue mojado justo después de medianoche
+ * - forecast_days=3: aunque la respuesta esté en caché unos minutos, "mañana" siempre está completo
+ */
+export function openMeteoPath(zone: Zone): string {
+  const params = new URLSearchParams({
+    latitude: String(zone.lat),
+    longitude: String(zone.lon),
+    hourly: 'precipitation,precipitation_probability',
+    timezone: zone.timezone,
+    past_days: '1',
+    forecast_days: '3',
+  });
+  return `/v1/forecast?${params}`;
+}
 
 /** Lo que usamos de la respuesta de https://api.open-meteo.com/v1/forecast */
 interface OpenMeteoHourly {

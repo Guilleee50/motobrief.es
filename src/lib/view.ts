@@ -1,0 +1,35 @@
+import type { HourStatus, Spell } from './rules.ts';
+import { spells } from './rules.ts';
+import { dayOf, hourOf } from './time.ts';
+
+/** Primera hora que se muestra para mañana (antes casi nadie sale) */
+export const FIRST_HOUR = 6;
+
+export interface ForecastView {
+  current: HourStatus;
+  today: { day: string; hours: HourStatus[] };
+  tomorrow?: { day: string; hours: HourStatus[] };
+  /** Próximo tramo con lluvia o posible lluvia después de la hora actual */
+  upcoming?: Spell;
+}
+
+/** Elige qué horas se enseñan: desde ahora hasta las 23 h de hoy, y mañana de 6 a 23 h. */
+export function selectView(statuses: HourStatus[], now: string): ForecastView {
+  const currentIndex = statuses.findIndex((s) => s.time === now);
+  if (currentIndex === -1) throw new Error('La previsión no incluye la hora actual');
+
+  const ahead = statuses.slice(currentIndex);
+  const today = dayOf(now);
+  const tomorrowDay = ahead.map((s) => dayOf(s.time)).find((d) => d !== today);
+
+  const view: ForecastView = {
+    current: statuses[currentIndex],
+    today: { day: today, hours: ahead.filter((s) => dayOf(s.time) === today) },
+    upcoming: spells(ahead.slice(1))[0],
+  };
+  if (tomorrowDay) {
+    const hours = ahead.filter((s) => dayOf(s.time) === tomorrowDay && hourOf(s.time) >= FIRST_HOUR);
+    if (hours.length > 0) view.tomorrow = { day: tomorrowDay, hours };
+  }
+  return view;
+}

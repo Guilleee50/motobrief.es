@@ -1,11 +1,24 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
+import { OPEN_METEO_ORIGIN, openMeteoPath } from './src/lib/sources/open-meteo.ts';
+import { DEFAULT_ZONE } from './src/lib/zones.ts';
 
 // https://astro.build/config
 export default defineConfig({
   site: 'https://motobrief.es',
   vite: {
     plugins: [tailwindcss()],
+    server: {
+      // Solo en desarrollo (npm run dev): /api/lluvia va directo a Open-Meteo.
+      // En producción lo resuelve nginx con caché.
+      proxy: {
+        '/api/lluvia': {
+          target: OPEN_METEO_ORIGIN,
+          changeOrigin: true,
+          rewrite: () => openMeteoPath(DEFAULT_ZONE),
+        },
+      },
+    },
   },
 });
