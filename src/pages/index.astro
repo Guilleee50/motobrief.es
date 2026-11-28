@@ -3,31 +3,95 @@ import Layout from '../layouts/Layout.astro';
 import { DEFAULT_ZONE } from '../lib/zones';
 ---
 <Layout>
-  <div class="mb-4 flex items-baseline justify-between gap-3">
-    <h1 class="text-2xl font-bold">¿Llueve en {DEFAULT_ZONE.name}?</h1>
-    <span class="shrink-0 rounded-full border border-maybe px-2 py-0.5 text-xs text-maybe">Datos de ejemplo</span>
-  </div>
+  <h1 class="mb-1 text-2xl font-bold">¿Llueve en {DEFAULT_ZONE.name}?</h1>
+  <p id="status" class="mb-4 min-h-5 text-xs text-muted" aria-live="polite"></p>
 
-  <div id="forecast" class="space-y-8" aria-live="polite">
+  <div id="forecast" class="space-y-8">
     <p class="text-muted">Cargando previsión…</p>
     <noscript><p class="text-fg">Hace falta JavaScript para ver la previsión.</p></noscript>
   </div>
+
+  <p class="mt-8 text-xs text-muted">
+    Previsión de
+    <a class="underline underline-offset-2 hover:text-fg" href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
+    (<a class="underline underline-offset-2 hover:text-fg" href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
+    interpretada por motobrief para ir en moto. Es una previsión: mira el cielo antes de salir.
+  </p>
 </Layout>
 
 <script>
-  // Paso 1: datos de ejemplo. En el paso 2 vendrán de /api/lluvia.
-  import sample from '../fixtures/open-meteo-bcn.json';
-  import { fromOpenMeteo } from '../lib/sources/open-meteo';
+  import { fetchForecast } from '../lib/api';
+  import type { Forecast } from '../lib/forecast';
   import { renderForecast } from '../lib/render';
-  import { DEFAULT_ZONE } from '../lib/zones';
+  import { currentHour } from '../lib/time';
+  import { DEFAULT_ZONE as zone } from '../lib/zones';
 
-  const SAMPLE_NOW = '2026-11-28T09:00';
+  /** Cada cuánto se vuelve a pedir la previsión si la página sigue abierta */
+  const REFRESH_MS = 15 * 60 * 1000;
+
   const root = document.getElementById('forecast')!;
+  const status = document.getElementById('status')!;
+  const clock = new Intl.DateTimeFormat('es-ES', { timeZone: zone.timezone, hour: '2-digit', minute: '2-digit' });
 
-  try {
-    renderForecast(root, fromOpenMeteo(sample, DEFAULT_ZONE.id), SAMPLE_NOW);
-  } catch (err) {
-    console.error(err);
-    root.textContent = 'No se ha podido mostrar la previsión.';
+  let forecast: Forecast | null = null;
+  let fetchedAt = 0;
+  let shownHour = '';
+  let loading = false;
+
+  function showError(message: string) {
+    const p = document.createElement('p');
+    p.className = 'text-fg';
+    p.textContent = message;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'mt-3 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm hover:border-muted';
+    retry.textContent = 'Reintentar';
+    retry.addEventListener('click', () => load());
+    root.replaceChildren(p, retry);
   }
+
+  function draw() {
+    if (!forecast) return;
+    const now = currentHour(zone.timezone);
+    try {
+      renderForecast(root, forecast, now);
+      shownHour = now;
+    } catch (err) {
+      console.error(err);
+      showError('La previsión recibida no cubre la hora actual. Prueba de nuevo en unos minutos.');
+    }
+  }
+
+  async function load() {
+    if (loading) return;
+    loading = true;
+    status.textContent = 'Actualizando…';
+    try {
+      forecast = await fetchForecast(zone);
+      fetchedAt = Date.now();
+      status.textContent = `Previsión consultada a las ${clock.format(fetchedAt)}`;
+    } catch (err) {
+      console.error(err);
+      if (forecast) {
+        status.textContent = `No se ha podido actualizar. Mostrando la previsión de las ${clock.format(fetchedAt)}.`;
+      } else {
+        status.textContent = '';
+        showError('No se ha podido cargar la previsión. Puede ser un problema momentáneo de la fuente de datos.');
+      }
+    } finally {
+      loading = false;
+      draw();
+    }
+  }
+
+  /** Cada minuto (y al volver a la pestaña): datos nuevos si toca, o repintar si ha cambiado la hora */
+  function tick() {
+    if (document.hidden) return;
+    if (Date.now() - fetchedAt >= REFRESH_MS) load();
+    else if (currentHour(zone.timezone) !== shownHour) draw();
+  }
+
+  setInterval(tick, 60_000);
+  document.addEventListener('visibilitychange', tick);
+  load();
 </script>
