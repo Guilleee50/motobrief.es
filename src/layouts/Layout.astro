@@ -1,0 +1,41 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'motobrief — ¿Llueve para ir en moto?',
+  description = 'Lluvia hora a hora en Barcelona pensada para ir en moto: si llueve, si puede llover y si el suelo sigue mojado.',
+} = Astro.props;
+
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:locale" content="es_ES" />
+    <meta name="twitter:card" content="summary" />
+  </head>
+  <body class="min-h-dvh flex flex-col bg-bg text-fg font-sans antialiased">
+    <Header />
+    <main class="flex-1 mx-auto w-full max-w-2xl px-4 py-6">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

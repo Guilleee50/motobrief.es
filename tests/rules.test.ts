@@ -1,0 +1,45 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { assess, nextHour, rainLevel, spells, THRESHOLDS } from '../src/lib/rules.ts';
+import type { HourData } from '../src/lib/forecast.ts';
+
+const h = (hour: number, rainMm = 0, rainProb: number | null = 0): HourData => ({
+  time: `2026-11-28T${String(hour).padStart(2, '0')}:00`,
+  rainMm,
+  rainProb,
+});
+
+test('rainLevel: seco, puede llover y lluvia según los umbrales', () => {
+  assert.equal(rainLevel(h(9, 0, 0)), 'dry');
+  assert.equal(rainLevel(h(9, 0, THRESHOLDS.maybeProb - 1)), 'dry');
+  assert.equal(rainLevel(h(9, 0, THRESHOLDS.maybeProb)), 'maybe');
+  assert.equal(rainLevel(h(9, 0, THRESHOLDS.rainProb)), 'rain');
+  assert.equal(rainLevel(h(9, THRESHOLDS.rainMm, 0)), 'rain');
+  assert.equal(rainLevel(h(9, 0.1, null)), 'dry');
+});
+
+test('assess: suelo mojado durante las horas siguientes a la lluvia, y no más', () => {
+  const hours = [h(6, 1), h(7), h(8), h(9), h(10)];
+  const wet = assess(hours).map((s) => s.wetRoad);
+  // 6 llueve (no es "mojado", es lluvia); 7-9 dentro de la ventana; 10 ya fuera
+  assert.deepEqual(wet, [false, true, true, true, false]);
+  assert.equal(THRESHOLDS.wetRoadHours, 3);
+});
+
+test('assess: la llovizna por debajo del umbral no marca el suelo mojado', () => {
+  const wet = assess([h(6, 0.1), h(7)]).map((s) => s.wetRoad);
+  assert.deepEqual(wet, [false, false]);
+});
+
+test('spells: agrupa horas seguidas del mismo nivel', () => {
+  const result = spells(assess([h(17), h(18, 1), h(19, 2), h(20, 0, 40), h(21), h(22, 0.5)]));
+  assert.deepEqual(result, [
+    { level: 'rain', from: '2026-11-28T18:00', to: '2026-11-28T20:00' },
+    { level: 'maybe', from: '2026-11-28T20:00', to: '2026-11-28T21:00' },
+    { level: 'rain', from: '2026-11-28T22:00', to: '2026-11-28T23:00' },
+  ]);
+});
+
+test('nextHour: cambia de día y de mes', () => {
+  assert.equal(nextHour('2026-11-30T23:00'), '2026-12-01T00:00');
+});

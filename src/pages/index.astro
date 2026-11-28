@@ -1,0 +1,33 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { DEFAULT_ZONE } from '../lib/zones';
+---
+<Layout>
+  <div class="mb-4 flex items-baseline justify-between gap-3">
+    <h1 class="text-2xl font-bold">¿Llueve en {DEFAULT_ZONE.name}?</h1>
+    <span class="shrink-0 rounded-full border border-maybe px-2 py-0.5 text-xs text-maybe">Datos de ejemplo</span>
+  </div>
+
+  <div id="forecast" class="space-y-8" aria-live="polite">
+    <p class="text-muted">Cargando previsión…</p>
+    <noscript><p class="text-fg">Hace falta JavaScript para ver la previsión.</p></noscript>
+  </div>
+</Layout>
+
+<script>
+  // Paso 1: datos de ejemplo. En el paso 2 vendrán de /api/lluvia.
+  import sample from '../fixtures/open-meteo-bcn.json';
+  import { fromOpenMeteo } from '../lib/sources/open-meteo';
+  import { renderForecast } from '../lib/render';
+  import { DEFAULT_ZONE } from '../lib/zones';
+
+  const SAMPLE_NOW = '2026-11-28T09:00';
+  const root = document.getElementById('forecast')!;
+
+  try {
+    renderForecast(root, fromOpenMeteo(sample, DEFAULT_ZONE.id), SAMPLE_NOW);
+  } catch (err) {
+    console.error(err);
+    root.textContent = 'No se ha podido mostrar la previsión.';
+  }
+</script>

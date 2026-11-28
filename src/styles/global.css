@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/*
+ * Colores con nombre de su función (fondo, texto, estados de lluvia).
+ * Las clases de Tailwind usan estos nombres (bg-bg, text-muted, bg-rain...),
+ * así el modo claro/oscuro se cambia aquí y no en cada componente.
+ */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-bg: #fafafa;
+  --color-surface: #ffffff;
+  --color-border: #e4e4e7;
+  --color-fg: #18181b;
+  --color-muted: #52525b;
+
+  /* Estados: seco, puede llover, lluvia */
+  --color-dry: #16a34a;
+  --color-dry-soft: #dcfce7;
+  --color-maybe: #d97706;
+  --color-maybe-soft: #fef3c7;
+  --color-rain: #2563eb;
+  --color-rain-soft: #dbeafe;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #09090b;
+    --color-surface: #18181b;
+    --color-border: #27272a;
+    --color-fg: #f4f4f5;
+    --color-muted: #a1a1aa;
+
+    --color-dry: #4ade80;
+    --color-dry-soft: #14532d;
+    --color-maybe: #fbbf24;
+    --color-maybe-soft: #713f12;
+    --color-rain: #60a5fa;
+    --color-rain-soft: #1e3a8a;
+  }
+}
+
+:root {
+  color-scheme: light dark;
+}
