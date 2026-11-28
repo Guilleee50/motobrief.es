@@ -15,6 +15,8 @@ src/lib/view.ts                Qué horas se enseñan (hoy desde ahora, mañana 
 src/lib/render.ts              Pinta la previsión en la página (en el navegador)
 src/lib/zones.ts               Zonas disponibles
 src/lib/time.ts                Hora local de la zona y formato de fechas
+deploy/nginx.conf              nginx de producción: web estática + /api/lluvia con caché
+Dockerfile                     Imagen: build (con tests) + nginx sin privilegios
 tests/                         Tests de reglas y adaptador (node --test), con datos de ejemplo en tests/fixtures/
 ```
 
@@ -28,9 +30,19 @@ tests/                         Tests de reglas y adaptador (node --test), con da
 La web pide la previsión a `/api/lluvia`, que devuelve la respuesta de Open-Meteo para la consulta de `openMeteoPath()` (`src/lib/sources/open-meteo.ts`):
 
 - **Desarrollo** (`npm run dev` y `npm run preview`): el proxy de Vite (`astro.config.mjs`) la reenvía a Open-Meteo.
-- **Producción**: nginx la reenvía con caché de 15 minutos, así Open-Meteo recibe la misma consulta como mucho cuatro veces por hora, venga quien venga. Si cambia `openMeteoPath()`, hay que cambiar también la consulta de nginx.
+- **Producción** (`deploy/nginx.conf`): nginx la reenvía con caché de 15 minutos, así Open-Meteo recibe la consulta como mucho cuatro veces por hora, venga quien venga. Detalles:
+  - La consulta es fija: los parámetros del visitante se ignoran, así que no sirve como proxy abierto.
+  - A Open-Meteo no le llega nada del visitante (ni IP, ni cookies, ni navegador).
+  - Si Open-Meteo falla, se sirve la última respuesta buena.
+  - Si cambia `openMeteoPath()`, hay que cambiar la consulta de `deploy/nginx.conf`: `tests/deploy.test.ts` falla si no coinciden.
 
 Open-Meteo es gratis para webs sin publicidad ni suscripciones (máx. 10.000 llamadas/día) y exige enlazar Open-Meteo y la licencia CC BY 4.0 junto a los datos. Si algún día hay anuncios, hace falta su plan de pago u otra fuente.
+
+## Despliegue
+
+La imagen se construye con el `Dockerfile` de este repo (los tests se ejecutan en el build: si fallan, no hay imagen). El `compose.yml` y las instrucciones de despliegue del servidor están en el repo de infraestructura (homelab), no aquí.
+
+La CSP de nginx solo permite scripts, estilos y conexiones al propio dominio. Por eso Astro no incrusta CSS (`inlineStylesheets: 'never'`). Si algún día hace falta un recurso externo, hay que añadirlo a la CSP.
 
 ## Comandos
 

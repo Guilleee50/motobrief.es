@@ -7,6 +7,10 @@ import { DEFAULT_ZONE } from './src/lib/zones.ts';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://motobrief.es',
+  build: {
+    // CSS siempre en archivo aparte (nunca incrustado): la CSP de nginx solo permite estilos propios
+    inlineStylesheets: 'never',
+  },
   vite: {
     plugins: [tailwindcss()],
     server: {
