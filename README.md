@@ -18,6 +18,7 @@ src/lib/time.ts                Hora local de la zona y formato de fechas
 deploy/nginx.conf              nginx de producción: web estática + /api/lluvia con caché
 Dockerfile                     Imagen: build (con tests) + nginx sin privilegios
 tests/                         Tests de reglas y adaptador (node --test), con datos de ejemplo en tests/fixtures/
+tools/comparar-modelos.py      Compara modelos de Open-Meteo con la lluvia observada por Meteocat (no entra en la web)
 ```
 
 - **Otra fuente de datos**: un adaptador nuevo en `src/lib/sources/` que devuelva un `Forecast`.
@@ -36,7 +37,20 @@ La web pide la previsión a `/api/lluvia`, que devuelve la respuesta de Open-Met
   - Si Open-Meteo falla, se sirve la última respuesta buena.
   - Si cambia `openMeteoPath()`, hay que cambiar la consulta de `deploy/nginx.conf`: `tests/deploy.test.ts` falla si no coinciden.
 
-Open-Meteo es gratis para webs sin publicidad ni suscripciones (máx. 10.000 llamadas/día) y exige enlazar Open-Meteo y la licencia CC BY 4.0 junto a los datos. Si algún día hay anuncios, hace falta su plan de pago u otra fuente.
+### Modelos
+
+La consulta pide dos modelos a la vez (`models=best_match,meteofrance_arome_france_hd`):
+
+- **mm de lluvia**: AROME HD de Météo-France (1,5 km). No da probabilidad y llega a unas 42-48 h vista; en las horas que no cubre se usan los mm de `best_match`.
+- **Probabilidad**: `best_match` (el modelo por defecto de Open-Meteo).
+
+Se eligió así comparando un año de previsiones con los pluviómetros de Meteocat en Barcelona (`tools/comparar-modelos.py`, resultados en su cabecera): detecta más horas de lluvia y da menos falsas alarmas que `best_match` solo. Para repetir la comparación (p. ej. antes de cambiar umbrales o modelos):
+
+```bash
+python3 tools/comparar-modelos.py --desde 2025-12-01 --hasta 2026-11-30
+```
+
+Open-Meteo es gratis para webs sin publicidad ni suscripciones (máx. 10.000 llamadas/día) y exige enlazar Open-Meteo y la licencia CC BY 4.0 junto a los datos; la página menciona también a Météo-France, de quien es el modelo AROME. Si algún día hay anuncios, hace falta su plan de pago u otra fuente.
 
 ## Despliegue
 
