@@ -18,6 +18,8 @@ src/lib/time.ts                Hora local de la zona y formato de fechas
 deploy/nginx.conf              nginx de producción: web estática + /api/lluvia con caché
 Dockerfile                     Imagen: build (con tests) + nginx sin privilegios
 tests/                         Tests de reglas y adaptador (node --test), con datos de ejemplo en tests/fixtures/
+assets/                        SVG fuente de los iconos y de la imagen al compartir (los PNG van en public/)
+tools/generar-imagenes.sh      Genera los PNG de public/ a partir de assets/ (Chromium en Docker)
 tools/comparar-modelos.py      Compara modelos de Open-Meteo con la lluvia observada por Meteocat (no entra en la web)
 ```
 
@@ -25,6 +27,13 @@ tools/comparar-modelos.py      Compara modelos de Open-Meteo con la lluvia obser
 - **Cambiar cuándo cuenta como lluvia**: `THRESHOLDS` en `src/lib/rules.ts`.
 - **Otra zona**: una entrada en `src/lib/zones.ts`.
 - Los imports entre archivos de `src/lib/` llevan la extensión `.ts`: los tests los ejecuta Node directamente, sin Vite.
+
+## App instalable (PWA) e imagen al compartir
+
+- `public/manifest.webmanifest` + iconos: se puede añadir a la pantalla de inicio y se abre como una app. Sin service worker: sin conexión no funciona (de momento).
+- `public/og.png`: imagen al compartir el enlace (WhatsApp, Telegram...).
+- Si cambias un SVG de `assets/`, regenera los PNG con `sh tools/generar-imagenes.sh`. `tests/pwa.test.ts` comprueba que existen y miden lo que dice el manifest.
+- `/sitemap.xml` sale de `src/pages/sitemap.xml.ts`: al añadir una página, añadirla a `PAGES`.
 
 ## La previsión: `/api/lluvia`
 
