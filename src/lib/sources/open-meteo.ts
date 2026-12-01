@@ -1,4 +1,5 @@
 import type { Forecast, HourData } from '../forecast.ts';
+import { previousHour } from '../time.ts';
 import type { Zone } from '../zones.ts';
 
 export const OPEN_METEO_ORIGIN = 'https://api.open-meteo.com';
@@ -27,7 +28,13 @@ interface OpenMeteoHourly {
   precipitation_probability: (number | null)[];
 }
 
-/** Traduce una respuesta de Open-Meteo al formato propio. Lanza un error si no tiene la forma esperada. */
+/**
+ * Traduce una respuesta de Open-Meteo al formato propio. Lanza un error si no tiene la forma esperada.
+ *
+ * Open-Meteo da la lluvia (mm y probabilidad) de la hora ANTERIOR a cada marca: el dato de las
+ * 18:00 es la lluvia de 17 a 18 h. El formato propio la etiqueta con la hora en que empieza
+ * (17:00), así que aquí se resta una hora a cada marca.
+ */
 export function fromOpenMeteo(raw: unknown, zoneId: string): Forecast {
   const hourly = (raw as { hourly?: OpenMeteoHourly } | null)?.hourly;
   if (
@@ -42,7 +49,7 @@ export function fromOpenMeteo(raw: unknown, zoneId: string): Forecast {
   }
 
   const hours: HourData[] = hourly.time.map((time, i) => ({
-    time,
+    time: previousHour(time),
     rainMm: hourly.precipitation[i] ?? 0,
     rainProb: hourly.precipitation_probability[i] ?? null,
   }));
