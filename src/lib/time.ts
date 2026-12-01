@@ -30,3 +30,10 @@ export function dayLabel(day: string): string {
     month: 'long',
   }).format(new Date(`${day}T12:00:00Z`));
 }
+
+/** "2026-11-29T00:00" -> "2026-11-28T23:00" (sin depender de la zona horaria del navegador). */
+export function previousHour(time: string): string {
+  const d = new Date(`${time}:00Z`);
+  d.setUTCHours(d.getUTCHours() - 1);
+  return d.toISOString().slice(0, 16);
+}

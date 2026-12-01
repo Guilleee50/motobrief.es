@@ -6,11 +6,11 @@
 
 /** Datos de una hora. */
 export interface HourData {
-  /** Hora local de la zona, "YYYY-MM-DDTHH:00" */
+  /** Hora local de la zona en que empieza la hora, "YYYY-MM-DDTHH:00": "18:00" es de 18 a 19 h */
   time: string;
-  /** Lluvia caída durante la hora anterior, en mm */
+  /** Lluvia entre `time` y una hora después, en mm */
   rainMm: number;
-  /** Probabilidad de lluvia, 0-100 (null si la fuente no la da, p. ej. en horas pasadas) */
+  /** Probabilidad de lluvia entre `time` y una hora después, 0-100 (null si la fuente no la da, p. ej. en horas pasadas) */
   rainProb: number | null;
 }
 
