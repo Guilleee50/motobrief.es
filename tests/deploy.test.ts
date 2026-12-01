@@ -21,3 +21,7 @@ test('nginx: www.motobrief.es redirige al dominio principal', () => {
   assert.ok(/server_name www\.motobrief\.es;\s+server_tokens off;\s+return 301 https:\/\/motobrief\.es\$request_uri;/.test(nginx));
   assert.ok(nginx.includes('listen 8080 default_server;'), 'el server principal debe ser el default_server');
 });
+
+test('nginx: el manifest se sirve como application/manifest+json', () => {
+  assert.ok(/location = \/manifest\.webmanifest \{\s+default_type application\/manifest\+json;/.test(nginx));
+});

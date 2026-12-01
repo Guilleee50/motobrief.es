@@ -1,0 +1,18 @@
+{
+  "name": "motobrief — ¿Llueve para ir en moto?",
+  "short_name": "motobrief",
+  "description": "Lluvia hora a hora en Barcelona pensada para ir en moto: si llueve, si puede llover y si el suelo sigue mojado.",
+  "lang": "es",
+  "dir": "ltr",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c4a6e",
+  "theme_color": "#0c4a6e",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
