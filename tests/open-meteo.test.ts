@@ -3,14 +3,20 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fromOpenMeteo, openMeteoPath } from '../src/lib/sources/open-meteo.ts';
 
-test('fromOpenMeteo: traduce la respuesta al formato propio (la lluvia de las 10:00 es de 9 a 10 h)', () => {
-  const raw = {
-    hourly: {
-      time: ['2026-11-28T09:00', '2026-11-28T10:00'],
-      precipitation: [0.4, null],
-      precipitation_probability: [70, null],
-    },
+/** Respuesta con los dos modelos, como la devuelve Open-Meteo */
+function response(time: string[], hd: (number | null)[] | undefined, mm: (number | null)[], prob: (number | null)[]) {
+  const hourly: Record<string, unknown> = {
+    time,
+    precipitation_best_match: mm,
+    precipitation_probability_best_match: prob,
+    precipitation_probability_meteofrance_arome_france_hd: time.map(() => null),
   };
+  if (hd) hourly.precipitation_meteofrance_arome_france_hd = hd;
+  return { hourly };
+}
+
+test('fromOpenMeteo: mm de AROME HD, probabilidad del modelo por defecto (la lluvia de las 10:00 es de 9 a 10 h)', () => {
+  const raw = response(['2026-11-28T09:00', '2026-11-28T10:00'], [0.4, 0], [0, 1.5], [70, null]);
   assert.deepEqual(fromOpenMeteo(raw, 'barcelona'), {
     zoneId: 'barcelona',
     hours: [
@@ -20,17 +26,33 @@ test('fromOpenMeteo: traduce la respuesta al formato propio (la lluvia de las 10
   });
 });
 
+test('fromOpenMeteo: donde AROME HD no llega, mm del modelo por defecto', () => {
+  const raw = response(['2026-11-29T22:00', '2026-11-29T23:00'], [0.3, null], [0, 2.1], [10, 80]);
+  assert.deepEqual(
+    fromOpenMeteo(raw, 'barcelona').hours.map((h) => h.rainMm),
+    [0.3, 2.1],
+  );
+});
+
+test('fromOpenMeteo: si falta AROME HD entero, todo con el modelo por defecto', () => {
+  const raw = response(['2026-11-28T09:00'], undefined, [0.8], [50]);
+  assert.equal(fromOpenMeteo(raw, 'barcelona').hours[0].rainMm, 0.8);
+});
+
 test('fromOpenMeteo: la primera hora de un día pasa al día anterior', () => {
-  const raw = { hourly: { time: ['2026-12-01T00:00'], precipitation: [1.2], precipitation_probability: [80] } };
+  const raw = response(['2026-12-01T00:00'], [1.2], [0], [80]);
   assert.equal(fromOpenMeteo(raw, 'barcelona').hours[0].time, '2026-11-30T23:00');
 });
 
 test('fromOpenMeteo: rechaza respuestas incompletas', () => {
   assert.throws(() => fromOpenMeteo(null, 'barcelona'));
   assert.throws(() => fromOpenMeteo({ error: true, reason: 'x' }, 'barcelona'));
-  assert.throws(() =>
-    fromOpenMeteo({ hourly: { time: ['a', 'b'], precipitation: [0], precipitation_probability: [0, 0] } }, 'barcelona'),
-  );
+  // Sin el modelo por defecto (falta la probabilidad)
+  assert.throws(() => fromOpenMeteo({ hourly: { time: ['a'], precipitation_meteofrance_arome_france_hd: [0] } }, 'barcelona'));
+  // Formato de un solo modelo (sin sufijos)
+  assert.throws(() => fromOpenMeteo({ hourly: { time: ['a'], precipitation: [0], precipitation_probability: [0] } }, 'barcelona'));
+  // Longitudes distintas
+  assert.throws(() => fromOpenMeteo(response(['a', 'b'], [0, 0], [0], [0, 0]), 'barcelona'));
 });
 
 test('fromOpenMeteo: los datos de ejemplo son válidos', () => {
@@ -41,12 +63,13 @@ test('fromOpenMeteo: los datos de ejemplo son válidos', () => {
   assert.deepEqual(hours.find((h) => h.rainMm === 1.2), { time: '2026-11-28T17:00', rainMm: 1.2, rainProb: 80 });
 });
 
-test('openMeteoPath: consulta fija con lluvia, ayer y tres días', () => {
+test('openMeteoPath: consulta fija con lluvia, dos modelos, ayer y tres días', () => {
   const path = openMeteoPath({ id: 'x', name: 'X', lat: 41.39, lon: 2.17, timezone: 'Europe/Madrid' });
   const url = new URL(path, 'https://api.open-meteo.com');
   assert.equal(url.pathname, '/v1/forecast');
   assert.equal(url.searchParams.get('latitude'), '41.39');
   assert.equal(url.searchParams.get('hourly'), 'precipitation,precipitation_probability');
+  assert.equal(url.searchParams.get('models'), 'best_match,meteofrance_arome_france_hd');
   assert.equal(url.searchParams.get('timezone'), 'Europe/Madrid');
   assert.equal(url.searchParams.get('past_days'), '1');
   assert.equal(url.searchParams.get('forecast_days'), '3');
