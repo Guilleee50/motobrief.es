@@ -1,48 +1,80 @@
 @import "tailwindcss";
 
+/* Archivo con ancho variable (titulares anchos). Solo latin: cubre el castellano */
+@font-face {
+  font-family: "Archivo";
+  src: url("@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
 /*
- * Colores con nombre de su función (fondo, texto, estados de lluvia).
- * Las clases de Tailwind usan estos nombres (bg-bg, text-muted, bg-rain...),
- * así el modo claro/oscuro se cambia aquí y no en cada componente.
+ * Colores con nombre de su función. Las clases de Tailwind usan estos nombres
+ * (bg-hero, text-muted, bg-rain...), así el modo claro/oscuro se cambia aquí y no
+ * en cada componente.
+ *
+ * hero: la pantalla, del color de la respuesta (data-state del <body>; sin estado,
+ * mientras carga o si falla). sheet: la hoja con los días. dry/maybe/rain: las barras.
  */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --color-bg: #fafafa;
-  --color-surface: #ffffff;
-  --color-border: #e4e4e7;
-  --color-fg: #18181b;
-  --color-muted: #52525b;
+  --color-hero: #e9eceb;
+  --color-hero-fg: #14181a;
+  --color-sheet: #ffffff;
+  --color-fg: #14181a;
+  --color-muted: #565e66;
+  --color-line: #e3e6e8;
 
-  /* Estados: seco, puede llover, lluvia */
-  --color-dry: #16a34a;
-  --color-dry-soft: #dcfce7;
-  --color-maybe: #d97706;
-  --color-maybe-soft: #fef3c7;
-  --color-rain: #2563eb;
-  --color-rain-soft: #dbeafe;
+  --color-dry: #a8e6c1;
+  --color-maybe: #ffb02e;
+  --color-rain: #1f4fd8;
   /* Aviso de viento (rachas) */
-  --color-wind: #7c3aed;
+  --color-wind: #6d28d9;
 }
+
+body[data-state="dry"] { --color-hero: #a8e6c1; }
+body[data-state="maybe"] { --color-hero: #ffb02e; }
+body[data-state="rain"] { --color-hero: #1f4fd8; --color-hero-fg: #ffffff; }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: #09090b;
-    --color-surface: #18181b;
-    --color-border: #27272a;
-    --color-fg: #f4f4f5;
-    --color-muted: #a1a1aa;
+    --color-hero: #22262a;
+    --color-hero-fg: #f1f4f3;
+    --color-sheet: #15181b;
+    --color-fg: #f1f4f3;
+    --color-muted: #a3abb2;
+    --color-line: #30363b;
 
-    --color-dry: #4ade80;
-    --color-dry-soft: #14532d;
-    --color-maybe: #fbbf24;
-    --color-maybe-soft: #713f12;
-    --color-rain: #60a5fa;
-    --color-rain-soft: #1e3a8a;
-    --color-wind: #a78bfa;
+    --color-dry: #2f8a60;
+    --color-maybe: #e0962a;
+    --color-rain: #4c7bf5;
+    --color-wind: #b79cff;
   }
+  body[data-state="dry"] { --color-hero: #0f4a30; --color-hero-fg: #d9f7e6; }
+  body[data-state="maybe"] { --color-hero: #5c3b05; --color-hero-fg: #ffe2b0; }
+  body[data-state="rain"] { --color-hero: #16378f; --color-hero-fg: #e6edff; }
 }
 
 :root {
   color-scheme: light dark;
+}
+
+/* La respuesta, en grande */
+.verdict {
+  font-size: clamp(3rem, 15.4vw, 3.75rem);
+  line-height: 0.98;
+  font-weight: 900;
+  font-stretch: 112%;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+@media (min-width: 64rem) {
+  .verdict { font-size: clamp(3.75rem, 6vw, 6rem); }
+}
+
+/* Suelo mojado: rayas de lluvia sobre seco */
+.bg-wet {
+  background: repeating-linear-gradient(135deg, var(--color-rain) 0 3px, var(--color-dry) 3px 9px);
 }

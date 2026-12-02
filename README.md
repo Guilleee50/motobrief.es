@@ -12,7 +12,9 @@ src/lib/api.ts                 Pide la previsión a /api/lluvia (lo único que l
 src/lib/sources/open-meteo.ts  Consulta a Open-Meteo y adaptador: respuesta -> formato propio
 src/lib/rules.ts               Reglas del veredicto y umbrales (THRESHOLDS)
 src/lib/view.ts                Qué horas se enseñan (hoy desde ahora, mañana de 6 a 23 h)
-src/lib/render.ts              Pinta la previsión en la página (en el navegador)
+src/lib/verdict.ts             La respuesta en una frase ("Seco hasta las 18 h"), qué hacer y el aviso de viento
+src/lib/render.ts              Pinta la respuesta y los días en la página (en el navegador)
+src/styles/global.css          Colores (claro y oscuro; la pantalla toma el color de la respuesta) y fuente
 src/lib/zones.ts               Zonas disponibles
 src/lib/time.ts                Hora local de la zona y formato de fechas
 deploy/nginx.conf              nginx de producción: web estática + /api/lluvia con caché
@@ -27,6 +29,8 @@ tools/comparar-viento.py       Lo mismo con las rachas de viento (de ahí salen 
 - **Otra fuente de datos**: un adaptador nuevo en `src/lib/sources/` que devuelva un `Forecast`.
 - **Cambiar cuándo cuenta como lluvia o hay aviso de viento**: `THRESHOLDS` en `src/lib/rules.ts`.
 - **Otra zona**: una entrada en `src/lib/zones.ts`.
+- La fuente (Archivo, licencia OFL) viene de `@fontsource-variable/archivo` y se sirve desde el propio dominio: la CSP no permite externas.
+- Nada de atributos `style` en el HTML (la CSP los bloquea): clases, o `elemento.style.x` desde JavaScript.
 - Los imports entre archivos de `src/lib/` llevan la extensión `.ts`: los tests los ejecuta Node directamente, sin Vite.
 
 ## App instalable (PWA) e imagen al compartir

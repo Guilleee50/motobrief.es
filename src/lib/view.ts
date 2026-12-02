@@ -9,6 +9,8 @@ export interface ForecastView {
   current: HourStatus;
   today: { day: string; hours: HourStatus[] };
   tomorrow?: { day: string; hours: HourStatus[] };
+  /** Todas las horas de hoy (desde ahora) y de mañana, también la madrugada, que no se enseña */
+  ahead: HourStatus[];
   /** Próximo tramo con lluvia o posible lluvia después de la hora actual */
   upcoming?: Spell;
   /** Próximo tramo con aviso de viento después de la hora actual */
@@ -20,13 +22,16 @@ export function selectView(statuses: HourStatus[], now: string): ForecastView {
   const currentIndex = statuses.findIndex((s) => s.time === now);
   if (currentIndex === -1) throw new Error('La previsión no incluye la hora actual');
 
-  const ahead = statuses.slice(currentIndex);
   const today = dayOf(now);
-  const tomorrowDay = ahead.map((s) => dayOf(s.time)).find((d) => d !== today);
+  const fromNow = statuses.slice(currentIndex);
+  const tomorrowDay = fromNow.map((s) => dayOf(s.time)).find((d) => d !== today);
+  // Sin pasado mañana: la fuente trae horas de más y un aviso suyo se diría "mañana"
+  const ahead = fromNow.filter((s) => dayOf(s.time) === today || dayOf(s.time) === tomorrowDay);
 
   const view: ForecastView = {
     current: statuses[currentIndex],
     today: { day: today, hours: ahead.filter((s) => dayOf(s.time) === today) },
+    ahead,
     upcoming: spells(ahead.slice(1))[0],
     upcomingWind: windSpells(ahead.slice(1))[0],
   };

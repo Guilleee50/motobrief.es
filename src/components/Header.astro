@@ -1,8 +1,7 @@
 ---
-// Cabecera común. Cuando haya más secciones, el menú va aquí.
+// Cabecera común. Cuando haya más secciones, el menú va aquí. A la derecha, lo que ponga cada página.
 ---
-<header class="border-b border-border">
-  <div class="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">
-    <a href="/" class="text-lg font-bold tracking-tight">motobrief</a>
-  </div>
+<header class="flex items-center justify-between gap-4 text-[15px]">
+  <a href="/" class="py-2.5 font-extrabold">motobrief</a>
+  <slot />
 </header>

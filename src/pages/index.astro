@@ -1,23 +1,36 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
 import { DEFAULT_ZONE } from '../lib/zones';
 ---
 <Layout>
-  <h1 class="mb-1 text-2xl font-bold">¿Llueve en {DEFAULT_ZONE.name}?</h1>
-  <p id="status" class="mb-4 min-h-5 text-xs text-muted" aria-live="polite"></p>
+  <main class="flex min-h-dvh flex-col lg:grid lg:grid-cols-2">
+    <div class="flex flex-1 flex-col px-6 pt-3 pb-7 lg:sticky lg:top-0 lg:h-dvh lg:px-12 lg:py-6">
+      <Header>
+        <p id="status" class="text-right" aria-live="polite"></p>
+      </Header>
+      <div class="flex flex-1 flex-col justify-end gap-4 pt-16 lg:justify-center lg:pt-0">
+        <h1 class="text-[15px] font-semibold">¿Llueve en {DEFAULT_ZONE.name}?</h1>
+        <div id="verdict" class="flex flex-col gap-4">
+          <p class="text-[19px]">Cargando previsión…</p>
+          <noscript><p>Hace falta JavaScript para ver la previsión.</p></noscript>
+        </div>
+      </div>
+    </div>
 
-  <div id="forecast" class="space-y-8">
-    <p class="text-muted">Cargando previsión…</p>
-    <noscript><p class="text-fg">Hace falta JavaScript para ver la previsión.</p></noscript>
-  </div>
-
-  <p class="mt-8 text-xs text-muted">
-    Previsión de
-    <a class="underline underline-offset-2 hover:text-fg" href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
-    (<a class="underline underline-offset-2 hover:text-fg" href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
-    con el modelo AROME de Météo-France,
-    interpretada por motobrief para ir en moto. Es una previsión: mira el cielo antes de salir.
-  </p>
+    <div class="flex flex-col gap-6 rounded-t-[28px] bg-sheet px-6 pt-6 pb-6 text-fg lg:rounded-l-[28px] lg:rounded-tr-none lg:px-12 lg:py-12">
+      <div id="days" class="space-y-6 empty:hidden"></div>
+      <p class="mt-auto text-xs text-muted">
+        Previsión de
+        <a class="underline underline-offset-2 hover:text-fg" href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
+        (<a class="underline underline-offset-2 hover:text-fg" href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
+        con el modelo AROME de Météo-France,
+        interpretada por motobrief para ir en moto. Es una previsión: mira el cielo antes de salir.
+      </p>
+      <Footer />
+    </div>
+  </main>
 </Layout>
 
 <script>
@@ -30,7 +43,8 @@ import { DEFAULT_ZONE } from '../lib/zones';
   /** Cada cuánto se vuelve a pedir la previsión si la página sigue abierta */
   const REFRESH_MS = 15 * 60 * 1000;
 
-  const root = document.getElementById('forecast')!;
+  const hero = document.getElementById('verdict')!;
+  const days = document.getElementById('days')!;
   const status = document.getElementById('status')!;
   const clock = new Intl.DateTimeFormat('es-ES', { timeZone: zone.timezone, hour: '2-digit', minute: '2-digit' });
 
@@ -39,23 +53,33 @@ import { DEFAULT_ZONE } from '../lib/zones';
   let shownHour = '';
   let loading = false;
 
+  /** La barra del sistema (móvil) del mismo color que la pantalla */
+  function syncThemeColor() {
+    const color = getComputedStyle(document.body).getPropertyValue('--color-hero').trim();
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', color));
+  }
+
   function showError(message: string) {
     const p = document.createElement('p');
-    p.className = 'text-fg';
+    p.className = 'max-w-md text-[19px]';
     p.textContent = message;
     const retry = document.createElement('button');
     retry.type = 'button';
-    retry.className = 'mt-3 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm hover:border-muted';
+    retry.className = 'min-h-11 self-start rounded-xl border-2 border-current px-4 font-bold hover:opacity-75';
     retry.textContent = 'Reintentar';
     retry.addEventListener('click', () => load());
-    root.replaceChildren(p, retry);
+    delete document.body.dataset.state;
+    days.replaceChildren();
+    hero.replaceChildren(p, retry);
+    syncThemeColor();
   }
 
   function draw() {
     if (!forecast) return;
     const now = currentHour(zone.timezone);
     try {
-      renderForecast(root, forecast, now);
+      renderForecast(hero, days, forecast, now);
+      syncThemeColor();
       shownHour = now;
     } catch (err) {
       console.error(err);
@@ -70,11 +94,11 @@ import { DEFAULT_ZONE } from '../lib/zones';
     try {
       forecast = await fetchForecast(zone);
       fetchedAt = Date.now();
-      status.textContent = `Previsión consultada a las ${clock.format(fetchedAt)}`;
+      status.textContent = `Consultada a las ${clock.format(fetchedAt)}`;
     } catch (err) {
       console.error(err);
       if (forecast) {
-        status.textContent = `No se ha podido actualizar. Mostrando la previsión de las ${clock.format(fetchedAt)}.`;
+        status.textContent = `Sin actualizar desde las ${clock.format(fetchedAt)}`;
       } else {
         status.textContent = '';
         showError('No se ha podido cargar la previsión. Puede ser un problema momentáneo de la fuente de datos.');
@@ -92,6 +116,7 @@ import { DEFAULT_ZONE } from '../lib/zones';
     else if (currentHour(zone.timezone) !== shownHour) draw();
   }
 
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeColor);
   setInterval(tick, 60_000);
   document.addEventListener('visibilitychange', tick);
   load();
