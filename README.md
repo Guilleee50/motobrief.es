@@ -1,6 +1,6 @@
 # motobrief.es
 
-¿Llueve para ir en moto? Previsión de lluvia hora a hora en Barcelona, pensada para quien va en moto: si llueve, si puede llover y si el suelo sigue mojado.
+¿Llueve para ir en moto? Previsión de lluvia y rachas de viento hora a hora en Barcelona, pensada para quien va en moto: si llueve, si puede llover, si el suelo sigue mojado y si sopla fuerte.
 
 Web estática con [Astro](https://astro.build) y Tailwind CSS. La previsión viene de [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
 
@@ -21,10 +21,11 @@ tests/                         Tests de reglas y adaptador (node --test), con da
 assets/                        SVG fuente de los iconos y de la imagen al compartir (los PNG van en public/)
 tools/generar-imagenes.sh      Genera los PNG de public/ a partir de assets/ (Chromium en Docker)
 tools/comparar-modelos.py      Compara modelos de Open-Meteo con la lluvia observada por Meteocat (no entra en la web)
+tools/comparar-viento.py       Lo mismo con las rachas de viento (de ahí salen los umbrales de 45 y 65 km/h)
 ```
 
 - **Otra fuente de datos**: un adaptador nuevo en `src/lib/sources/` que devuelva un `Forecast`.
-- **Cambiar cuándo cuenta como lluvia**: `THRESHOLDS` en `src/lib/rules.ts`.
+- **Cambiar cuándo cuenta como lluvia o hay aviso de viento**: `THRESHOLDS` en `src/lib/rules.ts`.
 - **Otra zona**: una entrada en `src/lib/zones.ts`.
 - Los imports entre archivos de `src/lib/` llevan la extensión `.ts`: los tests los ejecuta Node directamente, sin Vite.
 
@@ -52,6 +53,7 @@ La consulta pide dos modelos a la vez (`models=best_match,meteofrance_arome_fran
 
 - **mm de lluvia**: AROME HD de Météo-France (1,5 km). No da probabilidad y llega a unas 42-48 h vista; en las horas que no cubre se usan los mm de `best_match`.
 - **Probabilidad**: `best_match` (el modelo por defecto de Open-Meteo).
+- **Rachas de viento** (`wind_gusts_10m`): `best_match`. Aviso de «Rachas» desde 45 km/h y «Rachas fuertes» desde 65: el modelo exagera un poco, y con esos umbrales avisa unos 49 y 10 días al año (`tools/comparar-viento.py`, resultados en su cabecera). AROME no se pudo comparar aún: la API histórica no respondió.
 
 Se eligió así comparando un año de previsiones con los pluviómetros de Meteocat en Barcelona (`tools/comparar-modelos.py`, resultados en su cabecera): detecta más horas de lluvia y da menos falsas alarmas que `best_match` solo. Para repetir la comparación (p. ej. antes de cambiar umbrales o modelos):
 

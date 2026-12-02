@@ -1,5 +1,5 @@
 import type { Forecast } from './forecast.ts';
-import { assess, spells, type HourStatus, type RainLevel, type Spell } from './rules.ts';
+import { assess, spells, THRESHOLDS, windSpells, type HourStatus, type RainLevel, type Spell, type WindLevel, type WindSpell } from './rules.ts';
 import { dayLabel, dayOf, hourOf } from './time.ts';
 import { selectView } from './view.ts';
 
@@ -26,7 +26,18 @@ const TEXT_CLASS: Record<RainLevel, string> = {
   rain: 'text-rain',
 };
 
+const WIND_TEXT: Record<Exclude<WindLevel, 'calm'>, string> = {
+  gusts: 'Rachas',
+  strong: 'Rachas fuertes',
+};
+
+const WIND_ADVICE: Record<Exclude<WindLevel, 'calm'>, string> = {
+  gusts: 'Cuidado al adelantar camiones y en zonas abiertas: puentes, rondas y frente al mar.',
+  strong: 'En una moto ligera, piénsate si salir. Si sales, más despacio, agarre firme y lejos de camiones.',
+};
+
 const mm = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+const kmh = (gust: number | null) => `${Math.round(gust ?? 0)} km/h`;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string) {
   const node = document.createElement(tag);
@@ -35,8 +46,25 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?
   return node;
 }
 
+/** Icono de viento (tres líneas curvas), del color del texto que lo rodea */
+function windIcon(className = 'inline-block size-3.5 align-[-2px]'): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', className);
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', 'M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7');
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', '2.2');
+  path.setAttribute('stroke-linecap', 'round');
+  svg.append(path);
+  return svg;
+}
+
 /** "18:00" del día siguiente se muestra como 24 para que "de 22 a 24 h" se entienda */
-function spellEnd(spell: Spell): number {
+function spellEnd(spell: { to: string }): number {
   const end = hourOf(spell.to);
   return end === 0 ? 24 : end;
 }
@@ -45,7 +73,18 @@ function spellText(spell: Spell): string {
   return `${LEVEL_TEXT[spell.level]} de ${hourOf(spell.from)} a ${spellEnd(spell)} h`;
 }
 
-function nowCard(current: HourStatus, upcoming: Spell | undefined): HTMLElement {
+function windSpellText(spell: WindSpell): string {
+  return `${WIND_TEXT[spell.level]} de hasta ${kmh(spell.maxGust)} de ${hourOf(spell.from)} a ${spellEnd(spell)} h`;
+}
+
+/** Línea de viento con icono, en el color del viento */
+function windLine(className: string, text: string): HTMLElement {
+  const p = el('p', `${className} text-wind`);
+  p.append(windIcon(), ` ${text}`);
+  return p;
+}
+
+function nowCard(current: HourStatus, upcoming: Spell | undefined, upcomingWind: WindSpell | undefined): HTMLElement {
   const card = el('section', `rounded-2xl border-2 p-5 ${CARD_CLASS[current.level]}`);
   card.setAttribute('aria-labelledby', 'now-title');
 
@@ -69,10 +108,21 @@ function nowCard(current: HourStatus, upcoming: Spell | undefined): HTMLElement 
   }
   card.append(el('p', 'mt-2 text-fg', detail));
 
+  if (current.wind !== 'calm') {
+    card.append(windLine('mt-3 font-semibold', `${WIND_TEXT[current.wind]} de hasta ${kmh(current.gustKmh)}`));
+    card.append(el('p', 'mt-1 text-fg', WIND_ADVICE[current.wind]));
+  }
+
   if (current.level === 'dry' && upcoming) {
     const when = dayOf(upcoming.from) === dayOf(current.time) ? 'hoy' : 'mañana';
     card.append(
       el('p', 'mt-3 text-sm font-medium text-fg', `Próximo aviso: ${LEVEL_TEXT[upcoming.level].toLowerCase()} ${when} a las ${hourOf(upcoming.from)} h`),
+    );
+  }
+  if (current.wind === 'calm' && upcomingWind) {
+    const when = dayOf(upcomingWind.from) === dayOf(current.time) ? 'hoy' : 'mañana';
+    card.append(
+      windLine('mt-2 text-sm font-medium', `${WIND_TEXT[upcomingWind.level]} de hasta ${kmh(upcomingWind.maxGust)} ${when} a las ${hourOf(upcomingWind.from)} h`),
     );
   }
   return card;
@@ -83,13 +133,18 @@ function hourCell(s: HourStatus): HTMLElement {
   const li = el('li', `rounded-lg border-2 px-1 py-1.5 text-center ${CELL_CLASS[s.level]} ${wet}`);
 
   const prob = s.rainProb === null ? '' : `, ${s.rainProb} %`;
-  const label = `${hourOf(s.time)} h: ${LEVEL_TEXT[s.level].toLowerCase()}${s.wetRoad ? ', suelo mojado' : ''}, ${mm.format(s.rainMm)} mm${prob}`;
+  const wind = s.wind === 'calm' ? '' : `, ${WIND_TEXT[s.wind].toLowerCase()} de ${kmh(s.gustKmh)}`;
+  const label = `${hourOf(s.time)} h: ${LEVEL_TEXT[s.level].toLowerCase()}${s.wetRoad ? ', suelo mojado' : ''}, ${mm.format(s.rainMm)} mm${prob}${wind}`;
   li.setAttribute('aria-label', label);
   li.title = label;
 
   li.append(el('span', 'block text-xs text-muted', String(hourOf(s.time))));
   li.append(el('span', `block text-sm font-semibold ${TEXT_CLASS[s.level]}`, s.rainMm > 0 ? mm.format(s.rainMm) : '–'));
   li.append(el('span', 'block text-[11px] text-muted', s.rainProb === null ? '' : `${s.rainProb}%`));
+  // Racha solo si hay aviso; la línea existe siempre para que todas las casillas midan igual
+  const windRow = el('span', `block h-4 text-[11px] ${s.wind === 'strong' ? 'font-bold' : 'font-medium'} text-wind`);
+  if (s.wind !== 'calm') windRow.append(windIcon('inline-block size-3 align-[-1px]'), String(Math.round(s.gustKmh ?? 0)));
+  li.append(windRow);
   return li;
 }
 
@@ -106,6 +161,11 @@ function daySection(title: string, day: string, statuses: HourStatus[]): HTMLEle
   }
   for (const spell of daySpells) {
     summary.append(el('li', `font-medium ${TEXT_CLASS[spell.level]}`, spellText(spell)));
+  }
+  for (const spell of windSpells(statuses)) {
+    const li = el('li', 'font-medium text-wind');
+    li.append(windIcon(), ` ${windSpellText(spell)}`);
+    summary.append(li);
   }
   section.append(summary);
 
@@ -130,7 +190,12 @@ function legend(): HTMLElement {
     li.append(text);
     ul.append(li);
   }
-  const p = el('p', 'mt-2 text-xs text-muted', 'Cada casilla: hora, lluvia en mm y probabilidad.');
+  const windItem = el('li', 'flex items-center gap-1.5');
+  const windMark = el('span', 'text-wind');
+  windMark.append(windIcon());
+  windItem.append(windMark, `Rachas (desde ${THRESHOLDS.gustKmh} km/h)`);
+  ul.append(windItem);
+  const p = el('p', 'mt-2 text-xs text-muted', 'Cada casilla: hora, lluvia en mm, probabilidad y, si hay aviso, la racha en km/h.');
   const wrap = el('div');
   wrap.append(ul, p);
   return wrap;
@@ -140,7 +205,7 @@ function legend(): HTMLElement {
 export function renderForecast(root: HTMLElement, forecast: Forecast, now: string): void {
   const view = selectView(assess(forecast.hours), now);
 
-  const parts: HTMLElement[] = [nowCard(view.current, view.upcoming), daySection('Hoy', view.today.day, view.today.hours)];
+  const parts: HTMLElement[] = [nowCard(view.current, view.upcoming, view.upcomingWind), daySection('Hoy', view.today.day, view.today.hours)];
   if (view.tomorrow) parts.push(daySection('Mañana', view.tomorrow.day, view.tomorrow.hours));
   parts.push(legend());
 

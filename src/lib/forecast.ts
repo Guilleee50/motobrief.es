@@ -12,6 +12,8 @@ export interface HourData {
   rainMm: number;
   /** Probabilidad de lluvia entre `time` y una hora después, 0-100 (null si la fuente no la da, p. ej. en horas pasadas) */
   rainProb: number | null;
+  /** Racha máxima de viento entre `time` y una hora después, en km/h (null si la fuente no la da) */
+  gustKmh: number | null;
 }
 
 export interface Forecast {
