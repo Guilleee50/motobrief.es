@@ -1,8 +1,11 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
 ---
 <Layout title="Página no encontrada — motobrief">
-  <h1 class="text-2xl font-bold">Página no encontrada</h1>
-  <p class="mt-2 text-muted">Esta dirección no existe.</p>
-  <p class="mt-4"><a class="underline underline-offset-2" href="/">Volver a la previsión</a></p>
+  <main class="px-6 py-3 lg:px-12 lg:py-6">
+    <Header />
+    <h1 class="verdict mt-24">Página no encontrada</h1>
+    <p class="mt-4 text-lg"><a class="underline underline-offset-4" href="/">Volver a la previsión</a></p>
+  </main>
 </Layout>

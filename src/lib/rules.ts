@@ -91,6 +91,34 @@ export function spells(statuses: HourStatus[]): Spell[] {
   return result;
 }
 
+/** Tramo seguido de horas iguales (mismo nivel de lluvia y mismo suelo), también las secas. */
+export interface Segment {
+  level: RainLevel;
+  wetRoad: boolean;
+  from: string;
+  to: string;
+  /** Lluvia total del tramo, en mm */
+  rainMm: number;
+  /** Probabilidad más alta del tramo */
+  maxProb: number;
+}
+
+/** Parte un día en tramos para la barra y su lista. */
+export function segments(statuses: HourStatus[]): Segment[] {
+  const result: Segment[] = [];
+  for (const s of statuses) {
+    const last = result.at(-1);
+    if (last && last.level === s.level && last.wetRoad === s.wetRoad && last.to === s.time) {
+      last.to = nextHour(s.time);
+      last.rainMm += s.rainMm;
+      last.maxProb = Math.max(last.maxProb, s.rainProb ?? 0);
+    } else {
+      result.push({ level: s.level, wetRoad: s.wetRoad, from: s.time, to: nextHour(s.time), rainMm: s.rainMm, maxProb: s.rainProb ?? 0 });
+    }
+  }
+  return result;
+}
+
 /** Tramo seguido de horas con aviso de viento. `maxGust`: la racha más fuerte del tramo, en km/h. */
 export interface WindSpell {
   level: Exclude<WindLevel, 'calm'>;
