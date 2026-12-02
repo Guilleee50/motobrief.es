@@ -70,9 +70,6 @@ body[data-state="rain"] { --color-hero: #1f4fd8; --color-hero-fg: #ffffff; }
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
-@media (min-width: 64rem) {
-  .verdict { font-size: clamp(3.75rem, 6vw, 6rem); }
-}
 
 /* Suelo mojado: rayas de lluvia sobre seco */
 .bg-wet {
