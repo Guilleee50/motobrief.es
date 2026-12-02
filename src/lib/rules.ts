@@ -14,12 +14,12 @@ export const THRESHOLDS = {
   /** Si ha llovido en estas últimas horas, el suelo sigue mojado */
   wetRoadHours: 3,
   /**
-   * Rachas previstas (km/h) desde las que se avisa. El modelo exagera un poco las rachas:
-   * con 45, avisa ~49 días al año y detecta el 66 % de las horas con rachas reales de 40 o más
-   * en Barcelona (tools/comparar-viento.py, dic 2025 - nov 2026).
+   * Rachas previstas (km/h) desde las que se avisa. AROME HD exagera las rachas: con 50, avisa
+   * ~47 días al año y detecta el 77 % de las horas con rachas reales de 40 o más en Barcelona,
+   * con un 12 % de falsas alarmas (tools/comparar-viento.py, dic 2025 - nov 2026).
    */
-  gustKmh: 45,
-  /** Rachas fuertes (km/h): ~10 días al año */
+  gustKmh: 50,
+  /** Rachas fuertes (km/h): ~14 días al año; detecta el 80 % de las horas reales de 60 o más */
   strongGustKmh: 65,
 };
 

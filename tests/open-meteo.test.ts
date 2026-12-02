@@ -10,13 +10,14 @@ function response(
   mm: (number | null)[],
   prob: (number | null)[],
   gust: (number | null)[] | null = time.map(() => 10), // null: la respuesta no trae rachas
+  hdGust: (number | null)[] = time.map(() => null),
 ) {
   const hourly: Record<string, unknown> = {
     time,
     precipitation_best_match: mm,
     precipitation_probability_best_match: prob,
     precipitation_probability_meteofrance_arome_france_hd: time.map(() => null),
-    wind_gusts_10m_meteofrance_arome_france_hd: time.map(() => null),
+    wind_gusts_10m_meteofrance_arome_france_hd: hdGust,
   };
   if (gust) hourly.wind_gusts_10m_best_match = gust;
   if (hd) hourly.precipitation_meteofrance_arome_france_hd = hd;
@@ -47,7 +48,15 @@ test('fromOpenMeteo: si falta AROME HD entero, todo con el modelo por defecto', 
   assert.equal(fromOpenMeteo(raw, 'barcelona').hours[0].rainMm, 0.8);
 });
 
-test('fromOpenMeteo: rachas del modelo por defecto, de la hora anterior a la marca; sin rachas, null', () => {
+test('fromOpenMeteo: rachas de AROME HD; donde no llega, del modelo por defecto', () => {
+  const raw = response(['2026-11-29T22:00', '2026-11-29T23:00'], [0, 0], [0, 0], [0, 0], [40, 47], [55.1, null]);
+  assert.deepEqual(
+    fromOpenMeteo(raw, 'barcelona').hours.map((h) => h.gustKmh),
+    [55.1, 47],
+  );
+});
+
+test('fromOpenMeteo: rachas de la hora anterior a la marca; sin rachas de ningún modelo, null', () => {
   const raw = response(['2026-11-28T15:00', '2026-11-28T16:00'], [0, 0], [0, 0], [0, 0], [52.8, null]);
   assert.deepEqual(
     fromOpenMeteo(raw, 'barcelona').hours.map((h) => [h.time, h.gustKmh]),
