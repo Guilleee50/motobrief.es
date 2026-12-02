@@ -13,9 +13,18 @@ export const THRESHOLDS = {
   maybeProb: 30,
   /** Si ha llovido en estas últimas horas, el suelo sigue mojado */
   wetRoadHours: 3,
+  /**
+   * Rachas previstas (km/h) desde las que se avisa. El modelo exagera un poco las rachas:
+   * con 45, avisa ~49 días al año y detecta el 66 % de las horas con rachas reales de 40 o más
+   * en Barcelona (tools/comparar-viento.py, dic 2025 - nov 2026).
+   */
+  gustKmh: 45,
+  /** Rachas fuertes (km/h): ~10 días al año */
+  strongGustKmh: 65,
 };
 
 export type RainLevel = 'dry' | 'maybe' | 'rain';
+export type WindLevel = 'calm' | 'gusts' | 'strong';
 
 export interface HourStatus {
   time: string;
@@ -24,6 +33,8 @@ export interface HourStatus {
   wetRoad: boolean;
   rainMm: number;
   rainProb: number | null;
+  wind: WindLevel;
+  gustKmh: number | null;
 }
 
 export function rainLevel(hour: HourData): RainLevel {
@@ -33,13 +44,28 @@ export function rainLevel(hour: HourData): RainLevel {
   return 'dry';
 }
 
+export function windLevel(hour: HourData): WindLevel {
+  const gust = hour.gustKmh ?? 0;
+  if (gust >= THRESHOLDS.strongGustKmh) return 'strong';
+  if (gust >= THRESHOLDS.gustKmh) return 'gusts';
+  return 'calm';
+}
+
 /** Evalúa cada hora. Las primeras horas solo pueden ver hacia atrás lo que haya en la lista. */
 export function assess(hours: HourData[]): HourStatus[] {
   return hours.map((hour, i) => {
     const level = rainLevel(hour);
     const previous = hours.slice(Math.max(0, i - THRESHOLDS.wetRoadHours), i);
     const wetRoad = level !== 'rain' && previous.some((h) => h.rainMm >= THRESHOLDS.rainMm);
-    return { time: hour.time, level, wetRoad, rainMm: hour.rainMm, rainProb: hour.rainProb };
+    return {
+      time: hour.time,
+      level,
+      wetRoad,
+      rainMm: hour.rainMm,
+      rainProb: hour.rainProb,
+      wind: windLevel(hour),
+      gustKmh: hour.gustKmh,
+    };
   });
 }
 
@@ -60,6 +86,35 @@ export function spells(statuses: HourStatus[]): Spell[] {
       last.to = nextHour(s.time);
     } else {
       result.push({ level: s.level, from: s.time, to: nextHour(s.time) });
+    }
+  }
+  return result;
+}
+
+/** Tramo seguido de horas con aviso de viento. `maxGust`: la racha más fuerte del tramo, en km/h. */
+export interface WindSpell {
+  level: Exclude<WindLevel, 'calm'>;
+  from: string;
+  to: string;
+  maxGust: number;
+}
+
+/**
+ * Agrupa horas seguidas con aviso de viento: "rachas de hasta 52 km/h de 14 a 17 h".
+ * Rachas y rachas fuertes seguidas van en el mismo tramo, que toma el nivel más alto.
+ */
+export function windSpells(statuses: HourStatus[]): WindSpell[] {
+  const result: WindSpell[] = [];
+  for (const s of statuses) {
+    if (s.wind === 'calm') continue;
+    const last = result.at(-1);
+    const gust = s.gustKmh ?? 0;
+    if (last && last.to === s.time) {
+      last.to = nextHour(s.time);
+      last.maxGust = Math.max(last.maxGust, gust);
+      if (s.wind === 'strong') last.level = 'strong';
+    } else {
+      result.push({ level: s.wind, from: s.time, to: nextHour(s.time), maxGust: gust });
     }
   }
   return result;

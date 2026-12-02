@@ -8,9 +8,10 @@ export const OPEN_METEO_ORIGIN = 'https://api.open-meteo.com';
  * Modelos que se piden, en una sola consulta:
  * - AROME HD (Météo-France, 1,5 km): los mm de lluvia. Acierta más en Barcelona, pero no da
  *   probabilidad y solo llega a unas 42-48 h vista.
- * - best_match (el modelo por defecto de Open-Meteo): la probabilidad, y los mm de las horas
- *   que AROME HD no cubre.
- * Comparación con la lluvia observada por Meteocat: tools/comparar-modelos.py
+ * - best_match (el modelo por defecto de Open-Meteo): la probabilidad, los mm de las horas
+ *   que AROME HD no cubre y las rachas de viento.
+ * Comparación con lo observado por Meteocat: tools/comparar-modelos.py (lluvia) y
+ * tools/comparar-viento.py (rachas).
  */
 const MAIN = 'meteofrance_arome_france_hd';
 const DEFAULT = 'best_match';
@@ -24,7 +25,7 @@ export function openMeteoPath(zone: Zone): string {
   const params = new URLSearchParams({
     latitude: String(zone.lat),
     longitude: String(zone.lon),
-    hourly: 'precipitation,precipitation_probability',
+    hourly: 'precipitation,precipitation_probability,wind_gusts_10m',
     models: `${DEFAULT},${MAIN}`,
     timezone: zone.timezone,
     past_days: '1',
@@ -42,8 +43,8 @@ const isSeries = (s: unknown, length: number): s is Series => Array.isArray(s) &
 /**
  * Traduce una respuesta de Open-Meteo al formato propio. Lanza un error si no tiene la forma esperada.
  *
- * Open-Meteo da la lluvia (mm y probabilidad) de la hora ANTERIOR a cada marca: el dato de las
- * 18:00 es la lluvia de 17 a 18 h. El formato propio la etiqueta con la hora en que empieza
+ * Open-Meteo da la lluvia (mm y probabilidad) y la racha máxima de la hora ANTERIOR a cada marca:
+ * el dato de las 18:00 es de 17 a 18 h. El formato propio la etiqueta con la hora en que empieza
  * (17:00), así que aquí se resta una hora a cada marca.
  */
 export function fromOpenMeteo(raw: unknown, zoneId: string): Forecast {
@@ -57,13 +58,16 @@ export function fromOpenMeteo(raw: unknown, zoneId: string): Forecast {
   if (!isSeries(defaultMm, n) || !isSeries(prob, n)) {
     throw new Error('Respuesta de Open-Meteo con formato inesperado');
   }
-  // Si algún día falta AROME HD, se sigue con el modelo por defecto
+  // Si algún día falta AROME HD o las rachas, se sigue sin ellos
   const main = isSeries(mainMm, n) ? mainMm : [];
+  const gustSeries = hourly[`wind_gusts_10m_${DEFAULT}`];
+  const gust = isSeries(gustSeries, n) ? gustSeries : [];
 
   const hours: HourData[] = hourly.time.map((time, i) => ({
     time: previousHour(time),
     rainMm: main[i] ?? defaultMm[i] ?? 0,
     rainProb: prob[i] ?? null,
+    gustKmh: gust[i] ?? null,
   }));
 
   return { zoneId, hours };

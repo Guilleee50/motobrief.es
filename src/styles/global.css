@@ -21,6 +21,8 @@
   --color-maybe-soft: #fef3c7;
   --color-rain: #2563eb;
   --color-rain-soft: #dbeafe;
+  /* Aviso de viento (rachas) */
+  --color-wind: #7c3aed;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -37,6 +39,7 @@
     --color-maybe-soft: #713f12;
     --color-rain: #60a5fa;
     --color-rain-soft: #1e3a8a;
+    --color-wind: #a78bfa;
   }
 }
 
