@@ -23,12 +23,14 @@ de la hora anterior -> etiqueta T-1 (como la lluvia).
 
 Los umbrales de aviso son THRESHOLDS.gustKmh y strongGustKmh de src/lib/rules.ts.
 
-Resultado de 2025-12-01 a 2026-11-30, de 6 a 23 h (solo best_match: la API histórica no
-respondió para AROME ese día), con el que se eligieron 45 y 65 km/h:
+Resultado de 2025-12-01 a 2026-11-30, de 6 a 23 h (medido el 2026-12-02), con el que se
+eligieron AROME HD y los umbrales de 50 y 65 km/h:
     rachas reales >= 40 km/h: 48 días al año; >= 50: 24; >= 60: 7; >= 70: 2
-    best_match exagera las rachas (p99 58 km/h frente a 52 observados); correlación 0,76 a 0 h
-    aviso con racha prevista >= 45: ~49 días al año, detecta 66 % de las horas reales >= 40,
-    26 % de falsas alarmas; avisa en el 92 % de las horas reales >= 60
+    correlación a 0 h: best_match 0,76, AROME seamless 0,82, AROME HD 0,85
+    los modelos exageran: p99 observado 52 km/h; best_match 58, AROME HD 63
+    best_match >= 45 (umbral anterior): ~49 días, detecta 66 % de las horas reales >= 40, 26 % falsas
+    AROME HD   >= 50: ~47 días, detecta 77 %, 12 % falsas
+    AROME HD   >= 65: ~14 días, detecta 80 % de las horas reales >= 60
 """
 import argparse
 import json

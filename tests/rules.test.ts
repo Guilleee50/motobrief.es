@@ -46,14 +46,14 @@ test('windLevel: sin aviso, rachas y rachas fuertes según los umbrales', () => 
   assert.equal(windLevel(h(9, 0, 0, THRESHOLDS.gustKmh)), 'gusts');
   assert.equal(windLevel(h(9, 0, 0, THRESHOLDS.strongGustKmh)), 'strong');
   assert.equal(windLevel(h(9, 0, 0, null)), 'calm');
-  assert.deepEqual([THRESHOLDS.gustKmh, THRESHOLDS.strongGustKmh], [45, 65]);
+  assert.deepEqual([THRESHOLDS.gustKmh, THRESHOLDS.strongGustKmh], [50, 65]);
 });
 
 test('windSpells: tramos seguidos con la racha máxima; un tramo con rachas fuertes es fuerte', () => {
-  const result = windSpells(assess([h(13, 0, 0, 30), h(14, 0, 0, 47), h(15, 0, 0, 68), h(16, 0, 0, 50), h(17, 0, 0, 20), h(19, 0, 0, 46)]));
+  const result = windSpells(assess([h(13, 0, 0, 30), h(14, 0, 0, 52), h(15, 0, 0, 68), h(16, 0, 0, 55), h(17, 0, 0, 20), h(19, 0, 0, 51)]));
   assert.deepEqual(result, [
     { level: 'strong', from: '2026-11-28T14:00', to: '2026-11-28T17:00', maxGust: 68 },
-    { level: 'gusts', from: '2026-11-28T19:00', to: '2026-11-28T20:00', maxGust: 46 },
+    { level: 'gusts', from: '2026-11-28T19:00', to: '2026-11-28T20:00', maxGust: 51 },
   ]);
 });
 

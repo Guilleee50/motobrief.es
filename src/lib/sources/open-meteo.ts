@@ -6,10 +6,10 @@ export const OPEN_METEO_ORIGIN = 'https://api.open-meteo.com';
 
 /**
  * Modelos que se piden, en una sola consulta:
- * - AROME HD (Météo-France, 1,5 km): los mm de lluvia. Acierta más en Barcelona, pero no da
- *   probabilidad y solo llega a unas 42-48 h vista.
- * - best_match (el modelo por defecto de Open-Meteo): la probabilidad, los mm de las horas
- *   que AROME HD no cubre y las rachas de viento.
+ * - AROME HD (Météo-France, 1,5 km): los mm de lluvia y las rachas de viento. Acierta más en
+ *   Barcelona, pero no da probabilidad y solo llega a unas 42-48 h vista.
+ * - best_match (el modelo por defecto de Open-Meteo): la probabilidad, y los mm y las rachas
+ *   de las horas que AROME HD no cubre.
  * Comparación con lo observado por Meteocat: tools/comparar-modelos.py (lluvia) y
  * tools/comparar-viento.py (rachas).
  */
@@ -60,14 +60,18 @@ export function fromOpenMeteo(raw: unknown, zoneId: string): Forecast {
   }
   // Si algún día falta AROME HD o las rachas, se sigue sin ellos
   const main = isSeries(mainMm, n) ? mainMm : [];
-  const gustSeries = hourly[`wind_gusts_10m_${DEFAULT}`];
-  const gust = isSeries(gustSeries, n) ? gustSeries : [];
+  const series = (name: string): Series => {
+    const s = hourly[name];
+    return isSeries(s, n) ? s : [];
+  };
+  const mainGust = series(`wind_gusts_10m_${MAIN}`);
+  const defaultGust = series(`wind_gusts_10m_${DEFAULT}`);
 
   const hours: HourData[] = hourly.time.map((time, i) => ({
     time: previousHour(time),
     rainMm: main[i] ?? defaultMm[i] ?? 0,
     rainProb: prob[i] ?? null,
-    gustKmh: gust[i] ?? null,
+    gustKmh: mainGust[i] ?? defaultGust[i] ?? null,
   }));
 
   return { zoneId, hours };

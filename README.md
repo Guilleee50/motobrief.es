@@ -21,7 +21,7 @@ tests/                         Tests de reglas y adaptador (node --test), con da
 assets/                        SVG fuente de los iconos y de la imagen al compartir (los PNG van en public/)
 tools/generar-imagenes.sh      Genera los PNG de public/ a partir de assets/ (Chromium en Docker)
 tools/comparar-modelos.py      Compara modelos de Open-Meteo con la lluvia observada por Meteocat (no entra en la web)
-tools/comparar-viento.py       Lo mismo con las rachas de viento (de ahí salen los umbrales de 45 y 65 km/h)
+tools/comparar-viento.py       Lo mismo con las rachas de viento (de ahí salen el modelo y los umbrales de 50 y 65 km/h)
 ```
 
 - **Otra fuente de datos**: un adaptador nuevo en `src/lib/sources/` que devuelva un `Forecast`.
@@ -53,7 +53,7 @@ La consulta pide dos modelos a la vez (`models=best_match,meteofrance_arome_fran
 
 - **mm de lluvia**: AROME HD de Météo-France (1,5 km). No da probabilidad y llega a unas 42-48 h vista; en las horas que no cubre se usan los mm de `best_match`.
 - **Probabilidad**: `best_match` (el modelo por defecto de Open-Meteo).
-- **Rachas de viento** (`wind_gusts_10m`): `best_match`. Aviso de «Rachas» desde 45 km/h y «Rachas fuertes» desde 65: el modelo exagera un poco, y con esos umbrales avisa unos 49 y 10 días al año (`tools/comparar-viento.py`, resultados en su cabecera). AROME no se pudo comparar aún: la API histórica no respondió.
+- **Rachas de viento** (`wind_gusts_10m`): AROME HD, y `best_match` en las horas que no cubre. Aviso de «Rachas» desde 50 km/h y «Rachas fuertes» desde 65: AROME HD exagera las rachas, y con esos umbrales avisa unos 47 y 14 días al año. Frente a `best_match` (umbral 45, el anterior) avisa los mismos días, detecta más (77 % frente a 66 % de las horas con rachas reales ≥ 40) y da la mitad de falsas alarmas (12 % frente a 26 %) (`tools/comparar-viento.py`, resultados en su cabecera).
 
 Se eligió así comparando un año de previsiones con los pluviómetros de Meteocat en Barcelona (`tools/comparar-modelos.py`, resultados en su cabecera): detecta más horas de lluvia y da menos falsas alarmas que `best_match` solo. Para repetir la comparación (p. ej. antes de cambiar umbrales o modelos):
 
