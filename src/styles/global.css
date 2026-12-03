@@ -34,8 +34,6 @@
   --color-wind: #6d28d9;
   /* Texto oscuro fijo (sobre naranja también en modo oscuro) */
   --color-ink: #14181a;
-  /* Franjas a los lados de la columna en pantallas anchas (PC) */
-  --color-side: #d3d8d6;
 }
 
 body[data-state="dry"] { --color-hero: #a8e6c1; }
@@ -59,7 +57,6 @@ body[data-theme="probadores"] { --color-hero: #bddcf6; }
     --color-maybe: #e0962a;
     --color-rain: #4c7bf5;
     --color-wind: #b79cff;
-    --color-side: #060708;
   }
   body[data-state="dry"] { --color-hero: #0f4a30; --color-hero-fg: #d9f7e6; }
   body[data-state="maybe"] { --color-hero: #5c3b05; --color-hero-fg: #ffe2b0; }
