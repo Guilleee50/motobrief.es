@@ -4,7 +4,8 @@
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { MAX_DEVICES, PAIR_MINUTES } from '../../api/db.ts';
+import { PAIR_MINUTES } from '../../api/db.ts';
+import { DEFAULT_COMMUTE, MINUTES_OPTIONS } from '../lib/commute.ts';
 ---
 <Layout title="Probadores — motobrief" noindex theme="probadores">
   <main class="flex min-h-dvh flex-col">
@@ -35,6 +36,36 @@ import { MAX_DEVICES, PAIR_MINUTES } from '../../api/db.ts';
     <div class="flex flex-1 flex-col rounded-t-[28px] bg-sheet px-6 pt-7 pb-6 text-fg lg:rounded-none lg:px-12 lg:pt-11 lg:pb-8">
       <div class="wrap flex flex-1 flex-col gap-8">
       <div class="grid gap-8 lg:grid-cols-2 lg:gap-x-12 lg:gap-y-10">
+      {/* Ida y vuelta: a lo ancho. Las horas se guardan en este navegador (localStorage), no en el servidor */}
+      <section class="space-y-4 lg:col-span-2" aria-labelledby="iv-title">
+        <h2 class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span id="iv-title" class="text-2xl font-extrabold">Ida y vuelta</span>
+          <span class="rounded-full bg-maybe px-2 py-0.5 text-xs font-bold text-ink">Nuevo</span>
+        </h2>
+        <p class="max-w-2xl">
+          Pon a qué hora sales, a qué hora vuelves y cuánto tardas: te dice si te mojas en alguno de los dos trayectos,
+          hoy y mañana. Se guarda en este navegador.
+        </p>
+        <form id="iv-form" class="flex flex-wrap items-end gap-3">
+          <label class="flex flex-col gap-1 text-sm font-semibold">Ida
+            <input name="ida" type="time" step="300" required value={DEFAULT_COMMUTE.ida}
+              class="min-h-12 rounded-xl border-2 border-line bg-sheet px-3 text-base font-normal text-fg" />
+          </label>
+          <label class="flex flex-col gap-1 text-sm font-semibold">Vuelta
+            <input name="vuelta" type="time" step="300" required value={DEFAULT_COMMUTE.vuelta}
+              class="min-h-12 rounded-xl border-2 border-line bg-sheet px-3 text-base font-normal text-fg" />
+          </label>
+          <label class="flex flex-col gap-1 text-sm font-semibold">Tardo
+            <select name="minutes" class="min-h-12 rounded-xl border-2 border-line bg-sheet px-3 text-base font-normal text-fg">
+              {MINUTES_OPTIONS.map((m) => <option value={m} selected={m === DEFAULT_COMMUTE.minutes}>{m} min</option>)}
+            </select>
+          </label>
+        </form>
+        <div id="iv-days" class="grid gap-4 lg:grid-cols-2" aria-live="polite">
+          <p class="text-muted">Cargando la previsión…</p>
+        </div>
+      </section>
+
       <section class="space-y-3">
         <h2 class="text-2xl font-extrabold">Antes que nadie</h2>
         <p>
@@ -43,13 +74,6 @@ import { MAX_DEVICES, PAIR_MINUTES } from '../../api/db.ts';
         </p>
       </section>
 
-      <section class="space-y-3 rounded-2xl border-2 border-line p-5">
-        <h2 class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span class="text-2xl font-extrabold">Ida y vuelta</span>
-          <span class="rounded-full bg-maybe px-2 py-0.5 text-xs font-bold text-ink">Muy pronto</span>
-        </h2>
-        <p>Pones a qué hora sales y a qué hora vuelves, y te dice si te mojas en alguno de los dos trayectos.</p>
-      </section>
 
       <section class="space-y-3">
         <h2 class="text-2xl font-extrabold">Usar en la app</h2>
@@ -101,6 +125,11 @@ import { MAX_DEVICES, PAIR_MINUTES } from '../../api/db.ts';
 
 <script>
   import { appCode, whoAmI } from '../lib/beta';
+  import { fetchForecast } from '../lib/api';
+  import { commuteView, DEFAULT_COMMUTE, nowInZone, parseCommute, type Commute } from '../lib/commute';
+  import { renderCommute } from '../lib/commute-render';
+  import { assess, type HourStatus } from '../lib/rules';
+  import { DEFAULT_ZONE as zone } from '../lib/zones';
 
   const button = document.getElementById('app-code') as HTMLButtonElement;
   const result = document.getElementById('app-code-result')!;
@@ -139,4 +168,65 @@ import { MAX_DEVICES, PAIR_MINUTES } from '../../api/db.ts';
       button.disabled = false;
     }
   });
+
+  // ---- Ida y vuelta ----
+  const KEY = 'mb-ida-vuelta';
+  const REFRESH_MS = 15 * 60 * 1000;
+  const form = document.getElementById('iv-form') as HTMLFormElement;
+  const ivDays = document.getElementById('iv-days')!;
+  let statuses: HourStatus[] | null = null;
+  let fetchedAt = 0;
+
+  function saved(): Commute {
+    try {
+      return parseCommute(JSON.parse(localStorage.getItem(KEY) ?? 'null')) ?? DEFAULT_COMMUTE;
+    } catch {
+      return DEFAULT_COMMUTE;
+    }
+  }
+  function fromForm(): Commute | null {
+    const f = new FormData(form);
+    return parseCommute({ ida: f.get('ida'), vuelta: f.get('vuelta'), minutes: Number(f.get('minutes')) });
+  }
+  function message(text: string) {
+    const p = document.createElement('p');
+    p.className = 'text-muted';
+    p.textContent = text;
+    ivDays.replaceChildren(p);
+  }
+  function drawCommute() {
+    const c = fromForm();
+    if (!statuses) return;
+    if (!c) return message('Pon la hora de ida y la de vuelta.');
+    renderCommute(ivDays, commuteView(statuses, nowInZone(zone.timezone), c));
+  }
+  async function loadForecast() {
+    try {
+      statuses = assess((await fetchForecast(zone)).hours);
+      fetchedAt = Date.now();
+      drawCommute();
+    } catch (err) {
+      console.error(err);
+      if (!statuses) message('No se ha podido cargar la previsión. Prueba de nuevo en un momento.');
+    }
+  }
+
+  const start = saved();
+  (form.elements.namedItem('ida') as HTMLInputElement).value = start.ida;
+  (form.elements.namedItem('vuelta') as HTMLInputElement).value = start.vuelta;
+  (form.elements.namedItem('minutes') as HTMLSelectElement).value = String(start.minutes);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  form.addEventListener('input', () => {
+    const c = fromForm();
+    if (c) localStorage.setItem(KEY, JSON.stringify(c));
+    drawCommute();
+  });
+  loadForecast();
+  // Al volver a la pestaña o a la app: previsión nueva si toca; si no, repintar (la hora cambia)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (Date.now() - fetchedAt > REFRESH_MS) loadForecast();
+    else drawCommute();
+  });
+  setInterval(drawCommute, 60_000);
 </script>

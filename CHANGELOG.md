@@ -7,6 +7,11 @@ motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.8.0 — 2026-12-03
+
+- Nuevo para probadores: «Ida y vuelta». Pones a qué hora sales, a qué hora vuelves y cuánto tardas, y te dice para hoy y mañana si te mojas en alguno de los dos trayectos, si el suelo estará mojado y si hay rachas fuertes.
+- Las horas se guardan solo en tu navegador: motobrief no las recibe.
+
 ## 0.7.2 — 2026-12-03
 
 - Diseño propio para el ordenador: arriba, una banda de color con la respuesta en grande, como un cartel; debajo, cada día en una fila a lo ancho, con su barra de horas y la leyenda al lado. En el móvil no cambia nada.

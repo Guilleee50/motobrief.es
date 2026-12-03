@@ -9,7 +9,7 @@ const FILL = { dry: 'bg-dry', maybe: 'bg-maybe', rain: 'bg-rain', wet: 'bg-wet' 
 
 const mm = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string) {
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string) {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
@@ -17,7 +17,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?
 }
 
 /** Icono de viento (tres líneas curvas), del color del texto que lo rodea */
-function windIcon(className: string): SVGSVGElement {
+export function windIcon(className: string): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
