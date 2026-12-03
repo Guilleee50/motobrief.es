@@ -7,6 +7,11 @@ motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.6.0 — 2026-12-03
+
+- Fase de pruebas por invitación: con un enlace personal se entra en la zona de probadores, donde aparecen las funciones nuevas antes que en ningún sitio. La previsión sigue abierta para todo el mundo.
+- La primera en llegar será «Ida y vuelta»: pones a qué hora sales y a qué hora vuelves, y te dice si te mojas.
+
 ## 0.5.1 — 2026-12-03
 
 - Página de novedades en `motobrief.es/logs`: todo lo que cambia, versión a versión. Se llega desde el pie de la página.
