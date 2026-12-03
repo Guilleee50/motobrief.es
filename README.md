@@ -20,7 +20,8 @@ src/lib/time.ts                Hora local de la zona y formato de fechas
 deploy/nginx.conf              nginx de producción: web estática + /api/lluvia con caché
 Dockerfile                     Imagen: build (con tests) + nginx sin privilegios
 tests/                         Tests de reglas y adaptador (node --test), con datos de ejemplo en tests/fixtures/
-CHANGELOG.md                   Qué cambia en cada versión (ver «Versiones»)
+CHANGELOG.md                   Qué cambia en cada versión (ver «Versiones»); de aquí sale /logs
+src/lib/changelog.ts           Lee CHANGELOG.md para la página /logs (src/pages/logs.astro)
 assets/                        SVG fuente de los iconos y de la imagen al compartir (los PNG van en public/)
 tools/generar-imagenes.sh      Genera los PNG de public/ a partir de assets/ (Chromium en Docker)
 tools/comparar-modelos.py      Compara modelos de Open-Meteo con la lluvia observada por Meteocat (no entra en la web)
@@ -70,7 +71,7 @@ Open-Meteo es gratis para webs sin publicidad ni suscripciones (máx. 10.000 lla
 
 ## Versiones
 
-`0.X.Y` mientras esté en pruebas (la 1.0 será cuando deje de estarlo). La versión sale de `package.json` y se ve en el pie de la página.
+`0.X.Y` mientras esté en pruebas (la 1.0 será cuando deje de estarlo). La versión sale de `package.json` y se ve en el pie de la página, que enlaza a **`/logs`** (Novedades): esa página se genera al compilar a partir de `CHANGELOG.md` (`src/lib/changelog.ts`), así que lo que se escribe ahí es lo que lee la gente.
 
 - **0.X.0**: algo nuevo que se nota (una función, un cambio de diseño, otra fuente de datos).
 - **0.X.Y**: arreglos y ajustes.
@@ -78,7 +79,7 @@ Open-Meteo es gratis para webs sin publicidad ni suscripciones (máx. 10.000 lla
 Al preparar una versión, en la misma rama:
 
 1. `npm version 0.X.Y --no-git-tag-version` (cambia `package.json` y `package-lock.json`).
-2. Entrada nueva arriba del todo en `CHANGELOG.md`, en castellano y para quien usa la web (qué cambia, no cómo). `tests/version.test.ts` falla si falta.
+2. Entrada nueva arriba del todo en `CHANGELOG.md` (`## 0.X.Y — AAAA-MM-DD` y una lista `- ...`; dentro solo vale `código`), en castellano y para quien usa la web (qué cambia, no cómo). `tests/version.test.ts` falla si falta y `tests/changelog.test.ts` si el formato o el orden están mal.
 3. Tras fusionar la PR, etiqueta en el commit de fusión: `git tag -a v0.X.Y -m "motobrief 0.X.Y" && git push origin v0.X.Y`.
 
 ## Despliegue

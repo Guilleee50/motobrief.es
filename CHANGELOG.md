@@ -7,6 +7,10 @@ motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.5.1 — 2026-12-03
+
+- Página de novedades en `motobrief.es/logs`: todo lo que cambia, versión a versión. Se llega desde el pie de la página.
+
 ## 0.5.0 — 2026-12-03
 
 - Rediseño: la respuesta en una frase grande («Seco hasta las 18 h») y la pantalla toma su color (menta si está seco, naranja si puede llover, azul si llueve).
@@ -16,7 +20,7 @@ Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se
 
 ## 0.4.0 — 2026-12-02
 
-- Aviso de rachas de viento: «Rachas» desde 50 km/h y «Rachas fuertes» desde 65. Solo aparece cuando hay aviso.
+- Aviso de rachas de viento: «Rachas» desde 50 km/h y «Rachas fuertes» desde 65. Solo aparece cuando hay aviso.
 - Las rachas vienen de AROME HD (Météo-France); umbrales elegidos con un año de datos de Meteocat.
 
 ## 0.3.0 — 2026-12-02
