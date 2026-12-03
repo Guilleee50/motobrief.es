@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 
 /** Páginas que se indexan (la 404 no). Al añadir una página, añadirla aquí. */
-const PAGES = ['/'];
+const PAGES = ['/', '/logs'];
 
 export const GET: APIRoute = ({ site }) => {
   const urls = PAGES.map((path) => `  <url><loc>${new URL(path, site)}</loc></url>`).join('\n');

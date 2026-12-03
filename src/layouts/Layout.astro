@@ -11,7 +11,8 @@ const {
   description = 'Lluvia y rachas de viento hora a hora en Barcelona pensadas para ir en moto: si llueve, si puede llover, si el suelo sigue mojado y si sopla fuerte.',
 } = Astro.props;
 
-const canonical = new URL(Astro.url.pathname, Astro.site);
+// Sin barra final (/logs, no /logs/), como en el sitemap; nginx sirve las dos
+const canonical = new URL(Astro.url.pathname.replace(/(.)\/$/, '$1'), Astro.site);
 const ogImage = new URL('/og.png', Astro.site);
 ---
 <!doctype html>
