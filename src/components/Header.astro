@@ -3,15 +3,15 @@
 // A la derecha, lo que ponga cada página.
 ---
 <header class="flex items-center justify-between gap-4 text-[15px]">
-  <div class="flex items-center gap-3">
-    <a href="/" class="flex items-center gap-2 py-2.5 font-extrabold">
+  <div class="flex flex-none items-center gap-3">
+    <a href="/" class="flex flex-none items-center gap-2 py-2.5 font-extrabold whitespace-nowrap">
       <img src="/favicon.svg" alt="" width="22" height="22" class="rounded-md" />
       motobrief
     </a>
     <a
       id="tester-link"
       href="/beta"
-      class="hidden rounded-full bg-maybe px-2.5 py-1 text-xs font-bold text-ink hover:opacity-80"
+      class="hidden flex-none rounded-full bg-maybe px-2.5 py-1 text-xs font-bold whitespace-nowrap text-ink hover:opacity-80"
     >Probadores</a>
   </div>
   <slot />
