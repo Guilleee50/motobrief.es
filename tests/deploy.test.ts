@@ -25,3 +25,19 @@ test('nginx: www.motobrief.es redirige al dominio principal', () => {
 test('nginx: el manifest se sirve como application/manifest+json', () => {
   assert.ok(/location = \/manifest\.webmanifest \{\s+default_type application\/manifest\+json;/.test(nginx));
 });
+
+test('nginx: /beta solo con sesión de probador, y a la API solo le llegan sus rutas', () => {
+  const beta = nginx.match(/location \/beta \{([^}]*)\}/);
+  assert.ok(beta, 'falta "location /beta" (prefijo: cubre también /beta/ y /beta/index.html)');
+  assert.ok(beta[1].includes('auth_request /_beta_auth;'));
+  assert.ok(beta[1].includes('error_page 401 = /solo-invitados;'));
+  assert.ok(beta[1].includes('error_page 500 502 503 504 =503 /no-disponible;'), 'API caída: página propia');
+  assert.ok(/location = \/_beta_auth \{\s+internal;/.test(nginx), '/_beta_auth tiene que ser internal');
+  // Las únicas locations que llegan a la API
+  const toApi = nginx
+    .split(/\n\s*location /)
+    .slice(1)
+    .filter((block) => block.includes('proxy_pass http://$api'))
+    .map((block) => block.slice(0, block.indexOf('{')).trim());
+  assert.deepEqual(toApi, ['^~ /i/', '= /api/beta/yo', '= /_beta_auth']);
+});

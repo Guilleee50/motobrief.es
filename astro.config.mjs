@@ -13,6 +13,8 @@ export default defineConfig({
   },
   vite: {
     plugins: [tailwindcss()],
+    // Nada incrustado en el HTML (ni scripts pequeños ni data: URIs): la CSP solo permite archivos propios
+    build: { assetsInlineLimit: 0 },
     server: {
       // Solo en desarrollo (npm run dev): /api/lluvia va directo a Open-Meteo.
       // En producción lo resuelve nginx con caché.

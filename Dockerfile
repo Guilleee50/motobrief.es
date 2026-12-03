@@ -8,6 +8,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm test && npm run build
+# La CSP (script-src 'self') bloquea scripts incrustados: si Astro incrusta alguno, no hay imagen
+RUN if grep -rlE '<script( type="module")?>' dist; then echo 'Script incrustado en el HTML: lo bloquearía la CSP' >&2; exit 1; fi
 
 FROM nginxinc/nginx-unprivileged:1.30-alpine
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf

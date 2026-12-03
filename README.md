@@ -17,7 +17,8 @@ src/lib/render.ts              Pinta la respuesta y los días en la página (en 
 src/styles/global.css          Colores (claro y oscuro; la pantalla toma el color de la respuesta) y fuente
 src/lib/zones.ts               Zonas disponibles
 src/lib/time.ts                Hora local de la zona y formato de fechas
-deploy/nginx.conf              nginx de producción: web estática + /api/lluvia con caché
+deploy/nginx.conf              nginx de producción: web estática + /api/lluvia con caché + rutas de probadores
+api/                           API de invitaciones (contenedor motobrief-api; ver «Probadores»)
 Dockerfile                     Imagen: build (con tests) + nginx sin privilegios
 tests/                         Tests de reglas y adaptador (node --test), con datos de ejemplo en tests/fixtures/
 CHANGELOG.md                   Qué cambia en cada versión (ver «Versiones»); de aquí sale /logs
@@ -69,6 +70,22 @@ python3 tools/comparar-modelos.py --desde 2025-12-01 --hasta 2026-11-30
 
 Open-Meteo es gratis para webs sin publicidad ni suscripciones (máx. 10.000 llamadas/día) y exige enlazar Open-Meteo y la licencia CC BY 4.0 junto a los datos; la página menciona también a Météo-France, de quien es el modelo AROME. Si algún día hay anuncios, hace falta su plan de pago u otra fuente.
 
+## Probadores (invitaciones)
+
+La previsión es pública; `/beta` es la zona de probadores, solo con invitación. La lleva una API pequeña en su propio contenedor (`api/`, Node sin dependencias: `node:sqlite` y `node:http`), en una red Docker interna sin salida a Internet. Solo le llegan las rutas que le pasa nginx:
+
+| Ruta | Qué hace |
+|---|---|
+| `/i/<código>` | Enlace de invitación: crea una sesión (cookie `__Host-mb_beta`, `HttpOnly`, `Secure`, `SameSite=Lax`, 1 año) y redirige a `/beta`. Si no vale, a `/invitacion-no-valida` |
+| `/api/beta/yo` | `{numero, nombre}` del probador, o 401 |
+| `/beta` (y todo lo que empiece así) | nginx pregunta a la API (`auth_request`) y, si no hay sesión, sirve `/solo-invitados` en la misma URL. Si la API no responde, `/no-disponible` (503); el resto de la web sigue igual |
+
+- Cada invitación lleva el nombre de pila del probador y vale para 3 navegadores (`MAX_DEVICES` en `api/db.ts`). Volver a abrir el enlace en el mismo navegador no gasta otro.
+- En la base de datos (`/data/motobrief.db`, volumen `motobrief_datos`) solo hay nombre, fechas y el SHA-256 de códigos y sesiones: con una copia de la base de datos no se puede entrar, y el enlace solo se ve al crearlo.
+- Una función nueva para probadores: una página dentro de `src/pages/beta/` (queda protegida sola) o una sección de `src/pages/beta.astro`.
+- Crear, ver y revocar invitaciones (en el servidor, desde el repo homelab: `~/homelab/motobrief/invitar.sh crear Marta`, `lista`, `revocar 3`). Es `node cli.ts ...` dentro del contenedor (`api/cli.ts`).
+- Tests: `tests/api.test.ts` (API) y `tests/deploy.test.ts` (que nginx proteja `/beta` y solo pase a la API sus rutas).
+
 ## Versiones
 
 `0.X.Y` mientras esté en pruebas (la 1.0 será cuando deje de estarlo). La versión sale de `package.json` y se ve en el pie de la página, que enlaza a **`/logs`** (Novedades): esa página se genera al compilar a partir de `CHANGELOG.md` (`src/lib/changelog.ts`), así que lo que se escribe ahí es lo que lee la gente.
@@ -84,9 +101,9 @@ Al preparar una versión, en la misma rama:
 
 ## Despliegue
 
-La imagen se construye con el `Dockerfile` de este repo (los tests se ejecutan en el build: si fallan, no hay imagen). El `compose.yml` y las instrucciones de despliegue del servidor están en el repo de infraestructura (homelab), no aquí.
+La web se construye con el `Dockerfile` de este repo (los tests se ejecutan en el build: si fallan, no hay imagen) y la API con `api/Dockerfile` (mismo contexto: la raíz del repo). El `compose.yml` y las instrucciones de despliegue del servidor están en el repo de infraestructura (homelab), no aquí.
 
-La CSP de nginx solo permite scripts, estilos y conexiones al propio dominio. Por eso Astro no incrusta CSS (`inlineStylesheets: 'never'`). Si algún día hace falta un recurso externo, hay que añadirlo a la CSP.
+La CSP de nginx solo permite scripts, estilos y conexiones al propio dominio. Por eso Astro no incrusta CSS (`inlineStylesheets: 'never'`) ni scripts (`assetsInlineLimit: 0`; el `Dockerfile` falla si encuentra uno incrustado). Si algún día hace falta un recurso externo, hay que añadirlo a la CSP.
 
 ## Comandos
 

@@ -4,10 +4,13 @@ import '../styles/global.css';
 interface Props {
   title?: string;
   description?: string;
+  /** Páginas que no deben salir en buscadores (beta, invitaciones) */
+  noindex?: boolean;
 }
 
 const {
   title = 'motobrief — ¿Llueve para ir en moto?',
+  noindex = false,
   description = 'Lluvia y rachas de viento hora a hora en Barcelona pensadas para ir en moto: si llueve, si puede llover, si el suelo sigue mojado y si sopla fuerte.',
 } = Astro.props;
 
@@ -22,6 +25,7 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

@@ -1,0 +1,55 @@
+---
+// Zona de probadores. nginx solo la sirve con una sesión válida (auth_request a la API);
+// a los demás les enseña /solo-invitados.
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+---
+<Layout title="Probadores — motobrief" noindex>
+  <main class="mx-auto flex min-h-dvh max-w-[30rem] flex-col">
+    <div class="px-6 pt-3 pb-7">
+      <Header>
+        <a class="py-2.5 underline underline-offset-4" href="/">Ver la previsión</a>
+      </Header>
+      <h1 id="hello" class="verdict mt-16">Hola</h1>
+      <p id="invitation" class="mt-4 text-[19px]">Tienes invitación para probar motobrief.</p>
+    </div>
+
+    <div class="flex flex-1 flex-col gap-6 rounded-t-[28px] bg-sheet px-6 pt-6 pb-6 text-fg">
+      <section class="space-y-3">
+        <h2 class="text-2xl font-extrabold">Antes que nadie</h2>
+        <p>
+          Aquí aparecen las funciones nuevas de motobrief antes de llegar a todo el mundo. Pueden estar a medias o
+          cambiar de un día para otro: si algo falla o se te ocurre algo, díselo a Guillermo.
+        </p>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span class="text-2xl font-extrabold">Ida y vuelta</span>
+          <span class="rounded-full bg-maybe px-2 py-0.5 text-xs font-bold text-hero-fg">Muy pronto</span>
+        </h2>
+        <p>Pones a qué hora sales y a qué hora vuelves, y te dice si te mojas en alguno de los dos trayectos.</p>
+      </section>
+
+      <p class="mt-auto text-xs text-muted">
+        Para saber que tienes invitación, este navegador guarda una cookie de motobrief. Solo sirve para eso: ni
+        publicidad ni seguimiento.
+      </p>
+      <Footer />
+    </div>
+  </main>
+</Layout>
+
+<script>
+  // El nombre y el número los da la API; el HTML es el mismo para todos los probadores
+  async function greet() {
+    const res = await fetch('/api/beta/yo', { cache: 'no-store' });
+    if (res.status === 401) return location.replace('/solo-invitados');
+    if (!res.ok) return;
+    const { numero, nombre } = (await res.json()) as { numero: number; nombre: string };
+    document.getElementById('hello')!.textContent = `Hola, ${nombre}`;
+    document.getElementById('invitation')!.textContent = `Tienes la invitación nº ${numero} de motobrief.`;
+  }
+  greet().catch(console.error);
+</script>
