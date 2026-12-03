@@ -4,7 +4,10 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import {
   MAX_DEVICES,
+  PAIR_MINUTES,
   createInvitation,
+  createPairing,
+  parseCode,
   listInvitations,
   openDb,
   redeem,
@@ -72,37 +75,91 @@ test('readCookie', () => {
   assert.equal(readCookie('x__Host-mb_beta=abc', COOKIE), undefined);
 });
 
-test('HTTP: /i/<código> pone la cookie y lleva a /beta; /api/beta/yo la reconoce', async (t) => {
+test('parseCode: enlace entero, código de invitación o código para la app', () => {
+  const inv = 'HS42UjYRdCeAhy-lImDtqg';
+  assert.deepEqual(parseCode(inv), { kind: 'invitacion', codigo: inv });
+  assert.deepEqual(parseCode(` https://motobrief.es/i/${inv} `), { kind: 'invitacion', codigo: inv });
+  assert.deepEqual(parseCode('k7p4-qx2m'), { kind: 'app', codigo: 'K7P4QX2M' });
+  assert.deepEqual(parseCode('K7P4 QX2M'), { kind: 'app', codigo: 'K7P4QX2M' });
+  for (const bad of ['', 'hola', 'K7P4-QX2', 'O0I1-LUUU', 'x'.repeat(23)]) assert.equal(parseCode(bad), null, bad);
+});
+
+test('código para la app: un solo uso, gasta un dispositivo y caduca', (t) => {
+  const db = openDb(':memory:');
+  const { numero, codigo } = createInvitation(db, 'Marta');
+  const safari = redeem(db, codigo, undefined);
+  assert.ok(safari.ok && safari.token);
+
+  const pair = createPairing(db, numero);
+  assert.match(pair.codigo, /^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  const app = redeem(db, pair.codigo.toLowerCase(), undefined);
+  assert.ok(app.ok && app.token, 'la app entra con el código');
+  assert.deepEqual(testerForSession(db, app.token), { numero, nombre: 'Marta' });
+  assert.deepEqual(redeem(db, pair.codigo, undefined), { ok: false }, 'un solo uso');
+  assert.equal(listInvitations(db)[0].dispositivos, 2);
+
+  // Caducado
+  const old = createPairing(db, numero);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + (PAIR_MINUTES + 1) * 60_000 });
+  assert.deepEqual(redeem(db, old.codigo, undefined), { ok: false });
+  t.mock.timers.reset();
+
+  // Revocar la invitación anula también sus códigos para la app
+  const pending = createPairing(db, numero);
+  revoke(db, numero);
+  assert.deepEqual(redeem(db, pending.codigo, undefined), { ok: false });
+});
+
+test('HTTP: aceptar por POST desde la propia web; abrir el enlace no gasta nada', async (t) => {
   const db = openDb(':memory:');
   const server = createServer(handler(db)).listen(0);
   t.after(() => server.close());
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const { codigo } = createInvitation(db, 'Marta');
+  const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+    fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', ...headers },
+      body: JSON.stringify(body),
+    });
 
-  const bad = await fetch(`${base}/i/${'x'.repeat(22)}`, { redirect: 'manual' });
-  assert.equal(bad.status, 303);
-  assert.equal(bad.headers.get('location'), '/invitacion-no-valida');
-  assert.equal(bad.headers.get('set-cookie'), null);
+  // La API ya no atiende GET /i/... (lo sirve nginx como página estática)
+  assert.equal((await fetch(`${base}/i/${codigo}`)).status, 404);
+  assert.equal(listInvitations(db)[0].dispositivos, 0);
 
-  const res = await fetch(`${base}/i/${codigo}`, { redirect: 'manual' });
-  assert.equal(res.status, 303);
-  assert.equal(res.headers.get('location'), '/beta');
+  assert.equal((await post('/api/beta/aceptar', { codigo: 'x'.repeat(22) })).status, 404);
+  assert.equal((await post('/api/beta/aceptar', { codigo }, { 'sec-fetch-site': 'cross-site' })).status, 400);
+  const form = await fetch(`${base}/api/beta/aceptar`, { method: 'POST', body: `codigo=${codigo}` });
+  assert.equal(form.status, 400, 'sin JSON no (un formulario de otra web)');
+  assert.equal((await post('/api/beta/aceptar', ['x'])).status, 400);
+  assert.equal(listInvitations(db)[0].dispositivos, 0);
+
+  const res = await post('/api/beta/aceptar', { codigo: `https://motobrief.es/i/${codigo}` });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { numero: 1, nombre: 'Marta' });
   const cookie = res.headers.get('set-cookie')!;
   assert.match(cookie, /^__Host-mb_beta=[A-Za-z0-9_-]{43}; Path=\/; Max-Age=\d+; HttpOnly; Secure; SameSite=Lax$/);
   assert.equal(res.headers.get('cache-control'), 'no-store');
-
   const pair = cookie.split(';')[0];
+
   const yo = await fetch(`${base}/api/beta/yo`, { headers: { cookie: pair } });
-  assert.equal(yo.status, 200);
   assert.deepEqual(await yo.json(), { numero: 1, nombre: 'Marta' });
 
-  // Mismo navegador otra vez: a /beta sin cookie nueva
-  const again = await fetch(`${base}/i/${codigo}`, { redirect: 'manual', headers: { cookie: pair } });
-  assert.equal(again.headers.get('location'), '/beta');
+  // Aceptar otra vez en el mismo navegador: sin cookie nueva
+  const again = await post('/api/beta/aceptar', { codigo }, { cookie: pair });
+  assert.equal(again.status, 200);
   assert.equal(again.headers.get('set-cookie'), null);
 
+  // Código para la app: solo con sesión
+  assert.equal((await post('/api/beta/app', {})).status, 401);
+  const app = await post('/api/beta/app', {}, { cookie: pair });
+  assert.equal(app.status, 200);
+  const { codigo: appCode } = (await app.json()) as { codigo: string };
+  const fromApp = await post('/api/beta/aceptar', { codigo: appCode });
+  assert.equal(fromApp.status, 200);
+  assert.ok(fromApp.headers.get('set-cookie'));
+
   assert.equal((await fetch(`${base}/api/beta/yo`)).status, 401);
-  assert.equal((await fetch(`${base}/api/beta/yo`, { method: 'POST' })).status, 405);
-  assert.equal((await fetch(`${base}/otra-cosa`)).status, 404);
+  assert.equal((await fetch(`${base}/api/beta/yo`, { method: 'POST' })).status, 404);
   assert.equal((await fetch(`${base}/salud`)).status, 200);
 });

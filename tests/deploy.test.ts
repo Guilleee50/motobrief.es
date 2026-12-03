@@ -30,8 +30,13 @@ test('nginx: /beta solo con sesión de probador, y a la API solo le llegan sus r
   const beta = nginx.match(/location \/beta \{([^}]*)\}/);
   assert.ok(beta, 'falta "location /beta" (prefijo: cubre también /beta/ y /beta/index.html)');
   assert.ok(beta[1].includes('auth_request /_beta_auth;'));
-  assert.ok(beta[1].includes('error_page 401 = /solo-invitados;'));
-  assert.ok(beta[1].includes('error_page 500 502 503 504 =503 /no-disponible;'), 'API caída: página propia');
+  assert.ok(beta[1].includes('error_page 401 = @solo_invitados;'));
+  assert.ok(beta[1].includes('error_page 500 502 503 504 =503 @no_disponible;'), 'API caída: página propia');
+  // Lo que se sirve en lugar de /beta no se puede quedar en la caché del navegador como /beta
+  for (const name of ['solo_invitados', 'no_disponible']) {
+    const block = nginx.match(new RegExp(`location @${name} \\{([^}]*)\\}`));
+    assert.ok(block?.[1].includes('add_header Cache-Control "no-store" always;'), `@${name} sin no-store`);
+  }
   assert.ok(/location = \/_beta_auth \{\s+internal;/.test(nginx), '/_beta_auth tiene que ser internal');
   // Las únicas locations que llegan a la API
   const toApi = nginx
@@ -39,5 +44,7 @@ test('nginx: /beta solo con sesión de probador, y a la API solo le llegan sus r
     .slice(1)
     .filter((block) => block.includes('proxy_pass http://$api'))
     .map((block) => block.slice(0, block.indexOf('{')).trim());
-  assert.deepEqual(toApi, ['^~ /i/', '= /api/beta/yo', '= /_beta_auth']);
+  assert.deepEqual(toApi, ['= /api/beta/aceptar', '= /api/beta/app', '= /api/beta/yo', '= /_beta_auth']);
+  // El enlace de invitación es una página estática: abrirlo (o su vista previa) no llega a la API
+  assert.ok(/location \^~ \/i\/ \{[^}]*try_files \/invitacion\/index\.html =404;/.test(nginx));
 });

@@ -1,0 +1,57 @@
+---
+// nginx la sirve para cualquier /i/<código>. Abrir el enlace no gasta nada: la invitación se
+// acepta con el botón. Así las vistas previas de WhatsApp, Telegram... no ocupan un dispositivo.
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import { MAX_DEVICES } from '../../api/db.ts';
+---
+<Layout
+  title="Tienes una invitación a motobrief"
+  description="Te invitan a probar motobrief antes que nadie: lluvia y viento hora a hora en Barcelona, pensado para ir en moto."
+  noindex
+  theme="marca"
+>
+  <main class="mx-auto flex min-h-dvh max-w-[30rem] flex-col px-6 pt-3 pb-8">
+    <Header />
+    <div class="flex flex-1 flex-col justify-end gap-5 pt-16">
+      <p class="w-fit rounded-full bg-maybe px-3 py-1 text-sm font-bold text-ink">Invitación personal</p>
+      <h1 class="verdict">Te han invitado a motobrief</h1>
+      <p class="text-[19px]">
+        Vas a probar motobrief antes que nadie: lluvia y viento hora a hora en Barcelona, pensado para ir en moto.
+        Las funciones nuevas llegan primero a los probadores.
+      </p>
+      <button
+        id="accept"
+        type="button"
+        class="min-h-14 rounded-2xl bg-hero-fg px-6 text-lg font-extrabold text-hero hover:opacity-85 disabled:opacity-60"
+      >
+        Aceptar invitación
+      </button>
+      <p id="result" class="font-semibold empty:hidden" aria-live="polite"></p>
+      <p class="text-sm opacity-80">
+        La invitación vale para {MAX_DEVICES} dispositivos. Al aceptarla, este navegador guarda una cookie de motobrief
+        para recordar que tienes invitación; no se usa para nada más.
+      </p>
+    </div>
+  </main>
+</Layout>
+
+<script>
+  import { accept } from '../lib/beta';
+
+  const button = document.getElementById('accept') as HTMLButtonElement;
+  const result = document.getElementById('result')!;
+
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    result.textContent = '';
+    try {
+      if (await accept(location.pathname)) return location.replace('/beta');
+      result.textContent =
+        'Esta invitación no funciona: puede que esté mal copiada, que ya se haya usado en todos sus dispositivos o que se haya anulado. Pide otra a quien te la mandó.';
+    } catch {
+      result.textContent = 'No se ha podido aceptar ahora mismo. Prueba de nuevo en un momento.';
+    }
+    button.disabled = false;
+  });
+</script>

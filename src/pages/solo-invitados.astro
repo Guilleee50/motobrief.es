@@ -1,10 +1,18 @@
 ---
-// nginx la sirve en lugar de /beta a quien no tiene invitación
+// nginx la sirve en lugar de /beta a quien no tiene invitación (en la misma URL)
 import Message from '../components/Message.astro';
+import CodeForm from '../components/CodeForm.astro';
 ---
 <Message title="Solo con invitación" heading="Solo con invitación">
   <p>
     Esta parte de motobrief está en pruebas y de momento solo entra quien tiene invitación.
     La previsión sigue abierta para todo el mundo.
   </p>
+  <div class="rounded-2xl bg-sheet p-5 text-base text-fg">
+    <CodeForm />
+    <p class="mt-4 text-sm text-muted">
+      ¿Ya eres probador en el navegador y quieres usar la app del móvil? Entra en Probadores desde el
+      navegador, toca «Usar en la app» y escribe aquí el código que te da.
+    </p>
+  </div>
 </Message>

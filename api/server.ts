@@ -2,17 +2,24 @@
  * API de invitaciones de motobrief. Solo la ve el nginx de la web (red Docker interna, sin
  * salida a Internet); nginx decide qué rutas le llegan:
  *
- *   GET /i/<código>     canjea la invitación: cookie de sesión y a /beta (o a /invitacion-no-valida)
- *   GET /api/beta/yo    200 {numero, nombre} si la cookie es de un probador; 401 si no.
- *                       nginx lo usa también con auth_request para proteger /beta
- *   GET /salud          healthcheck del contenedor
+ *   POST /api/beta/aceptar   {"codigo": enlace, código de invitación o código para la app}
+ *                            -> 200 {numero, nombre} y cookie de sesión; 404 si no vale
+ *   POST /api/beta/app       código XXXX-XXXX para usar la invitación en otro navegador
+ *                            (la app del móvil); solo con sesión
+ *   GET  /api/beta/yo        200 {numero, nombre} si la cookie es de un probador; 401 si no.
+ *                            nginx lo usa también con auth_request para proteger /beta
+ *   GET  /salud              healthcheck del contenedor
+ *
+ * Los POST solo se aceptan desde la propia web: JSON (otra web no puede mandarlo sin
+ * permiso CORS, que no damos) y, si el navegador lo dice, Sec-Fetch-Site same-origin.
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
-import { openDb, redeem, testerForSession } from './db.ts';
+import { createPairing, openDb, redeem, testerForSession } from './db.ts';
 
 export const COOKIE = '__Host-mb_beta';
 const COOKIE_MAX_AGE = 365 * 24 * 3600;
+const MAX_BODY = 1024;
 
 export function readCookie(header: string | undefined, name: string): string | undefined {
   for (const part of (header ?? '').split(';')) {
@@ -22,44 +29,76 @@ export function readCookie(header: string | undefined, name: string): string | u
   return undefined;
 }
 
-function send(res: ServerResponse, status: number, headers: Record<string, string> = {}, body = '') {
-  res.writeHead(status, { 'Cache-Control': 'no-store', ...headers });
-  res.end(body);
+function send(res: ServerResponse, status: number, body?: unknown, headers: Record<string, string> = {}) {
+  const json = body === undefined ? '' : JSON.stringify(body);
+  res.writeHead(status, {
+    'Cache-Control': 'no-store',
+    ...(json ? { 'Content-Type': 'application/json' } : {}),
+    ...headers,
+  });
+  res.end(json);
+}
+
+/** POST de la propia web con JSON; si no, null */
+async function readJson(req: IncomingMessage): Promise<Record<string, unknown> | null> {
+  const site = req.headers['sec-fetch-site'];
+  if (site !== undefined && site !== 'same-origin') return null;
+  if (!(req.headers['content-type'] ?? '').startsWith('application/json')) return null;
+  let body = '';
+  for await (const chunk of req) {
+    body += chunk;
+    if (body.length > MAX_BODY) return null;
+  }
+  try {
+    const data = JSON.parse(body || '{}');
+    return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
+  } catch {
+    return null;
+  }
 }
 
 export function handler(db: DatabaseSync) {
-  return (req: IncomingMessage, res: ServerResponse) => {
+  return async (req: IncomingMessage, res: ServerResponse) => {
     try {
       const path = (req.url ?? '/').split('?')[0];
-      if (req.method !== 'GET') return send(res, 405, { Allow: 'GET' });
       const token = readCookie(req.headers.cookie, COOKIE);
+      const route = `${req.method} ${path}`;
 
-      if (path.startsWith('/i/')) {
-        const result = redeem(db, path.slice(3), token);
-        if (!result.ok) return send(res, 303, { Location: '/invitacion-no-valida' });
-        const headers: Record<string, string> = { Location: '/beta' };
+      if (route === 'POST /api/beta/aceptar') {
+        const data = await readJson(req);
+        if (!data) return send(res, 400, {});
+        const result = redeem(db, String(data.codigo ?? ''), token);
+        if (!result.ok) return send(res, 404, {});
+        const headers: Record<string, string> = {};
         if (result.token) {
           headers['Set-Cookie'] =
             `${COOKIE}=${result.token}; Path=/; Max-Age=${COOKIE_MAX_AGE}; HttpOnly; Secure; SameSite=Lax`;
         }
-        return send(res, 303, headers);
+        return send(res, 200, result.tester, headers);
       }
 
-      if (path === '/api/beta/yo') {
+      if (route === 'POST /api/beta/app') {
+        if (!(await readJson(req))) return send(res, 400, {});
         const tester = testerForSession(db, token);
-        if (!tester) return send(res, 401, { 'Content-Type': 'application/json' }, '{}');
-        return send(res, 200, { 'Content-Type': 'application/json' }, JSON.stringify(tester));
+        if (!tester) return send(res, 401, {});
+        return send(res, 200, createPairing(db, tester.numero));
       }
 
-      if (path === '/salud') {
+      if (route === 'GET /api/beta/yo') {
+        const tester = testerForSession(db, token);
+        return tester ? send(res, 200, tester) : send(res, 401, {});
+      }
+
+      if (route === 'GET /salud') {
         db.prepare('SELECT 1').get();
-        return send(res, 200, { 'Content-Type': 'text/plain' }, 'ok\n');
+        return send(res, 200, 'ok');
       }
 
       return send(res, 404);
     } catch (err) {
       console.error(err);
-      return send(res, 500);
+      if (!res.headersSent) send(res, 500);
+      else res.end();
     }
   };
 }

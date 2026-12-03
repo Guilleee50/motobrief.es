@@ -1,7 +1,26 @@
 ---
-// Cabecera común. Cuando haya más secciones, el menú va aquí. A la derecha, lo que ponga cada página.
+// Cabecera común: logo y, si este navegador es de probador, acceso a /beta.
+// A la derecha, lo que ponga cada página.
 ---
 <header class="flex items-center justify-between gap-4 text-[15px]">
-  <a href="/" class="py-2.5 font-extrabold">motobrief</a>
+  <div class="flex items-center gap-3">
+    <a href="/" class="flex items-center gap-2 py-2.5 font-extrabold">
+      <img src="/favicon.svg" alt="" width="22" height="22" class="rounded-md" />
+      motobrief
+    </a>
+    <a
+      id="tester-link"
+      href="/beta"
+      class="hidden rounded-full bg-maybe px-2.5 py-1 text-xs font-bold text-ink hover:opacity-80"
+    >Probadores</a>
+  </div>
   <slot />
 </header>
+
+<script>
+  import { isTester } from '../lib/beta';
+
+  if (isTester() && location.pathname !== '/beta') {
+    document.getElementById('tester-link')?.classList.remove('hidden');
+  }
+</script>

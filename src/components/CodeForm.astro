@@ -1,0 +1,43 @@
+---
+// Campo para pegar el enlace de invitación o escribir el código para la app.
+// Sin envío de formulario (la CSP tiene form-action 'none'): lo manda JavaScript.
+---
+<form id="code-form" class="flex flex-col gap-3" novalidate>
+  <label for="code" class="font-semibold">Enlace de invitación o código para la app</label>
+  <div class="flex gap-2">
+    <input
+      id="code"
+      name="code"
+      autocomplete="off"
+      autocapitalize="characters"
+      spellcheck="false"
+      placeholder="K7P4-QX2M"
+      class="min-h-12 w-full min-w-0 rounded-xl border-2 border-hero-fg/30 bg-sheet px-3 text-lg text-fg placeholder:text-muted focus:border-hero-fg focus:outline-none"
+    />
+    <button type="submit" class="min-h-12 shrink-0 rounded-xl bg-hero-fg px-5 font-bold text-hero hover:opacity-85">
+      Entrar
+    </button>
+  </div>
+  <p id="code-error" class="font-semibold empty:hidden" aria-live="polite"></p>
+</form>
+
+<script>
+  import { accept } from '../lib/beta';
+
+  const form = document.getElementById('code-form') as HTMLFormElement;
+  const input = document.getElementById('code') as HTMLInputElement;
+  const error = document.getElementById('code-error')!;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!input.value.trim()) return input.focus();
+    error.textContent = '';
+    try {
+      if (await accept(input.value)) return location.replace('/beta');
+      error.textContent =
+        'Ese código no sirve: revisa que esté bien escrito. Los códigos para la app caducan a los 15 minutos.';
+    } catch {
+      error.textContent = 'No se ha podido comprobar ahora mismo. Prueba de nuevo en un momento.';
+    }
+  });
+</script>

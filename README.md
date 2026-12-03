@@ -76,10 +76,14 @@ La previsión es pública; `/beta` es la zona de probadores, solo con invitació
 
 | Ruta | Qué hace |
 |---|---|
-| `/i/<código>` | Enlace de invitación: crea una sesión (cookie `__Host-mb_beta`, `HttpOnly`, `Secure`, `SameSite=Lax`, 1 año) y redirige a `/beta`. Si no vale, a `/invitacion-no-valida` |
+| `/i/<código>` | Enlace de invitación: nginx sirve la página estática `invitacion` con el botón «Aceptar invitación». Abrir el enlace no gasta nada (las vistas previas de WhatsApp, Telegram... lo abren) |
+| `POST /api/beta/aceptar` | `{"codigo": ...}` (enlace, código de invitación o código para la app) → sesión (cookie `__Host-mb_beta`, `HttpOnly`, `Secure`, `SameSite=Lax`, 1 año) y `{numero, nombre}`; 404 si no vale |
+| `POST /api/beta/app` | Con sesión: código `XXXX-XXXX` (15 min, un solo uso) para usar la invitación en otro navegador. En iPhone la app instalada no comparte cookies con Safari: se escribe en `/beta` (que sin sesión es `/solo-invitados`, con el campo para el código) |
 | `/api/beta/yo` | `{numero, nombre}` del probador, o 401 |
 | `/beta` (y todo lo que empiece así) | nginx pregunta a la API (`auth_request`) y, si no hay sesión, sirve `/solo-invitados` en la misma URL. Si la API no responde, `/no-disponible` (503); el resto de la web sigue igual |
 
+- Los POST solo se aceptan con JSON y, si el navegador manda `Sec-Fetch-Site`, desde la propia web. nginx los limita a 10 por minuto por visitante (IP de `CF-Connecting-IP`).
+- `localStorage` `mb-probador`: solo para enseñar «Probadores» en la cabecera (la cookie es `HttpOnly`); no da acceso a nada.
 - Cada invitación lleva el nombre de pila del probador y vale para 3 navegadores (`MAX_DEVICES` en `api/db.ts`). Volver a abrir el enlace en el mismo navegador no gasta otro.
 - En la base de datos (`/data/motobrief.db`, volumen `motobrief_datos`) solo hay nombre, fechas y el SHA-256 de códigos y sesiones: con una copia de la base de datos no se puede entrar, y el enlace solo se ve al crearlo.
 - Una función nueva para probadores: una página dentro de `src/pages/beta/` (queda protegida sola) o una sección de `src/pages/beta.astro`.

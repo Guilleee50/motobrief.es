@@ -4,32 +4,78 @@
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import { MAX_DEVICES, PAIR_MINUTES } from '../../api/db.ts';
 ---
-<Layout title="Probadores — motobrief" noindex>
+<Layout title="Probadores — motobrief" noindex theme="marca">
   <main class="mx-auto flex min-h-dvh max-w-[30rem] flex-col">
-    <div class="px-6 pt-3 pb-7">
+    <div class="px-6 pt-3 pb-8">
       <Header>
         <a class="py-2.5 underline underline-offset-4" href="/">Ver la previsión</a>
       </Header>
-      <h1 id="hello" class="verdict mt-16">Hola</h1>
-      <p id="invitation" class="mt-4 text-[19px]">Tienes invitación para probar motobrief.</p>
+      <h1 id="hello" class="verdict mt-14">Hola</h1>
+
+      {/* La tarjeta de probador: el número es lo que se enseña */}
+      <div class="mt-6 rounded-3xl bg-maybe p-5 text-ink">
+        <div class="flex items-center justify-between text-xs font-bold tracking-[0.14em] uppercase">
+          <span>Probador</span>
+          <span>motobrief</span>
+        </div>
+        <p class="mt-3 text-[4.5rem] leading-none font-black tracking-tight [font-stretch:112%]">
+          nº <span id="number">—</span>
+        </p>
+        <div class="my-4 border-t-2 border-dashed border-ink/25"></div>
+        <p id="ticket-name" class="min-h-7 text-lg font-bold"></p>
+        <p class="text-sm">Acceso anticipado a las funciones nuevas</p>
+      </div>
     </div>
 
-    <div class="flex flex-1 flex-col gap-6 rounded-t-[28px] bg-sheet px-6 pt-6 pb-6 text-fg">
+    <div class="flex flex-1 flex-col gap-8 rounded-t-[28px] bg-sheet px-6 pt-7 pb-6 text-fg">
       <section class="space-y-3">
         <h2 class="text-2xl font-extrabold">Antes que nadie</h2>
         <p>
           Aquí aparecen las funciones nuevas de motobrief antes de llegar a todo el mundo. Pueden estar a medias o
-          cambiar de un día para otro: si algo falla o se te ocurre algo, díselo a Guillermo.
+          cambiar de un día para otro.
         </p>
       </section>
 
-      <section class="space-y-3">
+      <section class="space-y-3 rounded-2xl border-2 border-line p-5">
         <h2 class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span class="text-2xl font-extrabold">Ida y vuelta</span>
-          <span class="rounded-full bg-maybe px-2 py-0.5 text-xs font-bold text-hero-fg">Muy pronto</span>
+          <span class="rounded-full bg-maybe px-2 py-0.5 text-xs font-bold text-ink">Muy pronto</span>
         </h2>
         <p>Pones a qué hora sales y a qué hora vuelves, y te dice si te mojas en alguno de los dos trayectos.</p>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-2xl font-extrabold">Usar en la app</h2>
+        <p>
+          Si tienes motobrief instalado en la pantalla de inicio, la app no sabe que tienes invitación (en iPhone no
+          comparte cookies con Safari). Pide un código y escríbelo en la app, en Probadores.
+        </p>
+        <button
+          id="app-code"
+          type="button"
+          class="min-h-12 rounded-xl bg-rain px-5 font-bold text-white hover:opacity-85 disabled:opacity-60"
+        >
+          Pedir código para la app
+        </button>
+        <div id="app-code-result" class="hidden rounded-2xl bg-dry/40 p-4">
+          <p class="text-sm">Escríbelo en la app, en Probadores:</p>
+          <p id="app-code-value" class="mt-1 font-mono text-4xl font-bold tracking-widest select-all"></p>
+          <p class="mt-1 text-sm text-muted">
+            Vale {PAIR_MINUTES} minutos y una sola vez. Cuenta como uno de los {MAX_DEVICES} dispositivos de tu invitación.
+          </p>
+        </div>
+        <p id="app-code-error" class="font-semibold empty:hidden" aria-live="polite"></p>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-2xl font-extrabold">¿Algo falla o se te ocurre algo?</h2>
+        <p>
+          Cuéntaselo a Guillermo:
+          <a class="font-semibold underline underline-offset-2" href="https://x.com/Guilleee50" rel="noopener">X @Guilleee50</a>
+          o Discord <span class="font-semibold">guilleee50</span>.
+        </p>
       </section>
 
       <p class="mt-auto text-xs text-muted">
@@ -42,14 +88,32 @@ import Footer from '../components/Footer.astro';
 </Layout>
 
 <script>
+  import { appCode, whoAmI } from '../lib/beta';
+
   // El nombre y el número los da la API; el HTML es el mismo para todos los probadores
   async function greet() {
-    const res = await fetch('/api/beta/yo', { cache: 'no-store' });
-    if (res.status === 401) return location.replace('/solo-invitados');
-    if (!res.ok) return;
-    const { numero, nombre } = (await res.json()) as { numero: number; nombre: string };
-    document.getElementById('hello')!.textContent = `Hola, ${nombre}`;
-    document.getElementById('invitation')!.textContent = `Tienes la invitación nº ${numero} de motobrief.`;
+    const tester = await whoAmI();
+    if (!tester) return location.replace('/solo-invitados');
+    document.getElementById('hello')!.textContent = `Hola, ${tester.nombre}`;
+    document.getElementById('number')!.textContent = String(tester.numero);
+    document.getElementById('ticket-name')!.textContent = tester.nombre;
   }
   greet().catch(console.error);
+
+  const button = document.getElementById('app-code') as HTMLButtonElement;
+  const result = document.getElementById('app-code-result')!;
+  const error = document.getElementById('app-code-error')!;
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    error.textContent = '';
+    try {
+      const { codigo } = await appCode();
+      document.getElementById('app-code-value')!.textContent = codigo;
+      result.classList.remove('hidden');
+      button.textContent = 'Pedir otro código';
+    } catch {
+      error.textContent = 'No se ha podido crear el código ahora mismo. Prueba de nuevo en un momento.';
+    }
+    button.disabled = false;
+  });
 </script>
