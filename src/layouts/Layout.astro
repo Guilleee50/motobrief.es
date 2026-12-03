@@ -29,6 +29,9 @@ const THEME_COLORS = {
 };
 const themeColor = THEME_COLORS[theme ?? 'default'];
 
+// Cuerpo: el color de la respuesta (o el de la página) es el fondo. Cada página pone su
+// contenido en .wrap (columna de móvil; en PC, 1200 px: banda de color arriba y hoja abajo)
+
 const canonical = new URL(Astro.url.pathname.replace(/(.)\/$/, '$1'), Astro.site);
 const ogImage = new URL('/og.png', Astro.site);
 ---

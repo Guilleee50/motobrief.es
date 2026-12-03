@@ -10,12 +10,14 @@ interface Props {
 const { title, heading } = Astro.props;
 ---
 <Layout title={`${title} — motobrief`} noindex theme="marca">
-  <main class="mx-auto max-w-[30rem] px-6 py-3">
-    <Header />
-    <h1 class="verdict mt-24">{heading}</h1>
-    <div class="mt-4 space-y-4 text-lg">
-      <slot />
-      <p><a class="underline underline-offset-4" href="/">Ver la previsión</a></p>
+  <main class="px-6 py-3 lg:px-12">
+    <div class="wrap">
+      <Header />
+      <h1 class="verdict mt-24">{heading}</h1>
+      <div class="mt-4 max-w-2xl space-y-4 text-lg lg:mt-6 lg:text-xl">
+        <slot />
+        <p><a class="underline underline-offset-4" href="/">Ver la previsión</a></p>
+      </div>
     </div>
   </main>
 </Layout>

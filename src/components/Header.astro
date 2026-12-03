@@ -1,26 +1,18 @@
 ---
-// Cabecera común: logo y, si este navegador es de probador, acceso a /beta.
-// A la derecha, lo que ponga cada página.
+// Cabecera común: logo a la izquierda (lleva al inicio) y, a la derecha, lo que ponga cada
+// página y el acceso a Probadores. El botón usa los colores de la pantalla al revés
+// (fondo = texto, texto = fondo), así se ve sobre cualquier color de la respuesta y en oscuro.
 ---
 <header class="flex items-center justify-between gap-4 text-[15px]">
-  <div class="flex items-center gap-3">
-    <a href="/" class="flex items-center gap-2 py-2.5 font-extrabold">
-      <img src="/favicon.svg" alt="" width="22" height="22" class="rounded-md" />
-      motobrief
-    </a>
+  <a href="/" class="flex flex-none items-center gap-2 py-2.5 font-extrabold whitespace-nowrap">
+    <img src="/favicon.svg" alt="" width="22" height="22" class="rounded-md" />
+    motobrief
+  </a>
+  <div class="flex min-w-0 items-center gap-5">
+    <slot />
     <a
-      id="tester-link"
       href="/beta"
-      class="hidden rounded-full bg-maybe px-2.5 py-1 text-xs font-bold text-ink hover:opacity-80"
+      class="flex-none rounded-full bg-hero-fg px-3 py-1.5 text-xs font-bold whitespace-nowrap text-hero hover:opacity-85"
     >Probadores</a>
   </div>
-  <slot />
 </header>
-
-<script>
-  import { isTester } from '../lib/beta';
-
-  if (isTester() && location.pathname !== '/beta') {
-    document.getElementById('tester-link')?.classList.remove('hidden');
-  }
-</script>
