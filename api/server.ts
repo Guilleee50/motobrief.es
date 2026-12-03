@@ -5,8 +5,8 @@
  *   POST /api/beta/aceptar   {"codigo": enlace, código de invitación o código para la app}
  *                            -> 200 {numero, nombre} y cookie de sesión; 404 si no vale
  *   POST /api/beta/app       código XXXX-XXXX para usar la invitación en otro navegador
- *                            (la app del móvil); solo con sesión
- *   GET  /api/beta/yo        200 {numero, nombre} si la cookie es de un probador; 401 si no.
+ *                            (la app del móvil); solo con sesión. 409 si ya tiene app
+ *   GET  /api/beta/yo        200 {numero, nombre, app} si la cookie es de un probador; 401 si no.
  *                            nginx lo usa también con auth_request para proteger /beta
  *   GET  /salud              healthcheck del contenedor
  *
@@ -15,7 +15,7 @@
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
-import { createPairing, openDb, redeem, testerForSession } from './db.ts';
+import { AppAlreadyLinked, appLinked, createPairing, openDb, redeem, testerForSession } from './db.ts';
 
 export const COOKIE = '__Host-mb_beta';
 const COOKIE_MAX_AGE = 365 * 24 * 3600;
@@ -81,12 +81,17 @@ export function handler(db: DatabaseSync) {
         if (!(await readJson(req))) return send(res, 400, {});
         const tester = testerForSession(db, token);
         if (!tester) return send(res, 401, {});
-        return send(res, 200, createPairing(db, tester.numero));
+        try {
+          return send(res, 200, createPairing(db, tester.numero));
+        } catch (err) {
+          if (err instanceof AppAlreadyLinked) return send(res, 409, {});
+          throw err;
+        }
       }
 
       if (route === 'GET /api/beta/yo') {
         const tester = testerForSession(db, token);
-        return tester ? send(res, 200, tester) : send(res, 401, {});
+        return tester ? send(res, 200, { ...tester, app: appLinked(db, tester.numero) }) : send(res, 401, {});
       }
 
       if (route === 'GET /salud') {

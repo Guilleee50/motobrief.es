@@ -7,6 +7,8 @@
  * - Código para la app: desde un navegador que ya es probador se pide un código corto
  *   (XXXX-XXXX, PAIR_MINUTES minutos, un solo uso) para meterlo en otro, p. ej. la app
  *   instalada en iPhone, que no comparte cookies con Safari. Gasta un dispositivo al usarse.
+ *   Una sola app por invitación: pedir otro código anula el anterior, y una vez usado ya no
+ *   se pueden pedir más (invitaciones.app; se libera con freeApp, p. ej. al cambiar de móvil).
  * - Ni códigos ni sesiones se guardan en claro: solo su SHA-256. Si la base de datos se
  *   filtrara, no serviría para entrar. Por eso el enlace solo se ve al crear la invitación.
  * - Nada más: ni IP, ni navegador, ni email.
@@ -35,9 +37,13 @@ export interface Tester {
 export interface InvitationRow extends Tester {
   creada: string;
   revocada: string | null;
+  app: string | null;
   dispositivos: number;
   ultima_visita: string | null;
 }
+
+/** Ya se usó un código para la app con esta invitación */
+export class AppAlreadyLinked extends Error {}
 
 export type Redeem =
   | { ok: true; token: string | null; tester: Tester }
@@ -56,7 +62,8 @@ export function openDb(path: string): DatabaseSync {
       codigo_hash TEXT NOT NULL UNIQUE,
       nombre      TEXT NOT NULL,
       creada      TEXT NOT NULL,
-      revocada    TEXT
+      revocada    TEXT,
+      app         TEXT  -- cuándo se usó su código para la app (una sola por invitación)
     );
     CREATE TABLE IF NOT EXISTS vinculos (
       codigo_hash TEXT PRIMARY KEY,
@@ -70,6 +77,9 @@ export function openDb(path: string): DatabaseSync {
       vista      TEXT NOT NULL  -- último día (AAAA-MM-DD) que entró en /beta
     );
   `);
+  // Bases de datos de la 0.6/0.7.0, sin la columna app
+  const columns = db.prepare('PRAGMA table_info(invitaciones)').all() as { name: string }[];
+  if (!columns.some((c) => c.name === 'app')) db.exec('ALTER TABLE invitaciones ADD COLUMN app TEXT');
   return db;
 }
 
@@ -114,7 +124,9 @@ export function parseCode(input: string): { kind: 'invitacion' | 'app'; codigo: 
 
 /** Código para usar la invitación de una sesión en otro navegador (la app del móvil) */
 export function createPairing(db: DatabaseSync, numero: number): { codigo: string; caduca: string } {
-  db.prepare('DELETE FROM vinculos WHERE caduca <= ?').run(nowIso());
+  if (appLinked(db, numero)) throw new AppAlreadyLinked();
+  // Solo vale el último: el nuevo anula el anterior (y de paso se van los caducados)
+  db.prepare('DELETE FROM vinculos WHERE numero = ? OR caduca <= ?').run(numero, nowIso());
   const codigo = Array.from({ length: 8 }, () => PAIR_ALPHABET[randomInt(PAIR_ALPHABET.length)]).join('');
   const caduca = new Date(Date.now() + PAIR_MINUTES * 60_000).toISOString();
   db.prepare('INSERT INTO vinculos (codigo_hash, numero, caduca) VALUES (?, ?, ?)').run(sha256(codigo), numero, caduca);
@@ -156,14 +168,29 @@ export function redeem(db: DatabaseSync, input: string, currentToken: string | u
     nowIso(),
     today(),
   );
-  if (parsed.kind === 'app') db.prepare('DELETE FROM vinculos WHERE codigo_hash = ?').run(hash);
+  if (parsed.kind === 'app') {
+    db.prepare('DELETE FROM vinculos WHERE numero = ?').run(inv.numero);
+    db.prepare('UPDATE invitaciones SET app = ? WHERE numero = ?').run(nowIso(), inv.numero);
+  }
   return { ok: true, token, tester };
+}
+
+/** Si la invitación ya tiene la app vinculada (ya no se pueden pedir códigos) */
+export function appLinked(db: DatabaseSync, numero: number): boolean {
+  const row = db.prepare('SELECT app FROM invitaciones WHERE numero = ?').get(numero) as { app: string | null } | undefined;
+  return Boolean(row?.app);
+}
+
+/** Permite pedir otro código para la app (p. ej. cambio de móvil). false si no había app */
+export function freeApp(db: DatabaseSync, numero: number): boolean {
+  const { changes } = db.prepare('UPDATE invitaciones SET app = NULL WHERE numero = ? AND app IS NOT NULL').run(numero);
+  return Number(changes) > 0;
 }
 
 export function listInvitations(db: DatabaseSync): InvitationRow[] {
   return db
     .prepare(
-      `SELECT i.numero, i.nombre, i.creada, i.revocada,
+      `SELECT i.numero, i.nombre, i.creada, i.revocada, i.app,
               count(s.token_hash) AS dispositivos, max(s.vista) AS ultima_visita
        FROM invitaciones i LEFT JOIN sesiones s USING (numero)
        GROUP BY i.numero ORDER BY i.numero`,

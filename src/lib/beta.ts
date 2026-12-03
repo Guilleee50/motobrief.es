@@ -3,6 +3,8 @@
 export interface Tester {
   numero: number;
   nombre: string;
+  /** Ya usó su código para la app (solo lo da /api/beta/yo) */
+  app?: boolean;
 }
 
 /**
@@ -43,9 +45,10 @@ export async function whoAmI(): Promise<Tester | null> {
   return res.json();
 }
 
-/** Código XXXX-XXXX para usar la invitación en otro navegador (la app del móvil) */
-export async function appCode(): Promise<{ codigo: string; caduca: string }> {
+/** Código XXXX-XXXX para usar la invitación en la app del móvil; null si ya tiene app (una por invitación) */
+export async function appCode(): Promise<{ codigo: string; caduca: string } | null> {
   const res = await post('/api/beta/app', {});
+  if (res.status === 409) return null;
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }

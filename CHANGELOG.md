@@ -7,6 +7,12 @@ motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.7.1 — 2026-12-03
+
+- Probadores con fondo azul pastel.
+- Fuera el botón «Ver la previsión» de arriba: para volver al inicio, toca «motobrief».
+- Un código para la app por invitación: sirve para una sola app. Si caduca sin usarlo se puede pedir otro, que anula el anterior.
+
 ## 0.7.0 — 2026-12-03
 
 - Más color: las páginas que no son la previsión (probadores, novedades, invitaciones) pasan al menta de motobrief, y el logo aparece en la cabecera.
