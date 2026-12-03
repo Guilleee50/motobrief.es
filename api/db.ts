@@ -2,18 +2,26 @@
  * Invitaciones y sesiones de probadores, en SQLite (node:sqlite, sin dependencias).
  *
  * - Una invitación es un enlace personal /i/<código> con el nombre de pila del probador.
- *   Se puede abrir en MAX_DEVICES navegadores; cada uno recibe su propia sesión (cookie).
+ *   Se acepta (botón en la página, no al abrir el enlace: las vistas previas de WhatsApp y
+ *   compañía no gastan nada) en MAX_DEVICES navegadores; cada uno recibe su sesión (cookie).
+ * - Código para la app: desde un navegador que ya es probador se pide un código corto
+ *   (XXXX-XXXX, PAIR_MINUTES minutos, un solo uso) para meterlo en otro, p. ej. la app
+ *   instalada en iPhone, que no comparte cookies con Safari. Gasta un dispositivo al usarse.
  * - Ni códigos ni sesiones se guardan en claro: solo su SHA-256. Si la base de datos se
  *   filtrara, no serviría para entrar. Por eso el enlace solo se ve al crear la invitación.
  * - Nada más: ni IP, ni navegador, ni email.
  */
 import { DatabaseSync } from 'node:sqlite';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 
 export const MAX_DEVICES = 3;
 
 /** Código de invitación: 16 bytes aleatorios en base64url (22 caracteres) */
 export const CODE_RE = /^[A-Za-z0-9_-]{22}$/;
+/** Código para la app: 8 caracteres sin los que se confunden (0/O, 1/I/L, U) */
+export const PAIR_ALPHABET = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
+const PAIR_RE = new RegExp(`^[${PAIR_ALPHABET}]{8}$`);
+export const PAIR_MINUTES = 15;
 /** Sesión: 32 bytes aleatorios en base64url (43 caracteres) */
 export const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 /** Nombre de pila: letras (con tildes), espacios, guion y apóstrofo; hasta 30 */
@@ -49,6 +57,11 @@ export function openDb(path: string): DatabaseSync {
       nombre      TEXT NOT NULL,
       creada      TEXT NOT NULL,
       revocada    TEXT
+    );
+    CREATE TABLE IF NOT EXISTS vinculos (
+      codigo_hash TEXT PRIMARY KEY,
+      numero      INTEGER NOT NULL REFERENCES invitaciones(numero) ON DELETE CASCADE,
+      caduca      TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS sesiones (
       token_hash TEXT PRIMARY KEY,
@@ -86,15 +99,47 @@ export function testerForSession(db: DatabaseSync, token: string | undefined): T
 }
 
 /**
- * Abrir /i/<código>. Si el navegador ya tiene sesión de esa misma invitación, no gasta otro
- * dispositivo (token null: se queda la cookie que tiene). Si no, crea una sesión nueva
- * mientras queden dispositivos.
+ * Lo que escribe o pega el probador: el enlace entero, el código de invitación o el código
+ * para la app (con o sin guion, en minúsculas...). null si no se parece a ninguno.
  */
-export function redeem(db: DatabaseSync, codigo: string, currentToken: string | undefined): Redeem {
-  if (!CODE_RE.test(codigo)) return { ok: false };
-  const inv = db
-    .prepare('SELECT numero, nombre FROM invitaciones WHERE codigo_hash = ? AND revocada IS NULL')
-    .get(sha256(codigo)) as Tester | undefined;
+export function parseCode(input: string): { kind: 'invitacion' | 'app'; codigo: string } | null {
+  let raw = input.trim();
+  const link = raw.match(/\/i\/([A-Za-z0-9_-]+)/);
+  if (link) raw = link[1];
+  if (CODE_RE.test(raw)) return { kind: 'invitacion', codigo: raw };
+  const pair = raw.toUpperCase().replace(/[\s-]/g, '');
+  if (PAIR_RE.test(pair)) return { kind: 'app', codigo: pair };
+  return null;
+}
+
+/** Código para usar la invitación de una sesión en otro navegador (la app del móvil) */
+export function createPairing(db: DatabaseSync, numero: number): { codigo: string; caduca: string } {
+  db.prepare('DELETE FROM vinculos WHERE caduca <= ?').run(nowIso());
+  const codigo = Array.from({ length: 8 }, () => PAIR_ALPHABET[randomInt(PAIR_ALPHABET.length)]).join('');
+  const caduca = new Date(Date.now() + PAIR_MINUTES * 60_000).toISOString();
+  db.prepare('INSERT INTO vinculos (codigo_hash, numero, caduca) VALUES (?, ?, ?)').run(sha256(codigo), numero, caduca);
+  return { codigo: `${codigo.slice(0, 4)}-${codigo.slice(4)}`, caduca };
+}
+
+/**
+ * Aceptar una invitación (o un código para la app). Si el navegador ya tiene sesión de esa
+ * misma invitación, no gasta otro dispositivo (token null: se queda la cookie que tiene).
+ * Si no, crea una sesión nueva mientras queden dispositivos.
+ */
+export function redeem(db: DatabaseSync, input: string, currentToken: string | undefined): Redeem {
+  const parsed = parseCode(input);
+  if (!parsed) return { ok: false };
+  const hash = sha256(parsed.codigo);
+  const inv = (
+    parsed.kind === 'invitacion'
+      ? db.prepare('SELECT numero, nombre FROM invitaciones WHERE codigo_hash = ? AND revocada IS NULL').get(hash)
+      : db
+          .prepare(
+            `SELECT i.numero, i.nombre FROM vinculos v JOIN invitaciones i USING (numero)
+             WHERE v.codigo_hash = ? AND v.caduca > ? AND i.revocada IS NULL`,
+          )
+          .get(hash, nowIso())
+  ) as Tester | undefined;
   if (!inv) return { ok: false };
   const tester = { numero: inv.numero, nombre: inv.nombre };
 
@@ -111,6 +156,7 @@ export function redeem(db: DatabaseSync, codigo: string, currentToken: string | 
     nowIso(),
     today(),
   );
+  if (parsed.kind === 'app') db.prepare('DELETE FROM vinculos WHERE codigo_hash = ?').run(hash);
   return { ok: true, token, tester };
 }
 
@@ -131,5 +177,6 @@ export function revoke(db: DatabaseSync, numero: number): boolean {
     .prepare('UPDATE invitaciones SET revocada = ? WHERE numero = ? AND revocada IS NULL')
     .run(nowIso(), numero);
   db.prepare('DELETE FROM sesiones WHERE numero = ?').run(numero);
+  db.prepare('DELETE FROM vinculos WHERE numero = ?').run(numero);
   return Number(changes) > 0;
 }

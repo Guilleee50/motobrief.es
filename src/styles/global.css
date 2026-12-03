@@ -32,11 +32,15 @@
   --color-rain: #1f4fd8;
   /* Aviso de viento (rachas) */
   --color-wind: #6d28d9;
+  /* Texto oscuro fijo (sobre naranja también en modo oscuro) */
+  --color-ink: #14181a;
 }
 
 body[data-state="dry"] { --color-hero: #a8e6c1; }
 body[data-state="maybe"] { --color-hero: #ffb02e; }
 body[data-state="rain"] { --color-hero: #1f4fd8; --color-hero-fg: #ffffff; }
+/* Páginas que no son la previsión (probadores, novedades...): menta de la marca */
+body[data-theme="marca"] { --color-hero: #a8e6c1; }
 
 @media (prefers-color-scheme: dark) {
   :root {
@@ -55,6 +59,7 @@ body[data-state="rain"] { --color-hero: #1f4fd8; --color-hero-fg: #ffffff; }
   body[data-state="dry"] { --color-hero: #0f4a30; --color-hero-fg: #d9f7e6; }
   body[data-state="maybe"] { --color-hero: #5c3b05; --color-hero-fg: #ffe2b0; }
   body[data-state="rain"] { --color-hero: #16378f; --color-hero-fg: #e6edff; }
+  body[data-theme="marca"] { --color-hero: #0f4a30; --color-hero-fg: #d9f7e6; }
 }
 
 :root {
