@@ -29,9 +29,8 @@ const THEME_COLORS = {
 };
 const themeColor = THEME_COLORS[theme ?? 'default'];
 
-// Cuerpo: la página es una columna con el color de la respuesta (bg-hero). En pantallas anchas
-// (PC) se queda centrada, como en X: los lados del color de la hoja (bg-sheet), que se funde
-// con ellos, y la columna separada solo por dos líneas finas.
+// Cuerpo: el color de la respuesta (o el de la página) es el fondo. Cada página pone su
+// contenido en .wrap (columna de móvil; en PC, 1200 px: banda de color arriba y hoja abajo)
 
 const canonical = new URL(Astro.url.pathname.replace(/(.)\/$/, '$1'), Astro.site);
 const ogImage = new URL('/og.png', Astro.site);
@@ -64,9 +63,7 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta property="og:image:alt" content="motobrief: ¿Llueve para ir en moto? Lluvia hora a hora en Barcelona" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body class="min-h-dvh bg-hero font-sans antialiased sm:bg-sheet" data-theme={theme}>
-    <div class="mx-auto min-h-dvh max-w-[37.5rem] bg-hero text-hero-fg sm:border-x sm:border-line">
-      <slot />
-    </div>
+  <body class="min-h-dvh bg-hero text-hero-fg font-sans antialiased" data-theme={theme}>
+    <slot />
   </body>
 </html>

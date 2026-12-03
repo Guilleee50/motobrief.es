@@ -11,9 +11,10 @@ import { MAX_DEVICES } from '../../api/db.ts';
   noindex
   theme="marca"
 >
-  <main class="mx-auto flex min-h-dvh max-w-[37.5rem] flex-col px-6 pt-3 pb-8">
+  <main class="flex min-h-dvh flex-col px-6 pt-3 pb-8 lg:px-12 lg:pb-16">
+    <div class="wrap flex flex-1 flex-col">
     <Header />
-    <div class="flex flex-1 flex-col justify-end gap-5 pt-16">
+    <div class="flex max-w-3xl flex-1 flex-col justify-end gap-5 pt-16 lg:justify-center lg:pt-0">
       <p class="w-fit rounded-full bg-maybe px-3 py-1 text-sm font-bold text-ink">Invitación personal</p>
       <h1 class="verdict">Te han invitado a motobrief</h1>
       <p class="text-[19px]">
@@ -23,7 +24,7 @@ import { MAX_DEVICES } from '../../api/db.ts';
       <button
         id="accept"
         type="button"
-        class="min-h-14 rounded-2xl bg-hero-fg px-6 text-lg font-extrabold text-hero hover:opacity-85 disabled:opacity-60"
+        class="min-h-14 rounded-2xl bg-hero-fg px-6 text-lg font-extrabold text-hero hover:opacity-85 disabled:opacity-60 lg:self-start lg:px-10"
       >
         Aceptar invitación
       </button>
@@ -32,6 +33,7 @@ import { MAX_DEVICES } from '../../api/db.ts';
         La invitación vale para {MAX_DEVICES} dispositivos. Al aceptarla, este navegador guarda una cookie de motobrief
         para recordar que tienes invitación; no se usa para nada más.
       </p>
+    </div>
     </div>
   </main>
 </Layout>

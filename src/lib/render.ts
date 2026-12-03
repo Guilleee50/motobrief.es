@@ -43,7 +43,7 @@ function label(s: Pick<HourStatus, 'level' | 'wetRoad'>): string {
 }
 
 function heroParts(v: Verdict): HTMLElement[] {
-  const parts: HTMLElement[] = [el('p', 'verdict', v.headline), el('p', 'max-w-md text-[19px] leading-snug', v.detail)];
+  const parts: HTMLElement[] = [el('p', 'verdict', v.headline), el('p', 'max-w-md text-[19px] leading-snug lg:max-w-2xl lg:text-[22px]', v.detail)];
   if (v.wind) {
     const wind = el('div', 'flex max-w-md gap-2.5');
     const text = el('div');
@@ -57,11 +57,11 @@ function heroParts(v: Verdict): HTMLElement[] {
 
 /** Barra del día: un trozo por tramo, con su anchura en horas, y las horas debajo */
 function bar(segs: Segment[], hours: HourStatus[]): HTMLElement {
-  const wrap = el('div', 'mt-2.5');
+  const wrap = el('div', 'mt-2.5 lg:mt-1');
   wrap.setAttribute('aria-hidden', 'true'); // la lista de debajo dice lo mismo
-  const track = el('div', 'flex h-7 gap-0.5');
+  const track = el('div', 'flex h-7 gap-0.5 lg:h-10 lg:gap-[3px]');
   for (const s of segs) {
-    const piece = el('div', `basis-0 rounded ${fill(s)}`);
+    const piece = el('div', `basis-0 rounded lg:rounded-lg ${fill(s)}`);
     piece.style.flexGrow = String(endHour(s.to) - hourOf(s.from));
     track.append(piece);
   }
@@ -92,7 +92,7 @@ function row(mark: Element, when: string, text: string, extra = ''): HTMLElement
 
 /** Los tramos con algo que decir; si todo el día es seco, una sola línea */
 function list(segs: Segment[], hours: HourStatus[]): HTMLElement {
-  const ul = el('ul', 'mt-2.5 space-y-2');
+  const ul = el('ul', 'mt-2.5 space-y-2 lg:mt-1.5');
   const mark = (s: Segment) => el('span', `size-3.5 flex-none rounded ${fill(s)}`);
   const hoursText = (s: { from: string; to: string }) => range(s).replace('de ', '');
   for (const s of segs) {
@@ -109,7 +109,7 @@ function list(segs: Segment[], hours: HourStatus[]): HTMLElement {
 
 /** Tabla plegada con todas las horas: lluvia, probabilidad y racha */
 function hourTable(day: string, hours: HourStatus[], open: boolean): HTMLElement {
-  const details = el('details', 'mt-2 text-sm');
+  const details = el('details', 'mt-2 text-sm lg:col-start-2 lg:mt-0');
   details.dataset.day = day;
   details.open = open;
   details.append(el('summary', 'cursor-pointer py-2.5 text-muted hover:text-fg', 'Ver hora a hora'));
@@ -141,9 +141,10 @@ function hourTable(day: string, hours: HourStatus[], open: boolean): HTMLElement
 }
 
 function daySection(title: string, day: string, hours: HourStatus[], open: boolean): HTMLElement {
-  const section = el('section');
-  const h2 = el('h2', 'text-xl font-extrabold', title);
-  h2.append(el('span', 'ml-2 text-sm font-normal text-muted', dayLabel(day)));
+  // En PC, una fila: nombre y fecha | barra | leyenda (y la tabla plegada bajo la barra)
+  const section = el('section', 'lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)_17.5rem] lg:items-start lg:gap-x-8');
+  const h2 = el('h2', 'text-xl font-extrabold lg:text-[26px] lg:leading-tight', title);
+  h2.append(el('span', 'ml-2 text-sm font-normal text-muted lg:mt-0.5 lg:ml-0 lg:block', dayLabel(day)));
   const segs = segments(hours);
   section.append(h2, bar(segs, hours), list(segs, hours), hourTable(day, hours, open));
   return section;

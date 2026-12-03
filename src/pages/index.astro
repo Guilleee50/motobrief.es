@@ -5,31 +5,41 @@ import Footer from '../components/Footer.astro';
 import { DEFAULT_ZONE } from '../lib/zones';
 ---
 <Layout>
-  {/* Una sola columna también en PC: el color de la respuesta llena la ventana */}
-  <main class="mx-auto flex min-h-dvh max-w-[37.5rem] flex-col">
-    <div class="flex flex-1 flex-col px-6 pt-3 pb-7">
-      <Header>
-        <p id="status" class="text-right" aria-live="polite"></p>
-      </Header>
-      <div class="flex flex-1 flex-col justify-end gap-4 pt-16">
-        <h1 class="text-[15px] font-semibold">¿Llueve en {DEFAULT_ZONE.name}?</h1>
-        <div id="verdict" class="flex flex-col gap-4">
-          <p class="text-[19px]">Cargando previsión…</p>
-          <noscript><p>Hace falta JavaScript para ver la previsión.</p></noscript>
+  {/*
+    Móvil: la respuesta llena la pantalla y los días van en una hoja que sube desde abajo.
+    PC (desde 1024 px): cartel. Banda de color arriba con la respuesta enorme y, debajo, en
+    blanco a todo lo ancho, una fila por día (nombre | barra | leyenda; ver render.ts).
+  */}
+  <main class="flex min-h-dvh flex-col">
+    <div class="flex flex-1 flex-col px-6 pt-3 pb-7 lg:flex-none lg:px-12 lg:pb-14">
+      <div class="wrap flex flex-1 flex-col">
+        <Header>
+          <p id="status" class="text-right" aria-live="polite"></p>
+        </Header>
+        <div class="flex flex-1 flex-col justify-end gap-4 pt-16 lg:gap-5 lg:pt-20">
+          <h1 class="text-[15px] font-semibold lg:text-base">¿Llueve en {DEFAULT_ZONE.name}?</h1>
+          <div id="verdict" class="flex flex-col gap-4 lg:gap-5">
+            <p class="text-[19px]">Cargando previsión…</p>
+            <noscript><p>Hace falta JavaScript para ver la previsión.</p></noscript>
+          </div>
         </div>
       </div>
     </div>
 
-    <div class="flex flex-col gap-6 rounded-t-[28px] bg-sheet px-6 pt-6 pb-6 text-fg">
-      <div id="days" class="space-y-6 empty:hidden"></div>
-      <p class="mt-auto text-xs text-muted">
-        Previsión de
-        <a class="underline underline-offset-2 hover:text-fg" href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
-        (<a class="underline underline-offset-2 hover:text-fg" href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
-        con el modelo AROME de Météo-France,
-        interpretada por motobrief para ir en moto. Es una previsión: mira el cielo antes de salir.
-      </p>
-      <Footer />
+    <div class="rounded-t-[28px] bg-sheet px-6 pt-6 pb-6 text-fg lg:flex-1 lg:rounded-none lg:px-12 lg:pt-11 lg:pb-8">
+      <div class="wrap flex flex-col gap-6 lg:gap-9">
+        <div id="days" class="space-y-6 empty:hidden lg:space-y-9"></div>
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10 lg:border-t lg:border-line lg:pt-5">
+          <p class="text-xs text-muted lg:max-w-xl">
+            Previsión de
+            <a class="underline underline-offset-2 hover:text-fg" href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
+            (<a class="underline underline-offset-2 hover:text-fg" href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
+            con el modelo AROME de Météo-France,
+            interpretada por motobrief para ir en moto. Es una previsión: mira el cielo antes de salir.
+          </p>
+          <Footer />
+        </div>
+      </div>
     </div>
   </main>
 </Layout>
