@@ -1,0 +1,42 @@
+# Cambios
+
+motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
+
+- **0.X.0**: algo nuevo que se nota (una función, un cambio de diseño, otra fuente de datos).
+- **0.X.Y**: arreglos y ajustes.
+
+Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
+
+## 0.5.0 — 2026-12-03
+
+- Rediseño: la respuesta en una frase grande («Seco hasta las 18 h») y la pantalla toma su color (menta si está seco, naranja si puede llover, azul si llueve).
+- Cada día se ve como una barra de tramos en lugar de una casilla por hora.
+- En el ordenador se ve igual que en el móvil, en una columna centrada.
+- La versión aparece en el pie de la página.
+
+## 0.4.0 — 2026-12-02
+
+- Aviso de rachas de viento: «Rachas» desde 50 km/h y «Rachas fuertes» desde 65. Solo aparece cuando hay aviso.
+- Las rachas vienen de AROME HD (Météo-France); umbrales elegidos con un año de datos de Meteocat.
+
+## 0.3.0 — 2026-12-02
+
+- Se puede instalar como app en el móvil (PWA).
+- Imagen al compartir el enlace (WhatsApp, Telegram...) y mapa del sitio para buscadores.
+
+## 0.2.0 — 2026-12-02
+
+- La lluvia viene del modelo AROME HD de Météo-France (1,5 km): acierta más horas de lluvia y da menos falsas alarmas, medido con un año de pluviómetros de Meteocat.
+
+## 0.1.2 — 2026-12-02
+
+- La lluvia salía una hora tarde. Corregido.
+- Una lluvia de pasado mañana ya no se anuncia como «mañana».
+
+## 0.1.1 — 2026-11-28
+
+- `www.motobrief.es` lleva a `motobrief.es`.
+
+## 0.1.0 — 2026-11-28
+
+- Primera versión publicada: ¿llueve para ir en moto en Barcelona?, hoy y mañana hora a hora, con aviso de suelo mojado después de llover.

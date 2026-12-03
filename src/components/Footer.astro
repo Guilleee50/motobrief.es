@@ -1,4 +1,6 @@
 ---
+import { version } from '../../package.json';
+
 const year = new Date().getFullYear();
 ---
 <footer class="text-xs text-muted">
@@ -6,4 +8,5 @@ const year = new Date().getFullYear();
     © {year} motobrief · Hecho en Barcelona por
     <a class="underline underline-offset-2 hover:text-fg" href="https://guillermojaume.dev/">Guillermo</a>
   </p>
+  <p class="mt-1">v{version} · en pruebas</p>
 </footer>
