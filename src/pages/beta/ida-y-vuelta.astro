@@ -1,0 +1,166 @@
+---
+// «Ida y vuelta» (probadores). Está bajo /beta, así que nginx solo la sirve con invitación.
+// Las horas se guardan en este navegador (localStorage), no en el servidor.
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { DEFAULT_COMMUTE, DEFAULT_SPAN, MINUTES_OPTIONS } from '../../lib/commute.ts';
+
+const field = 'min-h-12 w-full min-w-0 rounded-xl border-2 border-line bg-sheet px-2 text-base font-normal text-fg sm:px-3';
+const label = 'flex min-w-0 flex-col gap-1 text-sm font-semibold';
+const tab =
+  'flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-3 font-bold has-checked:bg-hero-fg has-checked:text-hero has-focus-visible:outline-2';
+---
+<Layout title="Ida y vuelta — motobrief" noindex theme="probadores">
+  <main class="flex min-h-dvh flex-col">
+    <div class="px-6 pt-3 pb-8 lg:px-12 lg:pb-14">
+      <div class="wrap">
+        <Header />
+        <a href="/beta" class="mt-10 inline-block text-sm font-semibold underline underline-offset-2 lg:mt-16">← Probadores</a>
+        <h1 class="verdict mt-3">Ida y vuelta</h1>
+        <p class="mt-4 max-w-2xl text-lg">
+          ¿Te mojas en el trayecto o en una franja del día? Para hoy y mañana. Se guarda en este navegador.
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-1 flex-col rounded-t-[28px] bg-sheet px-6 pt-7 pb-6 text-fg lg:rounded-none lg:px-12 lg:pt-11 lg:pb-8">
+      <div class="wrap flex flex-1 flex-col gap-6">
+        <form id="iv-form" class="flex flex-col gap-5">
+          <fieldset class="grid max-w-md grid-cols-2 gap-1 rounded-xl border-2 border-line p-1">
+            <legend class="sr-only">Qué quieres mirar</legend>
+            <label class={tab}><input class="sr-only" type="radio" name="modo" value="trayectos" checked />Ida y vuelta</label>
+            <label class={tab}><input class="sr-only" type="radio" name="modo" value="franja" />Franja</label>
+          </fieldset>
+
+          <div data-modo="trayectos" class="grid max-w-md grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem] items-end gap-2 sm:gap-3">
+            <label class={label}>Ida<input name="ida" type="time" step="300" value={DEFAULT_COMMUTE.ida} class={field} /></label>
+            <label class={label}>Vuelta<input name="vuelta" type="time" step="300" value={DEFAULT_COMMUTE.vuelta} class={field} /></label>
+            <label class={label}>Tardo
+              <select name="minutes" class={field}>
+                {MINUTES_OPTIONS.map((m) => <option value={m} selected={m === DEFAULT_COMMUTE.minutes}>{m} min</option>)}
+              </select>
+            </label>
+          </div>
+
+          <div data-modo="franja" hidden class="grid max-w-md grid-cols-2 items-end gap-2 sm:gap-3">
+            <label class={label}>Desde<input name="desde" type="time" step="300" value={DEFAULT_SPAN.desde} class={field} /></label>
+            <label class={label}>Hasta<input name="hasta" type="time" step="300" value={DEFAULT_SPAN.hasta} class={field} /></label>
+          </div>
+        </form>
+
+        <div id="iv-days" class="grid gap-4 lg:grid-cols-2" aria-live="polite">
+          <p class="text-muted">Cargando la previsión…</p>
+        </div>
+
+        <p class="mt-auto max-w-2xl text-xs text-muted lg:border-t lg:border-line lg:pt-5">
+          Mismas reglas que la portada. Un trayecto mira todas las horas que toca (salir a las 8:45 y tardar 30 min mira
+          las de 8 y 9 h) y se queda con la peor. Previsión de Open-Meteo.com (CC BY 4.0), modelo AROME de Météo-France.
+        </p>
+        <Footer />
+      </div>
+    </div>
+  </main>
+</Layout>
+
+<script>
+  import { fetchForecast } from '../../lib/api';
+  import {
+    commuteView,
+    DEFAULT_COMMUTE,
+    DEFAULT_SPAN,
+    nowInZone,
+    parseCommute,
+    parseSpan,
+    spanView,
+    type Commute,
+    type Span,
+  } from '../../lib/commute';
+  import { renderCommute, renderSpan } from '../../lib/commute-render';
+  import { assess, type HourStatus } from '../../lib/rules';
+  import { DEFAULT_ZONE as zone } from '../../lib/zones';
+
+  const KEYS = { trayectos: 'mb-ida-vuelta', franja: 'mb-franja', modo: 'mb-ida-vuelta-modo' };
+  const REFRESH_MS = 15 * 60 * 1000;
+  type Modo = 'trayectos' | 'franja';
+
+  const form = document.getElementById('iv-form') as HTMLFormElement;
+  const days = document.getElementById('iv-days')!;
+  const input = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement;
+  let statuses: HourStatus[] | null = null;
+  let fetchedAt = 0;
+
+  function load<T>(key: string, parse: (raw: unknown) => T | null, fallback: T): T {
+    try {
+      return parse(JSON.parse(localStorage.getItem(key) ?? 'null')) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  }
+  const modo = (): Modo => ((new FormData(form).get('modo') as Modo) === 'franja' ? 'franja' : 'trayectos');
+  const commute = (): Commute | null =>
+    parseCommute({ ida: input('ida').value, vuelta: input('vuelta').value, minutes: Number(input('minutes').value) });
+  const span = (): Span | null => parseSpan({ desde: input('desde').value, hasta: input('hasta').value });
+
+  function message(text: string) {
+    const p = document.createElement('p');
+    p.className = 'text-muted';
+    p.textContent = text;
+    days.replaceChildren(p);
+  }
+
+  function draw() {
+    const m = modo();
+    form.querySelectorAll<HTMLElement>('[data-modo]').forEach((g) => (g.hidden = g.dataset.modo !== m));
+    if (!statuses) return;
+    const now = nowInZone(zone.timezone);
+    if (m === 'trayectos') {
+      const c = commute();
+      if (!c) return message('Pon la hora de ida y la de vuelta.');
+      renderCommute(days, commuteView(statuses, now, c));
+    } else {
+      const s = span();
+      if (!s) return message('Pon desde qué hora y hasta qué hora (distintas).');
+      renderSpan(days, spanView(statuses, now, s));
+    }
+  }
+
+  async function loadForecast() {
+    try {
+      statuses = assess((await fetchForecast(zone)).hours);
+      fetchedAt = Date.now();
+      draw();
+    } catch (err) {
+      console.error(err);
+      if (!statuses) message('No se ha podido cargar la previsión. Prueba de nuevo en un momento.');
+    }
+  }
+
+  // Lo guardado
+  const c = load(KEYS.trayectos, parseCommute, DEFAULT_COMMUTE);
+  const s = load(KEYS.franja, parseSpan, DEFAULT_SPAN);
+  input('ida').value = c.ida;
+  input('vuelta').value = c.vuelta;
+  input('minutes').value = String(c.minutes);
+  input('desde').value = s.desde;
+  input('hasta').value = s.hasta;
+  if (localStorage.getItem(KEYS.modo) === 'franja') (form.querySelector('input[value="franja"]') as HTMLInputElement).checked = true;
+  draw();
+
+  form.addEventListener('submit', (e) => e.preventDefault());
+  form.addEventListener('input', () => {
+    const m = modo();
+    localStorage.setItem(KEYS.modo, m);
+    const value = m === 'trayectos' ? commute() : span();
+    if (value) localStorage.setItem(KEYS[m], JSON.stringify(value));
+    draw();
+  });
+  loadForecast();
+  // Al volver a la pestaña o a la app: previsión nueva si toca; si no, repintar (la hora cambia)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (Date.now() - fetchedAt > REFRESH_MS) loadForecast();
+    else draw();
+  });
+  setInterval(draw, 60_000);
+</script>

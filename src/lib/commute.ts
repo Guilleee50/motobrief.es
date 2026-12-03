@@ -1,12 +1,14 @@
 /**
- * «Ida y vuelta» (probadores): con la hora de ida, la de vuelta y lo que se tarda, qué tiempo
- * hace en cada trayecto hoy y mañana. Sin DOM: lo pinta commute-render.ts.
+ * «Ida y vuelta» (probadores), con dos modos, para hoy y mañana:
+ * - Ida y vuelta: con la hora de ida, la de vuelta y lo que se tarda, qué tiempo hace en cada trayecto.
+ * - Franja: desde una hora hasta otra (8:00 a 16:00), qué tiempo hace en cada tramo.
+ * Sin DOM: lo pinta commute-render.ts.
  *
  * Un trayecto toca todas las horas en las que va en moto: salir a las 8:45 y tardar 30 min
  * mira las de 8 y 9 h. De esas horas se queda con lo peor (lluvia > puede llover > suelo mojado
  * > seco, y la racha más fuerte), con las mismas reglas que la portada (rules.ts).
  */
-import { type HourStatus, type RainLevel, type WindLevel } from './rules.ts';
+import { segments, windSpells, type HourStatus, type RainLevel, type Segment, type WindLevel, type WindSpell } from './rules.ts';
 
 export interface Commute {
   /** "HH:MM" */
@@ -45,7 +47,11 @@ const clock = (hhmm: string) => hhmm.replace(/^0(\d)/, '$1');
 /** Horas ("YYYY-MM-DDTHH:00") que toca un trayecto que sale ese día a esa hora */
 export function tripHours(day: string, time: string, minutes: number): string[] {
   const start = toMinutes(`${day}T${time}`);
-  const end = start + minutes;
+  return hoursBetween(start, start + minutes);
+}
+
+/** Horas que toca el intervalo [start, end) (en minutos) */
+function hoursBetween(start: number, end: number): string[] {
   const hours: string[] = [];
   for (let h = Math.floor(start / 60) * 60; h < end; h += 60) hours.push(`${fromMinutes(h).slice(0, 13)}:00`);
   return hours;
@@ -127,8 +133,8 @@ export function commuteView(statuses: HourStatus[], now: string, c: Commute): Co
 
 const mm = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
 
-/** Cómo se ve un trayecto: nombre corto y el dato que lo explica */
-export function tripText(s: TripStatus): { label: string; detail: string } {
+/** Cómo se ve un trayecto o un tramo: nombre corto y el dato que lo explica */
+export function tripText(s: Pick<TripStatus, 'level' | 'wetRoad' | 'rainMm' | 'maxProb'>): { label: string; detail: string } {
   let label: string;
   let detail = '';
   if (s.level === 'rain') {
@@ -165,6 +171,90 @@ export function headline(trips: Trip[]): string {
   if (wet.length) return `Seco, pero con suelo mojado ${which(wet)}`;
   return known.length === trips.length ? 'No te mojas' : 'No te mojas (de momento)';
 }
+
+// ---- Franja ----
+
+export interface Span {
+  /** "HH:MM"; si `hasta` es antes que `desde`, la franja termina al día siguiente */
+  desde: string;
+  hasta: string;
+}
+
+export const DEFAULT_SPAN: Span = { desde: '08:00', hasta: '16:00' };
+
+export function parseSpan(raw: unknown): Span | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { desde, hasta } = raw as Record<string, unknown>;
+  if (typeof desde !== 'string' || !TIME_RE.test(desde)) return null;
+  if (typeof hasta !== 'string' || !TIME_RE.test(hasta) || hasta === desde) return null;
+  return { desde, hasta };
+}
+
+export interface SpanDay {
+  title: 'Hoy' | 'Mañana';
+  day: string;
+  /** "8:00 a 16:00"; hoy, desde ahora si ya ha empezado */
+  when: string;
+  /** Tramos seguidos de horas iguales (seco, suelo mojado, puede llover, lluvia) */
+  parts: Segment[];
+  winds: WindSpell[];
+  /** La previsión no llega al final de la franja */
+  incomplete: boolean;
+  headline: string;
+}
+
+const hourRange = (s: { from: string; to: string }) => `${Number(s.from.slice(11, 13))} a ${Number(s.to.slice(11, 13)) || 24} h`;
+const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0]);
+
+/** La frase de la franja: "Llueve de 12 a 14 h", "No llueve"... */
+export function spanHeadline(parts: Segment[], incomplete: boolean): string {
+  if (parts.length === 0) return 'Sin previsión todavía';
+  const of = (test: (p: Segment) => boolean) => parts.filter(test).map((p) => `de ${hourRange(p)}`);
+  const rain = of((p) => p.level === 'rain');
+  if (rain.length) return `Llueve ${list(rain)}`;
+  const maybe = of((p) => p.level === 'maybe');
+  if (maybe.length) return `Puede llover ${list(maybe)}`;
+  const wet = of((p) => p.wetRoad);
+  if (wet.length) return `Seco, pero con suelo mojado ${list(wet)}`;
+  return incomplete ? 'No llueve (de momento)' : 'No llueve';
+}
+
+/** Hoy (lo que queda de la franja) y mañana. `now`: "YYYY-MM-DDTHH:MM" de la zona. */
+export function spanView(statuses: HourStatus[], now: string, span: Span): SpanDay[] {
+  const byTime = new Map(statuses.map((s) => [s.time, s]));
+  const nowMin = toMinutes(now);
+  const today = now.slice(0, 10);
+  const days: SpanDay[] = [];
+  for (const [title, day] of [['Hoy', today], ['Mañana', nextDay(today)]] as const) {
+    let start = toMinutes(`${day}T${span.desde}`);
+    let end = toMinutes(`${day}T${span.hasta}`);
+    if (end <= start) end += 24 * 60;
+    if (end <= nowMin) continue; // ya ha terminado
+    start = Math.max(start, nowMin);
+    const hours = hoursBetween(start, end);
+    const known = hours.map((h) => byTime.get(h)).filter((h): h is HourStatus => !!h);
+    const parts = segments(known);
+    const incomplete = known.length < hours.length;
+    days.push({
+      title,
+      day,
+      when: `${clock(fromMinutes(start).slice(11, 16))} a ${clock(fromMinutes(end).slice(11, 16))}`,
+      parts,
+      winds: windSpells(known),
+      incomplete,
+      headline: spanHeadline(parts, incomplete),
+    });
+  }
+  return days;
+}
+
+/** "Rachas de hasta 55 km/h de 14 a 16 h" */
+export function spanWindText(w: WindSpell): string {
+  return `${w.level === 'strong' ? 'Rachas fuertes' : 'Rachas'} de hasta ${Math.round(w.maxGust)} km/h, de ${hourRange(w)}`;
+}
+
+/** "de 12 a 14 h" de un tramo */
+export const partRange = hourRange;
 
 /** Hora local de la zona con minutos: "YYYY-MM-DDTHH:MM" */
 export function nowInZone(timezone: string, now: Date = new Date()): string {

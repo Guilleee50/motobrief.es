@@ -1,5 +1,6 @@
-/** Pinta «Ida y vuelta» (la lógica está en commute.ts). */
-import { tripText, windText, type CommuteDay, type Trip } from './commute.ts';
+/** Pinta «Ida y vuelta» y «Franja» (la lógica está en commute.ts). */
+import { partRange, spanWindText, tripText, windText, type CommuteDay, type SpanDay, type Trip } from './commute.ts';
+import type { Segment } from './rules.ts';
 import { el, windIcon } from './render.ts';
 import { dayLabel } from './time.ts';
 
@@ -33,17 +34,46 @@ function trip(t: Trip): HTMLElement {
   return li;
 }
 
+/** Tarjeta de un día: título, fecha, frase y la lista */
+function dayCard(title: string, day: string, headline: string, items: HTMLElement[], note?: string): HTMLElement {
+  const card = el('article', 'rounded-2xl bg-hero/35 p-4 lg:p-5');
+  const h = el('h3', 'flex flex-wrap items-baseline gap-x-2');
+  h.append(el('span', 'text-xl font-extrabold', title), el('span', 'text-sm text-muted', dayLabel(day)));
+  card.append(h, el('p', 'mt-1 text-lg font-bold', headline));
+  if (note) card.append(el('p', 'text-sm text-muted', note));
+  const ul = el('ul', 'mt-2');
+  ul.append(...items);
+  card.append(ul);
+  return card;
+}
+
 export function renderCommute(target: HTMLElement, days: CommuteDay[]): void {
+  target.replaceChildren(...days.map((d) => dayCard(d.title, d.day, d.headline, d.trips.map(trip))));
+}
+
+function part(p: Segment): HTMLElement {
+  const li = el('li', 'flex items-baseline gap-3 border-t border-line py-2.5 first:border-t-0');
+  const fill = p.level === 'dry' && p.wetRoad ? FILL.wet : FILL[p.level];
+  li.append(el('span', `size-4 flex-none translate-y-0.5 self-start rounded ${fill}`));
+  li.append(el('b', 'w-24 flex-none', partRange(p)));
+  const { label, detail } = tripText(p);
+  const text = el('span', '', label);
+  if (detail) text.append(el('span', 'ml-2 text-sm text-muted', detail));
+  li.append(text);
+  return li;
+}
+
+export function renderSpan(target: HTMLElement, days: SpanDay[]): void {
   target.replaceChildren(
     ...days.map((d) => {
-      const card = el('article', 'rounded-2xl bg-hero/35 p-4');
-      const h = el('h3', 'flex flex-wrap items-baseline gap-x-2');
-      h.append(el('span', 'text-xl font-extrabold', d.title), el('span', 'text-sm text-muted', dayLabel(d.day)));
-      card.append(h, el('p', 'mt-1 text-lg font-bold', d.headline));
-      const ul = el('ul', 'mt-2');
-      ul.append(...d.trips.map(trip));
-      card.append(ul);
-      return card;
+      const items = d.parts.map(part);
+      for (const w of d.winds) {
+        const li = el('li', 'flex items-center gap-3 border-t border-line py-2.5 text-sm font-semibold');
+        li.append(windIcon('size-4 flex-none text-wind'), spanWindText(w));
+        items.push(li);
+      }
+      const note = d.incomplete ? `${d.when} · la previsión aún no llega al final` : d.when;
+      return dayCard(d.title, d.day, d.headline, items, note);
     }),
   );
 }

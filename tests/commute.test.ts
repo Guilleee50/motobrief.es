@@ -5,6 +5,11 @@ import {
   headline,
   nextDay,
   nowInZone,
+  parseSpan,
+  partRange,
+  spanHeadline,
+  spanView,
+  spanWindText,
   parseCommute,
   tripHours,
   tripStatus,
@@ -113,4 +118,43 @@ test('parseCommute: solo lo que tiene buena pinta', () => {
 test('nowInZone: hora de Madrid con minutos', () => {
   assert.equal(nowInZone('Europe/Madrid', new Date('2026-12-03T07:45:00Z')), '2026-12-03T08:45');
   assert.equal(nowInZone('Europe/Madrid', new Date('2026-07-01T22:10:00Z')), '2026-07-02T00:10');
+});
+
+test('franja: tramos, frase y viento', () => {
+  const statuses = hours({
+    '2026-12-04T12:00': { level: 'rain', rainMm: 0.5, rainProb: 80 },
+    '2026-12-04T13:00': { level: 'rain', rainMm: 1, rainProb: 90, wind: 'gusts', gustKmh: 52 },
+    '2026-12-04T14:00': { wetRoad: true },
+  });
+  const [hoy, manana] = spanView(statuses, '2026-12-03T07:10', { desde: '08:00', hasta: '16:00' });
+  assert.equal(hoy.when, '8:00 a 16:00');
+  assert.equal(hoy.headline, 'No llueve');
+  assert.equal(hoy.parts.length, 1);
+  assert.equal(manana.headline, 'Llueve de 12 a 14 h');
+  assert.deepEqual(manana.parts.map((p) => `${partRange(p)} ${tripText(p).label}`), [
+    '8 a 12 h Seco',
+    '12 a 14 h Llueve',
+    '14 a 15 h Suelo mojado',
+    '15 a 16 h Seco',
+  ]);
+  assert.deepEqual(manana.winds.map(spanWindText), ['Rachas de hasta 52 km/h, de 13 a 14 h']);
+});
+
+test('franja: hoy desde ahora, ya terminada y pasada la medianoche', () => {
+  const span = { desde: '08:00', hasta: '16:00' };
+  assert.equal(spanView(hours(), '2026-12-03T10:20', span)[0].when, '10:20 a 16:00');
+  assert.deepEqual(spanView(hours(), '2026-12-03T17:00', span).map((d) => d.title), ['Mañana']);
+  // 22:00 a 2:00 de mañana: la previsión de prueba acaba el 4 a las 24 h
+  const night = spanView(hours(), '2026-12-03T12:00', { desde: '22:00', hasta: '02:00' });
+  assert.equal(night[0].when, '22:00 a 2:00');
+  assert.equal(night[0].incomplete, false);
+  assert.equal(night[1].incomplete, true);
+  assert.equal(night[1].headline, 'No llueve (de momento)');
+  assert.equal(spanHeadline([], true), 'Sin previsión todavía');
+});
+
+test('parseSpan', () => {
+  assert.deepEqual(parseSpan({ desde: '08:00', hasta: '16:00' }), { desde: '08:00', hasta: '16:00' });
+  assert.equal(parseSpan({ desde: '08:00', hasta: '08:00' }), null);
+  assert.equal(parseSpan({ desde: '8:00', hasta: '16:00' }), null);
 });

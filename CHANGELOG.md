@@ -9,7 +9,8 @@ Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se
 
 ## 0.8.0 — 2026-12-03
 
-- Nuevo para probadores: «Ida y vuelta». Pones a qué hora sales, a qué hora vuelves y cuánto tardas, y te dice para hoy y mañana si te mojas en alguno de los dos trayectos, si el suelo estará mojado y si hay rachas fuertes.
+- Nuevo para probadores: «Ida y vuelta», con su propia página dentro de Probadores. Pones a qué hora sales, a qué hora vuelves y cuánto tardas, y te dice para hoy y mañana si te mojas en alguno de los dos trayectos, si el suelo estará mojado y si hay rachas fuertes.
+- Modo «Franja»: desde una hora hasta otra (por ejemplo de 8:00 a 16:00), qué tiempo hace en cada tramo, para hoy y mañana.
 - Las horas se guardan solo en tu navegador: motobrief no las recibe.
 
 ## 0.7.2 — 2026-12-03
