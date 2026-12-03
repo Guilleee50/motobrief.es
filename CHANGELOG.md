@@ -7,6 +7,11 @@ motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.9.0 — 2026-12-03
+
+- Botón «Compartir la previsión», debajo de los días: manda por WhatsApp, Telegram o donde quieras la respuesta de ahora con la hora y el enlace. Si el navegador no tiene menú de compartir, la copia para pegarla.
+- Aviso para instalar motobrief y abrirla como una app desde la pantalla de inicio. En Android y en el ordenador, con un botón; en iPhone y iPad, explica cómo hacerlo. Con «Ahora no» deja de salir durante un mes, y no sale si ya está instalada.
+
 ## 0.8.0 — 2026-12-03
 
 - Nuevo para probadores: «Ida y vuelta», con su propia página dentro de Probadores. Pones a qué hora sales, a qué hora vuelves y cuánto tardas, y te dice para hoy y mañana si te mojas en alguno de los dos trayectos, si el suelo estará mojado y si hay rachas fuertes.

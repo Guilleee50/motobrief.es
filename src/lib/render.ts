@@ -152,9 +152,9 @@ function daySection(title: string, day: string, hours: HourStatus[], open: boole
 
 /**
  * Pinta la respuesta en `hero` y los días en `days`, y pone el estado en el <body> (color de la
- * pantalla). `now` es la hora actual de la zona ("YYYY-MM-DDTHH:00").
+ * pantalla). `now` es la hora actual de la zona ("YYYY-MM-DDTHH:00"). Devuelve la respuesta (para compartirla).
  */
-export function renderForecast(hero: HTMLElement, days: HTMLElement, forecast: Forecast, now: string): void {
+export function renderForecast(hero: HTMLElement, days: HTMLElement, forecast: Forecast, now: string): Verdict {
   const view = selectView(assess(forecast.hours), now);
   const v = verdict(view);
   // Al repintar (cada hora o al actualizar), las tablas abiertas siguen abiertas
@@ -166,4 +166,5 @@ export function renderForecast(hero: HTMLElement, days: HTMLElement, forecast: F
   document.body.dataset.state = v.level;
   hero.replaceChildren(...heroParts(v));
   days.replaceChildren(...sections);
+  return v;
 }
