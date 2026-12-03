@@ -4,10 +4,11 @@
  *   node cli.ts crear <nombre>   nueva invitación; enseña el enlace (solo esta vez)
  *   node cli.ts lista            invitaciones, dispositivos usados y última visita
  *   node cli.ts revocar <nº>     anula la invitación y cierra sus sesiones
+ *   node cli.ts app-liberar <nº> deja pedir otro código para la app (cambio de móvil)
  *
  * En el servidor hay un atajo: ~/homelab/motobrief/invitar.sh (repo homelab).
  */
-import { MAX_DEVICES, createInvitation, listInvitations, openDb, revoke } from './db.ts';
+import { MAX_DEVICES, createInvitation, freeApp, listInvitations, openDb, revoke } from './db.ts';
 
 const SITE = 'https://motobrief.es';
 const db = openDb(process.env.MOTOBRIEF_DB ?? '/data/motobrief.db');
@@ -37,7 +38,11 @@ switch (cmd) {
     for (const r of rows) {
       const estado = r.revocada ? `revocada el ${r.revocada.slice(0, 10)}` : `${r.dispositivos}/${MAX_DEVICES} dispositivos`;
       const visita = r.ultima_visita ? `última visita ${r.ultima_visita}` : 'sin usar';
-      console.log(`nº ${String(r.numero).padStart(3)}  ${r.nombre.padEnd(16)} creada ${r.creada.slice(0, 10)}  ${estado}  ${r.revocada ? '' : visita}`);
+      const app = r.app ? `app ${r.app.slice(0, 10)}` : 'sin app';
+      console.log(
+        `nº ${String(r.numero).padStart(3)}  ${r.nombre.padEnd(16)} creada ${r.creada.slice(0, 10)}  ${estado}` +
+          (r.revocada ? '' : `  ${app}  ${visita}`),
+      );
     }
     break;
   }
@@ -47,7 +52,17 @@ switch (cmd) {
     console.log(revoke(db, numero) ? `Invitación nº ${numero} revocada.` : `No hay ninguna invitación nº ${numero} activa.`);
     break;
   }
+  case 'app-liberar': {
+    const numero = Number(args[0]);
+    if (!Number.isInteger(numero) || numero < 1) fail('Uso: app-liberar <nº de invitación>');
+    console.log(
+      freeApp(db, numero)
+        ? `Invitación nº ${numero}: ya puede pedir otro código para la app (si no le quedan dispositivos, revoca y crea otra).`
+        : `La invitación nº ${numero} no tenía app vinculada.`,
+    );
+    break;
+  }
   default:
-    fail('Uso: crear <nombre> | lista | revocar <nº>');
+    fail('Uso: crear <nombre> | lista | revocar <nº> | app-liberar <nº>');
 }
 db.close();

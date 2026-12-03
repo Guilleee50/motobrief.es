@@ -6,12 +6,10 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { MAX_DEVICES, PAIR_MINUTES } from '../../api/db.ts';
 ---
-<Layout title="Probadores — motobrief" noindex theme="marca">
+<Layout title="Probadores — motobrief" noindex theme="probadores">
   <main class="mx-auto flex min-h-dvh max-w-[30rem] flex-col">
     <div class="px-6 pt-3 pb-8">
-      <Header>
-        <a class="py-2.5 underline underline-offset-4" href="/">Ver la previsión</a>
-      </Header>
+      <Header />
       <h1 id="hello" class="verdict mt-14">Hola</h1>
 
       {/* La tarjeta de probador: el número es lo que se enseña */}
@@ -50,7 +48,8 @@ import { MAX_DEVICES, PAIR_MINUTES } from '../../api/db.ts';
         <h2 class="text-2xl font-extrabold">Usar en la app</h2>
         <p>
           Si tienes motobrief instalado en la pantalla de inicio, la app no sabe que tienes invitación (en iPhone no
-          comparte cookies con Safari). Pide un código y escríbelo en la app, en Probadores.
+          comparte cookies con Safari). Pide un código y escríbelo en la app, en Probadores. Hay uno por invitación:
+          sirve para una sola app.
         </p>
         <button
           id="app-code"
@@ -63,9 +62,12 @@ import { MAX_DEVICES, PAIR_MINUTES } from '../../api/db.ts';
           <p class="text-sm">Escríbelo en la app, en Probadores:</p>
           <p id="app-code-value" class="mt-1 font-mono text-4xl font-bold tracking-widest select-all"></p>
           <p class="mt-1 text-sm text-muted">
-            Vale {PAIR_MINUTES} minutos y una sola vez. Cuenta como uno de los {MAX_DEVICES} dispositivos de tu invitación.
+            Vale {PAIR_MINUTES} minutos. Si caduca sin usarlo, pide otro: el nuevo anula el anterior.
           </p>
         </div>
+        <p id="app-linked" class="hidden rounded-2xl bg-dry/40 p-4 font-semibold">
+          Ya tienes la app: el código de esta invitación ya se ha usado. Si cambias de móvil, díselo a Guillermo.
+        </p>
         <p id="app-code-error" class="font-semibold empty:hidden" aria-live="polite"></p>
       </section>
 
@@ -90,6 +92,17 @@ import { MAX_DEVICES, PAIR_MINUTES } from '../../api/db.ts';
 <script>
   import { appCode, whoAmI } from '../lib/beta';
 
+  const button = document.getElementById('app-code') as HTMLButtonElement;
+  const result = document.getElementById('app-code-result')!;
+  const linked = document.getElementById('app-linked')!;
+  const error = document.getElementById('app-code-error')!;
+
+  function showLinked() {
+    button.classList.add('hidden');
+    result.classList.add('hidden');
+    linked.classList.remove('hidden');
+  }
+
   // El nombre y el número los da la API; el HTML es el mismo para todos los probadores
   async function greet() {
     const tester = await whoAmI();
@@ -97,23 +110,23 @@ import { MAX_DEVICES, PAIR_MINUTES } from '../../api/db.ts';
     document.getElementById('hello')!.textContent = `Hola, ${tester.nombre}`;
     document.getElementById('number')!.textContent = String(tester.numero);
     document.getElementById('ticket-name')!.textContent = tester.nombre;
+    if (tester.app) showLinked();
   }
   greet().catch(console.error);
 
-  const button = document.getElementById('app-code') as HTMLButtonElement;
-  const result = document.getElementById('app-code-result')!;
-  const error = document.getElementById('app-code-error')!;
   button.addEventListener('click', async () => {
     button.disabled = true;
     error.textContent = '';
     try {
-      const { codigo } = await appCode();
-      document.getElementById('app-code-value')!.textContent = codigo;
+      const code = await appCode();
+      if (!code) return showLinked();
+      document.getElementById('app-code-value')!.textContent = code.codigo;
       result.classList.remove('hidden');
       button.textContent = 'Pedir otro código';
     } catch {
       error.textContent = 'No se ha podido crear el código ahora mismo. Prueba de nuevo en un momento.';
+    } finally {
+      button.disabled = false;
     }
-    button.disabled = false;
   });
 </script>

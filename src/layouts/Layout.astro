@@ -6,8 +6,11 @@ interface Props {
   description?: string;
   /** Páginas que no deben salir en buscadores (beta, invitaciones) */
   noindex?: boolean;
-  /** "marca": fondo menta (páginas que no son la previsión, que toma el color de la respuesta) */
-  theme?: 'marca';
+  /**
+   * Fondo de las páginas que no son la previsión (esa toma el color de la respuesta):
+   * "marca" menta, "probadores" azul pastel (/beta). Colores en global.css
+   */
+  theme?: 'marca' | 'probadores';
 }
 
 const {
@@ -18,6 +21,14 @@ const {
 } = Astro.props;
 
 // Sin barra final (/logs, no /logs/), como en el sitemap; nginx sirve las dos
+// Barra del sistema (móvil) del color del fondo: los mismos que --color-hero en global.css
+const THEME_COLORS = {
+  default: { light: '#e9eceb', dark: '#22262a' },
+  marca: { light: '#a8e6c1', dark: '#0f4a30' },
+  probadores: { light: '#bddcf6', dark: '#163a5e' },
+};
+const themeColor = THEME_COLORS[theme ?? 'default'];
+
 const canonical = new URL(Astro.url.pathname.replace(/(.)\/$/, '$1'), Astro.site);
 const ogImage = new URL('/og.png', Astro.site);
 ---
@@ -34,8 +45,8 @@ const ogImage = new URL('/og.png', Astro.site);
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <!-- Barra del sistema del color de la pantalla (--color-hero en global.css). Al llegar la previsión, index.astro la cambia -->
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content={theme === 'marca' ? '#a8e6c1' : '#e9eceb'} />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content={theme === 'marca' ? '#0f4a30' : '#22262a'} />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content={themeColor.light} />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content={themeColor.dark} />
     <meta name="apple-mobile-web-app-title" content="motobrief" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />

@@ -1,11 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { DatabaseSync } from 'node:sqlite';
 import type { AddressInfo } from 'node:net';
 import {
   MAX_DEVICES,
   PAIR_MINUTES,
+  AppAlreadyLinked,
+  appLinked,
   createInvitation,
+  freeApp,
   createPairing,
   parseCode,
   listInvitations,
@@ -90,6 +94,12 @@ test('código para la app: un solo uso, gasta un dispositivo y caduca', (t) => {
   const safari = redeem(db, codigo, undefined);
   assert.ok(safari.ok && safari.token);
 
+  // Caducado sin usar: no entra, y se puede pedir otro
+  const old = createPairing(db, numero);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + (PAIR_MINUTES + 1) * 60_000 });
+  assert.deepEqual(redeem(db, old.codigo, undefined), { ok: false });
+  t.mock.timers.reset();
+
   const pair = createPairing(db, numero);
   assert.match(pair.codigo, /^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
   const app = redeem(db, pair.codigo.toLowerCase(), undefined);
@@ -97,17 +107,47 @@ test('código para la app: un solo uso, gasta un dispositivo y caduca', (t) => {
   assert.deepEqual(testerForSession(db, app.token), { numero, nombre: 'Marta' });
   assert.deepEqual(redeem(db, pair.codigo, undefined), { ok: false }, 'un solo uso');
   assert.equal(listInvitations(db)[0].dispositivos, 2);
+});
 
-  // Caducado
-  const old = createPairing(db, numero);
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + (PAIR_MINUTES + 1) * 60_000 });
-  assert.deepEqual(redeem(db, old.codigo, undefined), { ok: false });
-  t.mock.timers.reset();
+test('una sola app por invitación: el código nuevo anula el anterior y, usado uno, no hay más', () => {
+  const db = openDb(':memory:');
+  const { numero, codigo } = createInvitation(db, 'Marta');
+  redeem(db, codigo, undefined);
+
+  const first = createPairing(db, numero);
+  const second = createPairing(db, numero);
+  assert.deepEqual(redeem(db, first.codigo, undefined), { ok: false }, 'el primero ya no vale');
+  assert.equal(appLinked(db, numero), false);
+  assert.ok(redeem(db, second.codigo, undefined).ok);
+  assert.equal(appLinked(db, numero), true);
+  assert.throws(() => createPairing(db, numero), AppAlreadyLinked);
+
+  // Cambio de móvil: se libera desde el servidor
+  assert.ok(freeApp(db, numero));
+  assert.equal(freeApp(db, numero), false);
+  assert.ok(createPairing(db, numero).codigo);
 
   // Revocar la invitación anula también sus códigos para la app
   const pending = createPairing(db, numero);
   revoke(db, numero);
   assert.deepEqual(redeem(db, pending.codigo, undefined), { ok: false });
+});
+
+test('base de datos de la 0.7.0 (sin columna app): se actualiza al abrirla y conserva los datos', (t) => {
+  const path = `/tmp/motobrief-migracion-${process.pid}.db`;
+  t.after(() => import('node:fs').then((fs) => fs.rmSync(path, { force: true })));
+  const old = new DatabaseSync(path);
+  old.exec(`CREATE TABLE invitaciones (numero INTEGER PRIMARY KEY, codigo_hash TEXT NOT NULL UNIQUE,
+    nombre TEXT NOT NULL, creada TEXT NOT NULL, revocada TEXT);
+    INSERT INTO invitaciones VALUES (1, 'x', 'Guillermo', '2026-12-03T02:00:00Z', NULL);`);
+  old.close();
+  const db = openDb(path);
+  assert.deepEqual(
+    listInvitations(db).map((r) => [r.numero, r.nombre, r.app]),
+    [[1, 'Guillermo', null]],
+  );
+  db.close();
+  openDb(path).close(); // abrirla otra vez no falla
 });
 
 test('HTTP: aceptar por POST desde la propia web; abrir el enlace no gasta nada', async (t) => {
@@ -143,7 +183,7 @@ test('HTTP: aceptar por POST desde la propia web; abrir el enlace no gasta nada'
   const pair = cookie.split(';')[0];
 
   const yo = await fetch(`${base}/api/beta/yo`, { headers: { cookie: pair } });
-  assert.deepEqual(await yo.json(), { numero: 1, nombre: 'Marta' });
+  assert.deepEqual(await yo.json(), { numero: 1, nombre: 'Marta', app: false });
 
   // Aceptar otra vez en el mismo navegador: sin cookie nueva
   const again = await post('/api/beta/aceptar', { codigo }, { cookie: pair });
@@ -158,6 +198,9 @@ test('HTTP: aceptar por POST desde la propia web; abrir el enlace no gasta nada'
   const fromApp = await post('/api/beta/aceptar', { codigo: appCode });
   assert.equal(fromApp.status, 200);
   assert.ok(fromApp.headers.get('set-cookie'));
+  assert.equal((await post('/api/beta/app', {}, { cookie: pair })).status, 409, 'ya tiene app');
+  const yo2 = await fetch(`${base}/api/beta/yo`, { headers: { cookie: pair } });
+  assert.equal(((await yo2.json()) as { app: boolean }).app, true);
 
   assert.equal((await fetch(`${base}/api/beta/yo`)).status, 401);
   assert.equal((await fetch(`${base}/api/beta/yo`, { method: 'POST' })).status, 404);
