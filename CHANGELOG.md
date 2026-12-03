@@ -11,6 +11,7 @@ Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se
 
 - Diseño propio para el ordenador: arriba, una banda de color con la respuesta en grande, como un cartel; debajo, cada día en una fila a lo ancho, con su barra de horas y la leyenda al lado. En el móvil no cambia nada.
 - Novedades, Probadores y las invitaciones siguen el mismo esquema en el ordenador.
+- Botón «Probadores» arriba a la derecha en todas las páginas, también en el móvil, con un color que se ve sobre cualquier fondo. En el móvil, la hora de consulta pasa debajo de la pregunta.
 
 ## 0.7.1 — 2026-12-03
 

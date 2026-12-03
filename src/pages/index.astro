@@ -14,10 +14,14 @@ import { DEFAULT_ZONE } from '../lib/zones';
     <div class="flex flex-1 flex-col px-6 pt-3 pb-7 lg:flex-none lg:px-12 lg:pb-14">
       <div class="wrap flex flex-1 flex-col">
         <Header>
-          <p id="status" class="min-w-0 text-right" aria-live="polite"></p>
+          <p data-status class="hidden text-right lg:block" aria-live="polite"></p>
         </Header>
         <div class="flex flex-1 flex-col justify-end gap-4 pt-16 lg:gap-5 lg:pt-20">
-          <h1 class="text-[15px] font-semibold lg:text-base">¿Llueve en {DEFAULT_ZONE.name}?</h1>
+          <div class="flex flex-col gap-1">
+            <h1 class="text-[15px] font-semibold lg:text-base">¿Llueve en {DEFAULT_ZONE.name}?</h1>
+            {/* En móvil, la hora de consulta va aquí (en la cabecera no cabe junto a Probadores) */}
+            <p data-status class="text-[13px] opacity-80 empty:hidden lg:hidden"></p>
+          </div>
           <div id="verdict" class="flex flex-col gap-4 lg:gap-5">
             <p class="text-[19px]">Cargando previsión…</p>
             <noscript><p>Hace falta JavaScript para ver la previsión.</p></noscript>
@@ -56,7 +60,9 @@ import { DEFAULT_ZONE } from '../lib/zones';
 
   const hero = document.getElementById('verdict')!;
   const days = document.getElementById('days')!;
-  const status = document.getElementById('status')!;
+  // La hora de consulta sale en dos sitios: cabecera (PC) y bajo la pregunta (móvil)
+  const statuses = document.querySelectorAll<HTMLElement>('[data-status]');
+  const setStatus = (text: string) => statuses.forEach((s) => (s.textContent = text));
   const clock = new Intl.DateTimeFormat('es-ES', { timeZone: zone.timezone, hour: '2-digit', minute: '2-digit' });
 
   let forecast: Forecast | null = null;
@@ -101,17 +107,17 @@ import { DEFAULT_ZONE } from '../lib/zones';
   async function load() {
     if (loading) return;
     loading = true;
-    status.textContent = 'Actualizando…';
+    setStatus('Actualizando…');
     try {
       forecast = await fetchForecast(zone);
       fetchedAt = Date.now();
-      status.textContent = `Consultada a las ${clock.format(fetchedAt)}`;
+      setStatus(`Consultada a las ${clock.format(fetchedAt)}`);
     } catch (err) {
       console.error(err);
       if (forecast) {
-        status.textContent = `Sin actualizar desde las ${clock.format(fetchedAt)}`;
+        setStatus(`Sin actualizar desde las ${clock.format(fetchedAt)}`);
       } else {
-        status.textContent = '';
+        setStatus('');
         showError('No se ha podido cargar la previsión. Puede ser un problema momentáneo de la fuente de datos.');
       }
     } finally {
