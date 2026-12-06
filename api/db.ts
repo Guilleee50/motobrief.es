@@ -11,10 +11,19 @@
  *   se pueden pedir más (invitaciones.app; se libera con freeApp, p. ej. al cambiar de móvil).
  * - Ni códigos ni sesiones se guardan en claro: solo su SHA-256. Si la base de datos se
  *   filtrara, no serviría para entrar. Por eso el enlace solo se ve al crear la invitación.
+ * - Avisos (desde la 0.11.0): por cada navegador que los activa, su suscripción de push
+ *   (endpoint y claves que da el navegador), las horas de ida y vuelta, lo que tarda y los
+ *   días. Van ligados a la sesión: se borran al desactivarlos, al revocar la invitación o si
+ *   el servicio de push dice que la suscripción ya no existe. Los envía api/avisos.ts.
  * - Nada más: ni IP, ni navegador, ni email.
+ *
+ * La usan dos procesos (api/server.ts y api/avisos.ts, en contenedores distintos con el
+ * mismo volumen): busy_timeout para que esperen si coinciden. Sin WAL a propósito: la copia de
+ * seguridad abre la base en solo lectura y con WAL podría fallar si nadie la tiene abierta.
  */
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
+import { generateVapidKeys, vapidPublicKey } from './push.ts';
 
 export const MAX_DEVICES = 3;
 
@@ -50,12 +59,15 @@ export type Redeem =
   | { ok: false };
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
+/** Identificador de una sesión en la base de datos (nunca el token en claro) */
+export const sessionHash = sha256;
 const nowIso = () => new Date().toISOString();
 const today = () => nowIso().slice(0, 10);
 
 export function openDb(path: string): DatabaseSync {
   const db = new DatabaseSync(path);
   db.exec(`
+    PRAGMA busy_timeout = 5000;
     PRAGMA foreign_keys = ON;
     CREATE TABLE IF NOT EXISTS invitaciones (
       numero      INTEGER PRIMARY KEY,
@@ -75,6 +87,25 @@ export function openDb(path: string): DatabaseSync {
       numero     INTEGER NOT NULL REFERENCES invitaciones(numero) ON DELETE CASCADE,
       creada     TEXT NOT NULL,
       vista      TEXT NOT NULL  -- último día (AAAA-MM-DD) que entró en /beta
+    );
+    CREATE TABLE IF NOT EXISTS avisos (
+      token_hash TEXT PRIMARY KEY REFERENCES sesiones(token_hash) ON DELETE CASCADE,
+      endpoint   TEXT NOT NULL UNIQUE,
+      p256dh     TEXT NOT NULL,
+      auth       TEXT NOT NULL,
+      ida        TEXT NOT NULL,     -- HH:MM
+      vuelta     TEXT NOT NULL,
+      minutos    INTEGER NOT NULL,  -- lo que tarda cada trayecto
+      dias       TEXT NOT NULL,     -- 7 caracteres 0/1, de lunes a domingo
+      creada     TEXT NOT NULL,
+      ida_dia    TEXT,              -- último día (AAAA-MM-DD) cuya ida ya se miró
+      vuelta_dia TEXT,
+      prueba     TEXT               -- aviso de prueba pedido, pendiente de enviar
+    );
+    -- Claves VAPID (con las que motobrief firma sus avisos)
+    CREATE TABLE IF NOT EXISTS ajustes (
+      clave TEXT PRIMARY KEY,
+      valor TEXT NOT NULL
     );
   `);
   // Bases de datos de la 0.6/0.7.0, sin la columna app
@@ -206,4 +237,101 @@ export function revoke(db: DatabaseSync, numero: number): boolean {
   db.prepare('DELETE FROM sesiones WHERE numero = ?').run(numero);
   db.prepare('DELETE FROM vinculos WHERE numero = ?').run(numero);
   return Number(changes) > 0;
+}
+
+// ---- Avisos ----
+
+export { validDays } from '../src/lib/avisos.ts';
+
+export interface AlertSettings {
+  ida: string;
+  vuelta: string;
+  minutos: number;
+  dias: string;
+}
+
+export interface AlertRow extends AlertSettings {
+  token_hash: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  ida_dia: string | null;
+  vuelta_dia: string | null;
+  prueba: string | null;
+}
+
+/** Clave privada VAPID (JWK) y pública; se crean la primera vez */
+export function vapidKeys(db: DatabaseSync): { privateJwk: string; publicKey: string } {
+  const { privateJwk } = generateVapidKeys();
+  // Si dos procesos llegan a la vez, se queda la primera
+  db.prepare("INSERT OR IGNORE INTO ajustes (clave, valor) VALUES ('vapid', ?)").run(privateJwk);
+  const row = db.prepare("SELECT valor FROM ajustes WHERE clave = 'vapid'").get() as { valor: string };
+  return { privateJwk: row.valor, publicKey: vapidPublicKey(row.valor) };
+}
+
+/** Lo que tiene activado la sesión, o null */
+export function alertFor(db: DatabaseSync, token: string): AlertSettings | null {
+  const row = db
+    .prepare('SELECT ida, vuelta, minutos, dias FROM avisos WHERE token_hash = ?')
+    .get(sessionHash(token)) as AlertSettings | undefined;
+  return row ? { ...row } : null;
+}
+
+/**
+ * Activa o actualiza los avisos de una sesión. Si el mismo endpoint estaba en otra sesión (p. ej.
+ * el mismo navegador con otra invitación), pasa a esta. Si cambian las horas, se vuelven a mirar
+ * los trayectos de hoy.
+ */
+export function saveAlert(
+  db: DatabaseSync,
+  token: string,
+  sub: { endpoint: string; p256dh: string; auth: string },
+  settings: AlertSettings,
+): void {
+  const hash = sessionHash(token);
+  db.prepare('DELETE FROM avisos WHERE endpoint = ? AND token_hash <> ?').run(sub.endpoint, hash);
+  db.prepare(
+    `INSERT INTO avisos (token_hash, endpoint, p256dh, auth, ida, vuelta, minutos, dias, creada)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (token_hash) DO UPDATE SET
+       endpoint = excluded.endpoint, p256dh = excluded.p256dh, auth = excluded.auth,
+       ida_dia    = CASE WHEN ida    = excluded.ida    AND minutos = excluded.minutos THEN ida_dia    END,
+       vuelta_dia = CASE WHEN vuelta = excluded.vuelta AND minutos = excluded.minutos THEN vuelta_dia END,
+       ida = excluded.ida, vuelta = excluded.vuelta, minutos = excluded.minutos, dias = excluded.dias`,
+  ).run(hash, sub.endpoint, sub.p256dh, sub.auth, settings.ida, settings.vuelta, settings.minutos, settings.dias, nowIso());
+}
+
+export function deleteAlert(db: DatabaseSync, token: string): boolean {
+  return Number(db.prepare('DELETE FROM avisos WHERE token_hash = ?').run(sessionHash(token)).changes) > 0;
+}
+
+/** Pide un aviso de prueba (lo envía api/avisos.ts en su siguiente vuelta). false si no hay avisos */
+export function requestTest(db: DatabaseSync, token: string): boolean {
+  return Number(db.prepare('UPDATE avisos SET prueba = ? WHERE token_hash = ?').run(nowIso(), sessionHash(token)).changes) > 0;
+}
+
+/** Todos los avisos activos (de invitaciones no revocadas: al revocar se borran las sesiones) */
+export function listAlerts(db: DatabaseSync): AlertRow[] {
+  return db.prepare('SELECT * FROM avisos').all() as unknown as AlertRow[];
+}
+
+export function markChecked(db: DatabaseSync, endpoint: string, kind: 'ida' | 'vuelta', day: string): void {
+  db.prepare(`UPDATE avisos SET ${kind === 'ida' ? 'ida_dia' : 'vuelta_dia'} = ? WHERE endpoint = ?`).run(day, endpoint);
+}
+
+export function clearTest(db: DatabaseSync, endpoint: string): void {
+  db.prepare('UPDATE avisos SET prueba = NULL WHERE endpoint = ?').run(endpoint);
+}
+
+/** La suscripción ya no existe (el servicio de push respondió 404/410) */
+export function deleteEndpoint(db: DatabaseSync, endpoint: string): void {
+  db.prepare('DELETE FROM avisos WHERE endpoint = ?').run(endpoint);
+}
+
+/** Cuántos dispositivos tienen avisos, por invitación (para cli.ts lista) */
+export function alertCounts(db: DatabaseSync): Map<number, number> {
+  const rows = db
+    .prepare('SELECT s.numero, count(*) AS n FROM avisos a JOIN sesiones s USING (token_hash) GROUP BY s.numero')
+    .all() as { numero: number; n: number }[];
+  return new Map(rows.map((r) => [r.numero, r.n]));
 }

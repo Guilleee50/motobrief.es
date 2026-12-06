@@ -1,0 +1,362 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createDecipheriv, createECDH, createPublicKey, hkdfSync, randomBytes, verify } from 'node:crypto';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { allowedEndpoint, encrypt, generateVapidKeys, validKeys, vapidAuthorization, vapidPublicKey } from '../api/push.ts';
+import { dueTrips, testMessage, tick, tripMessage } from '../api/avisos.ts';
+import {
+  createInvitation,
+  listAlerts,
+  markChecked,
+  openDb,
+  redeem,
+  requestTest,
+  revoke,
+  saveAlert,
+  vapidKeys,
+  type AlertRow,
+} from '../api/db.ts';
+import { COOKIE, handler } from '../api/server.ts';
+import { keyBytes, LEAD_MINUTES, pushSupport } from '../src/lib/avisos.ts';
+import type { TripStatus } from '../src/lib/commute.ts';
+import type { HourStatus } from '../src/lib/rules.ts';
+
+// ---- Cifrado y VAPID ----
+
+test('cifrado: el vector de prueba del RFC 8291 (apéndice A)', () => {
+  const out = encrypt(
+    Buffer.from('When I grow up, I want to be a watermelon'),
+    'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',
+    'BTBZMqHH6r4Tts7J_aSIgg',
+    { privateKey: Buffer.from('yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw', 'base64url') },
+    Buffer.from('DGv6ra1nlYgDCS1FRnbzlw', 'base64url'),
+  );
+  assert.equal(
+    out.toString('base64url'),
+    'DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN',
+  );
+});
+
+/** Un «navegador» de prueba: sus claves y cómo descifraría un mensaje */
+function fakeBrowser() {
+  const ecdh = createECDH('prime256v1');
+  ecdh.generateKeys();
+  const auth = randomBytes(16);
+  const p256dh = ecdh.getPublicKey().toString('base64url');
+  const decrypt = (msg: Buffer) => {
+    const salt = msg.subarray(0, 16);
+    const idlen = msg[20];
+    const asPublic = msg.subarray(21, 21 + idlen);
+    const shared = ecdh.computeSecret(asPublic);
+    const info = Buffer.concat([Buffer.from('WebPush: info\0'), ecdh.getPublicKey(), asPublic]);
+    const ikm = Buffer.from(hkdfSync('sha256', shared, auth, info, 32));
+    const cek = Buffer.from(hkdfSync('sha256', ikm, salt, Buffer.from('Content-Encoding: aes128gcm\0'), 16));
+    const nonce = Buffer.from(hkdfSync('sha256', ikm, salt, Buffer.from('Content-Encoding: nonce\0'), 12));
+    const body = msg.subarray(21 + idlen);
+    const d = createDecipheriv('aes-128-gcm', cek, nonce);
+    d.setAuthTag(body.subarray(-16));
+    const plain = Buffer.concat([d.update(body.subarray(0, -16)), d.final()]);
+    assert.equal(plain.at(-1), 2, 'delimitador de último registro');
+    return plain.subarray(0, -1).toString();
+  };
+  return { p256dh, auth: auth.toString('base64url'), decrypt };
+}
+
+test('cifrado: el navegador lo descifra (y cada mensaje es distinto)', () => {
+  const b = fakeBrowser();
+  const text = JSON.stringify({ title: 'Ida a las 8:00: te mojas', body: 'Lluvia ñ €' });
+  const a1 = encrypt(Buffer.from(text), b.p256dh, b.auth);
+  const a2 = encrypt(Buffer.from(text), b.p256dh, b.auth);
+  assert.equal(b.decrypt(a1), text);
+  assert.notDeepEqual(a1, a2);
+});
+
+test('VAPID: JWT firmado con la clave, para el origen del endpoint', () => {
+  const { privateJwk, publicKey } = generateVapidKeys();
+  assert.equal(vapidPublicKey(privateJwk), publicKey);
+  assert.equal(Buffer.from(publicKey, 'base64url').length, 65);
+  const now = Date.parse('2026-12-07T07:00:00Z');
+  const header = vapidAuthorization('https://fcm.googleapis.com/fcm/send/abc', privateJwk, now);
+  const m = header.match(/^vapid t=([\w-]+)\.([\w-]+)\.([\w-]+), k=([\w-]+)$/);
+  assert.ok(m, header);
+  assert.equal(m[4], publicKey);
+  const claims = JSON.parse(Buffer.from(m[2], 'base64url').toString());
+  assert.deepEqual(claims, { aud: 'https://fcm.googleapis.com', exp: now / 1000 + 12 * 3600, sub: 'https://motobrief.es' });
+  const { x, y } = JSON.parse(privateJwk);
+  const pub = createPublicKey({ key: { kty: 'EC', crv: 'P-256', x, y }, format: 'jwk' });
+  assert.ok(
+    verify('sha256', Buffer.from(`${m[1]}.${m[2]}`), { key: pub, dsaEncoding: 'ieee-p1363' }, Buffer.from(m[3], 'base64url')),
+  );
+});
+
+test('solo se envía a servicios de push conocidos', () => {
+  for (const ok of [
+    'https://fcm.googleapis.com/fcm/send/abc:def',
+    'https://web.push.apple.com/QGx8',
+    'https://updates.push.services.mozilla.com/wpush/v2/gAAA',
+    'https://wns2-db5p.notify.windows.com/w/?token=x',
+  ]) {
+    assert.ok(allowedEndpoint(ok), ok);
+  }
+  for (const bad of [
+    'http://fcm.googleapis.com/fcm/send/x',
+    'https://fcm.googleapis.com:8443/x',
+    'https://fcm.googleapis.com.evil.com/x',
+    'https://evil.com/fcm.googleapis.com',
+    'https://user:pw@fcm.googleapis.com/x',
+    'https://motobrief-api:8081/api/beta/yo',
+    'https://169.254.169.254/',
+    'no es una url',
+  ]) {
+    assert.ok(!allowedEndpoint(bad), bad);
+  }
+});
+
+test('claves del navegador', () => {
+  const b = fakeBrowser();
+  assert.ok(validKeys(b.p256dh, b.auth));
+  assert.ok(!validKeys(b.p256dh.slice(2), b.auth));
+  assert.ok(!validKeys(b.p256dh, 'corta'));
+  assert.ok(!validKeys(undefined, b.auth));
+  assert.ok(!validKeys('a+b/c', b.auth));
+});
+
+test('web: clave VAPID a bytes y si el navegador puede recibir avisos', () => {
+  const { publicKey } = generateVapidKeys();
+  assert.deepEqual(Buffer.from(keyBytes(publicKey)), Buffer.from(publicKey, 'base64url'));
+  assert.equal(pushSupport({ hasPush: true, iosBrowser: false }), 'ok');
+  assert.equal(pushSupport({ hasPush: false, iosBrowser: true }), 'ios-instalar');
+  assert.equal(pushSupport({ hasPush: false, iosBrowser: false }), 'no');
+});
+
+// ---- Cuándo se avisa ----
+
+const alert = (over: Partial<AlertRow> = {}) => ({
+  ida: '08:00',
+  vuelta: '18:00',
+  dias: '1111100',
+  ida_dia: null,
+  vuelta_dia: null,
+  ...over,
+});
+
+test(`cuándo: ${LEAD_MINUTES} min antes, una vez por trayecto y día, solo los días marcados`, () => {
+  // 2026-12-07 es lunes
+  assert.deepEqual(dueTrips(alert(), '2026-12-07T07:14'), [], 'aún no');
+  assert.deepEqual(dueTrips(alert(), '2026-12-07T07:15'), [{ kind: 'ida', day: '2026-12-07', time: '08:00', minutesLeft: 45 }]);
+  assert.deepEqual(dueTrips(alert(), '2026-12-07T07:59').map((t) => t.minutesLeft), [1], 'si estuvo parado, avisa igual');
+  assert.deepEqual(dueTrips(alert(), '2026-12-07T08:00'), [], 'ya ha salido');
+  assert.deepEqual(dueTrips(alert({ ida_dia: '2026-12-07' }), '2026-12-07T07:30'), [], 'ya mirado');
+  assert.deepEqual(dueTrips(alert({ ida_dia: '2026-12-04' }), '2026-12-07T07:30').length, 1, 'mirado otro día');
+  assert.deepEqual(dueTrips(alert(), '2026-12-07T17:20').map((t) => t.kind), ['vuelta']);
+  // Sábado 12: no marcado
+  assert.deepEqual(dueTrips(alert(), '2026-12-12T07:30'), []);
+  assert.deepEqual(dueTrips(alert({ dias: '0000010' }), '2026-12-12T07:30').length, 1);
+});
+
+test('cuándo: un trayecto pasada la medianoche se avisa la noche antes (con el día del trayecto)', () => {
+  // Domingo 13 a las 23:50, ida el lunes 14 a las 0:20
+  const due = dueTrips(alert({ ida: '00:20', dias: '1000000' }), '2026-12-13T23:50');
+  assert.deepEqual(due, [{ kind: 'ida', day: '2026-12-14', time: '00:20', minutesLeft: 30 }]);
+  // Si el lunes no está marcado, nada (aunque el domingo sí lo esté)
+  assert.deepEqual(dueTrips(alert({ ida: '00:20', dias: '0000001' }), '2026-12-13T23:50'), []);
+});
+
+// ---- Qué dice ----
+
+const trip = (over: Partial<TripStatus>): TripStatus => ({
+  level: 'dry',
+  wetRoad: false,
+  rainMm: 0,
+  maxProb: 0,
+  wind: 'calm',
+  maxGust: null,
+  ...over,
+});
+
+test('mensaje: lluvia, puede llover, suelo mojado, rachas; seco, nada', () => {
+  assert.equal(tripMessage('ida', '08:00', trip({})), null);
+  assert.deepEqual(tripMessage('ida', '08:00', trip({ level: 'rain', rainMm: 1.25, maxProb: 80 })), {
+    title: 'Ida a las 8:00: te mojas',
+    body: 'Lluvia en el trayecto: 1,3 mm. Traje de agua y más distancia de frenado.',
+  });
+  assert.equal(
+    tripMessage('vuelta', '18:30', trip({ level: 'rain', rainMm: 0, maxProb: 70 }))!.body,
+    'Lluvia muy probable (70 %). Traje de agua y más distancia de frenado.',
+  );
+  assert.deepEqual(tripMessage('vuelta', '18:30', trip({ level: 'maybe', maxProb: 40, wetRoad: true })), {
+    title: 'Vuelta a las 18:30: puede llover',
+    body: 'Probabilidad del 40 %. Llévate el traje de agua por si acaso. Además, el suelo sigue mojado.',
+  });
+  assert.equal(tripMessage('ida', '01:30', trip({ wetRoad: true }))!.title, 'Ida a la 1:30: suelo mojado');
+  assert.deepEqual(tripMessage('ida', '08:00', trip({ wind: 'strong', maxGust: 68.4 })), {
+    title: 'Ida a las 8:00: rachas fuertes',
+    body: 'Rachas fuertes de 68 km/h. Cuidado al adelantar a camiones y en los puentes.',
+  });
+  assert.equal(
+    tripMessage('ida', '08:00', trip({ level: 'rain', rainMm: 2, wind: 'gusts', maxGust: 52 }))!.body,
+    'Lluvia en el trayecto: 2 mm. Traje de agua y más distancia de frenado. Rachas de 52 km/h.',
+  );
+  assert.match(testMessage(alert()).body, /45 minutos antes de salir \(a las 8:00 y a las 18:00\)/);
+});
+
+// ---- El proceso ----
+
+const hour = (time: string, over: Partial<HourStatus> = {}): HourStatus => ({
+  time,
+  level: 'dry',
+  wetRoad: false,
+  rainMm: 0,
+  rainProb: 0,
+  wind: 'calm',
+  gustKmh: null,
+  ...over,
+});
+
+function setup() {
+  const db = openDb(':memory:');
+  const { codigo } = createInvitation(db, 'Marta');
+  const r = redeem(db, codigo, undefined);
+  assert.ok(r.ok && r.token);
+  const b = fakeBrowser();
+  const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/marta', p256dh: b.p256dh, auth: b.auth };
+  saveAlert(db, r.token, sub, { ida: '08:00', vuelta: '18:00', minutos: 30, dias: '1111100' });
+  return { db, token: r.token, sub };
+}
+
+test('proceso: avisa si llueve, no si está seco, y no repite', async () => {
+  const { db } = setup();
+  const sent: { payload: { title: string; url: string; tag: string }; ttl: number }[] = [];
+  let loads = 0;
+  let now = '2026-12-07T07:20';
+  let forecast = [hour('2026-12-07T08:00', { level: 'rain', rainMm: 1 }), hour('2026-12-07T18:00')];
+  const deps = {
+    db,
+    privateJwk: '',
+    loadForecast: async () => (loads++, forecast),
+    send: async (_a: AlertRow, payload: unknown, ttl: number) => (sent.push({ payload: payload as never, ttl }), 'ok' as const),
+    now: () => now,
+    log: () => {},
+  };
+  await tick(deps);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].payload.title, 'Ida a las 8:00: te mojas');
+  assert.equal(sent[0].payload.url, '/beta/ida-y-vuelta');
+  assert.equal(sent[0].payload.tag, 'ida-2026-12-07');
+  assert.equal(sent[0].ttl, 40 * 60, 'caduca al salir');
+  await tick(deps);
+  assert.equal(sent.length, 1, 'no repite');
+  assert.equal(loads, 1, 'sin trayectos pendientes no pide la previsión');
+
+  // Vuelta seca: se mira, no se envía nada
+  now = '2026-12-07T17:30';
+  await tick(deps);
+  assert.equal(sent.length, 1);
+  assert.equal(listAlerts(db)[0].vuelta_dia, '2026-12-07');
+
+  // Sin previsión para esas horas: no se marca, se reintenta
+  now = '2026-12-08T07:20';
+  forecast = [];
+  await tick(deps);
+  assert.equal(listAlerts(db)[0].ida_dia, '2026-12-07');
+  forecast = [hour('2026-12-08T08:00', { wetRoad: true })];
+  await tick(deps);
+  assert.equal(sent.at(-1)!.payload.title, 'Ida a las 8:00: suelo mojado');
+});
+
+test('proceso: aviso de prueba, y la suscripción que ya no existe se borra', async () => {
+  const { db, token } = setup();
+  const sent: { title: string }[] = [];
+  let result: 'ok' | 'gone' = 'ok';
+  const deps = {
+    db,
+    privateJwk: '',
+    loadForecast: async () => [hour('2026-12-07T08:00', { level: 'rain', rainMm: 1 })],
+    send: async (_a: AlertRow, payload: unknown) => (sent.push(payload as { title: string }), result),
+    now: () => '2026-12-07T12:00',
+    log: () => {},
+  };
+  assert.ok(requestTest(db, token));
+  await tick(deps);
+  assert.equal(sent[0].title, 'Avisos de motobrief activados');
+  await tick(deps);
+  assert.equal(sent.length, 1, 'la prueba se envía una vez');
+
+  result = 'gone';
+  requestTest(db, token);
+  await tick(deps);
+  assert.equal(listAlerts(db).length, 0);
+});
+
+test('cambiar las horas vuelve a mirar los trayectos de hoy; revocar borra los avisos', () => {
+  const { db, token, sub } = setup();
+  markChecked(db, sub.endpoint, 'ida', '2026-12-07');
+  markChecked(db, sub.endpoint, 'vuelta', '2026-12-07');
+  saveAlert(db, token, sub, { ida: '08:00', vuelta: '19:00', minutos: 30, dias: '1111111' });
+  assert.equal(listAlerts(db)[0].ida_dia, '2026-12-07', 'la ida no cambia');
+  assert.equal(listAlerts(db)[0].vuelta_dia, null, 'la vuelta sí');
+  assert.equal(listAlerts(db)[0].dias, '1111111');
+  revoke(db, 1);
+  assert.equal(listAlerts(db).length, 0);
+});
+
+// ---- HTTP ----
+
+test('HTTP: avisos solo con sesión, con datos válidos y a servicios de push conocidos', async (t) => {
+  const db = openDb(':memory:');
+  const server = createServer(handler(db)).listen(0);
+  t.after(() => server.close());
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const { codigo } = createInvitation(db, 'Marta');
+  const r = redeem(db, codigo, undefined);
+  assert.ok(r.ok && r.token);
+  const cookie = `${COOKIE}=${r.token}`;
+  const post = (path: string, body: unknown, withCookie = true) =>
+    fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', ...(withCookie ? { cookie } : {}) },
+      body: JSON.stringify(body),
+    });
+  const b = fakeBrowser();
+  const good = {
+    suscripcion: { endpoint: 'https://web.push.apple.com/QGx8abc', keys: { p256dh: b.p256dh, auth: b.auth } },
+    ida: '08:15',
+    vuelta: '18:00',
+    minutos: 30,
+    dias: '1111100',
+  };
+
+  assert.equal((await fetch(`${base}/api/beta/avisos`)).status, 401);
+  assert.equal((await post('/api/beta/avisos', good, false)).status, 401);
+
+  const get = await fetch(`${base}/api/beta/avisos`, { headers: { cookie } });
+  const first = (await get.json()) as { clave: string; aviso: unknown };
+  assert.equal(first.clave, vapidKeys(db).publicKey);
+  assert.equal(first.aviso, null);
+
+  for (const bad of [
+    { ...good, suscripcion: { ...good.suscripcion, endpoint: 'https://evil.com/x' } },
+    { ...good, suscripcion: { ...good.suscripcion, keys: { p256dh: 'x', auth: b.auth } } },
+    { ...good, ida: '25:00' },
+    { ...good, minutos: 7 },
+    { ...good, dias: '0000000' },
+    { ...good, dias: '11111' },
+  ]) {
+    assert.equal((await post('/api/beta/avisos', bad)).status, 400, JSON.stringify(bad));
+  }
+  assert.equal(listAlerts(db).length, 0);
+
+  const save = await post('/api/beta/avisos', good);
+  assert.equal(save.status, 200);
+  assert.deepEqual(await save.json(), { aviso: { ida: '08:15', vuelta: '18:00', minutos: 30, dias: '1111100' } });
+  const again = await fetch(`${base}/api/beta/avisos`, { headers: { cookie } });
+  assert.deepEqual(((await again.json()) as { aviso: unknown }).aviso, { ida: '08:15', vuelta: '18:00', minutos: 30, dias: '1111100' });
+
+  assert.equal((await post('/api/beta/avisos/prueba', {})).status, 200);
+  assert.ok(listAlerts(db)[0].prueba);
+  assert.equal((await post('/api/beta/avisos/quitar', {})).status, 200);
+  assert.equal(listAlerts(db).length, 0);
+  assert.equal((await post('/api/beta/avisos/prueba', {})).status, 404, 'sin avisos no hay prueba');
+  assert.equal((await post('/api/beta/avisos/otra', {})).status, 404);
+});

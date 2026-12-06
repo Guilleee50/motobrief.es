@@ -44,7 +44,15 @@ test('nginx: /beta solo con sesión de probador, y a la API solo le llegan sus r
     .slice(1)
     .filter((block) => block.includes('proxy_pass http://$api'))
     .map((block) => block.slice(0, block.indexOf('{')).trim());
-  assert.deepEqual(toApi, ['= /api/beta/aceptar', '= /api/beta/app', '= /api/beta/yo', '= /_beta_auth']);
+  assert.deepEqual(toApi, [
+    '= /api/beta/aceptar',
+    '= /api/beta/app',
+    '= /api/beta/yo',
+    '= /api/beta/avisos',
+    '= /api/beta/avisos/quitar',
+    '= /api/beta/avisos/prueba',
+    '= /_beta_auth',
+  ]);
   // El enlace de invitación es una página estática: abrirlo (o su vista previa) no llega a la API
   assert.ok(/location \^~ \/i\/ \{[^}]*try_files \/invitacion\/index\.html =404;/.test(nginx));
 });

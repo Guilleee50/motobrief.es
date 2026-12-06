@@ -7,6 +7,13 @@ motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.11.0 — 2026-12-06
+
+- Nuevo para probadores: avisos en el móvil. En «Ida y vuelta», «Activar avisos» y eliges los días. 45 minutos antes de la ida y de la vuelta te llega una notificación si va a llover, puede llover, el suelo está mojado o hay rachas. Si está seco, no te molesta.
+- Con «Enviar uno de prueba» ves cómo llegan.
+- En iPhone y iPad, los avisos solo llegan con motobrief instalada en la pantalla de inicio.
+- Para poder avisarte, las horas y los días de los dispositivos con avisos se guardan en el servidor. Al desactivarlos se borran.
+
 ## 0.10.0 — 2026-12-06
 
 - Funciona sin conexión: si abres motobrief sin cobertura (en el parking, en el metro), ves la última previsión que se cargó, con aviso de que es de antes y de qué hora. En cuanto vuelve la conexión, se actualiza sola.
