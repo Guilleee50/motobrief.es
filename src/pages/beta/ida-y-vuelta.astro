@@ -1,13 +1,18 @@
 ---
 // «Ida y vuelta» (probadores). Está bajo /beta, así que nginx solo la sirve con invitación.
-// Las horas se guardan en este navegador (localStorage), no en el servidor.
+// Las horas se guardan en este navegador (localStorage). Si se activan los avisos, también en
+// el servidor (las de este dispositivo, para saber cuándo avisar; ver api/avisos.ts).
 import Layout from '../../layouts/Layout.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
 import { DEFAULT_COMMUTE, DEFAULT_SPAN, MINUTES_OPTIONS } from '../../lib/commute.ts';
+import { DAY_LABELS, LEAD_MINUTES } from '../../lib/avisos.ts';
 
 const field = 'min-h-12 w-full min-w-0 rounded-xl border-2 border-line bg-sheet px-2 text-base font-normal text-fg sm:px-3';
 const label = 'flex min-w-0 flex-col gap-1 text-sm font-semibold';
+const dayBox =
+  'flex size-11 cursor-pointer items-center justify-center rounded-lg border-2 border-line font-bold has-checked:border-transparent has-checked:bg-fg has-checked:text-sheet has-focus-visible:outline-2';
+const button = 'min-h-11 rounded-xl px-4 font-bold hover:opacity-85 disabled:opacity-60';
 const tab =
   'flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-3 font-bold has-checked:bg-hero-fg has-checked:text-hero has-focus-visible:outline-2';
 ---
@@ -53,6 +58,36 @@ const tab =
           <p class="text-muted">Cargando la previsión…</p>
         </div>
 
+        {/* Avisos: con las horas del modo «Ida y vuelta» (en «Franja» no sale) */}
+        <section id="avisos" class="max-w-2xl rounded-2xl border-2 border-line p-4 lg:p-5" aria-labelledby="avisos-titulo">
+          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h2 id="avisos-titulo" class="text-xl font-extrabold">Avisos</h2>
+            <span class="rounded-full bg-maybe px-2 py-0.5 text-xs font-bold text-ink">Nuevo</span>
+          </div>
+          <p class="mt-1">
+            Una notificación {LEAD_MINUTES} minutos antes de la ida y de la vuelta si va a llover, el suelo está mojado o
+            hay rachas. Si está seco, no te molesta.
+          </p>
+          <fieldset data-avisos-dias class="mt-4 flex flex-wrap gap-1.5">
+            <legend class="mb-2 text-sm font-semibold">Qué días</legend>
+            {DAY_LABELS.map(([short, long], i) => (
+              <label class={dayBox} title={long}>
+                <input class="sr-only" type="checkbox" value={i} aria-label={long} />{short}
+              </label>
+            ))}
+          </fieldset>
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <button data-avisos-activar type="button" hidden class={`${button} bg-rain text-white`}>Activar avisos</button>
+            <button data-avisos-prueba type="button" hidden class={`${button} bg-fg text-sheet`}>Enviar uno de prueba</button>
+            <button data-avisos-quitar type="button" hidden class={`${button} text-muted hover:text-fg`}>Desactivar</button>
+          </div>
+          <p data-avisos-estado class="mt-3 text-sm empty:hidden" aria-live="polite">Comprobando…</p>
+          <p class="mt-3 text-xs text-muted">
+            Para avisarte, motobrief guarda en el servidor las horas, lo que tardas y los días de este dispositivo. Al
+            desactivarlos se borran. Cada dispositivo va por separado: si los activas en dos, te llegan a los dos.
+          </p>
+        </section>
+
         <p class="mt-auto max-w-2xl text-xs text-muted lg:border-t lg:border-line lg:pt-5">
           Mismas reglas que la portada. Un trayecto mira todas las horas que toca (salir a las 8:45 y tardar 30 min mira
           las de 8 y 9 h) y se queda con la peor. Previsión de Open-Meteo.com (CC BY 4.0), modelo AROME de Météo-France.
@@ -78,13 +113,16 @@ const tab =
   } from '../../lib/commute';
   import { renderCommute, renderSpan } from '../../lib/commute-render';
   import { assess, type HourStatus } from '../../lib/rules';
+  import { DEFAULT_DAYS, getAlerts, keyBytes, pushSupport, removeAlerts, saveAlerts, testAlert, validDays } from '../../lib/avisos';
+  import { installHint } from '../../lib/install';
   import { DEFAULT_ZONE as zone } from '../../lib/zones';
 
-  const KEYS = { trayectos: 'mb-ida-vuelta', franja: 'mb-franja', modo: 'mb-ida-vuelta-modo' };
+  const KEYS = { trayectos: 'mb-ida-vuelta', franja: 'mb-franja', modo: 'mb-ida-vuelta-modo', dias: 'mb-avisos-dias' };
   const REFRESH_MS = 15 * 60 * 1000;
   type Modo = 'trayectos' | 'franja';
 
   const form = document.getElementById('iv-form') as HTMLFormElement;
+  const alertsBox = document.getElementById('avisos')!;
   const days = document.getElementById('iv-days')!;
   const input = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement;
   let statuses: HourStatus[] | null = null;
@@ -112,6 +150,7 @@ const tab =
   function draw() {
     const m = modo();
     form.querySelectorAll<HTMLElement>('[data-modo]').forEach((g) => (g.hidden = g.dataset.modo !== m));
+    alertsBox.hidden = m !== 'trayectos';
     if (!statuses) return;
     const now = nowInZone(zone.timezone);
     if (m === 'trayectos') {
@@ -154,6 +193,7 @@ const tab =
     const value = m === 'trayectos' ? commute() : span();
     if (value) localStorage.setItem(KEYS[m], JSON.stringify(value));
     draw();
+    if (m === 'trayectos') syncAlertsSoon();
   });
   loadForecast();
   // Al volver a la pestaña o a la app: previsión nueva si toca; si no, repintar (la hora cambia)
@@ -163,4 +203,150 @@ const tab =
     else draw();
   });
   setInterval(draw, 60_000);
+
+  // ── Avisos ──
+  const alertButtons = {
+    on: alertsBox.querySelector<HTMLButtonElement>('[data-avisos-activar]')!,
+    test: alertsBox.querySelector<HTMLButtonElement>('[data-avisos-prueba]')!,
+    off: alertsBox.querySelector<HTMLButtonElement>('[data-avisos-quitar]')!,
+  };
+  const alertStatus = alertsBox.querySelector<HTMLElement>('[data-avisos-estado]')!;
+  const dayInputs = [...alertsBox.querySelectorAll<HTMLInputElement>('[data-avisos-dias] input')];
+  let vapidKey = '';
+  let subscription: PushSubscription | null = null;
+  let syncTimer = 0;
+
+  const alertDays = () => dayInputs.map((d) => (d.checked ? '1' : '0')).join('');
+  function setDays(d: string) {
+    dayInputs.forEach((input, i) => (input.checked = d[i] === '1'));
+  }
+  function showAlerts(active: boolean, status: string) {
+    alertButtons.on.hidden = active;
+    alertButtons.test.hidden = !active;
+    alertButtons.off.hidden = !active;
+    alertStatus.textContent = status;
+  }
+  /** Sin avisos posibles: ni botones ni días */
+  function noAlerts(status: string) {
+    Object.values(alertButtons).forEach((b) => (b.hidden = true));
+    alertsBox.querySelector<HTMLElement>('[data-avisos-dias]')!.hidden = true;
+    alertStatus.textContent = status;
+  }
+
+  async function initAlerts() {
+    const standalone =
+      matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    const support = pushSupport({
+      hasPush: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
+      iosBrowser: installHint({ userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, standalone }) === 'ios',
+    });
+    setDays(load(KEYS.dias, (raw) => (validDays(raw) ? raw : null), DEFAULT_DAYS));
+    if (support === 'ios-instalar') {
+      return noAlerts(
+        'En iPhone y iPad, los avisos solo llegan con motobrief instalada: en Safari, Compartir → «Añadir a pantalla de inicio», ábrela desde allí, entra con tu código para la app (en Probadores) y actívalos en esta página.',
+      );
+    }
+    if (support === 'no') return noAlerts('Este navegador no puede recibir avisos.');
+    try {
+      const [{ clave, aviso }, reg] = await Promise.all([getAlerts(), navigator.serviceWorker.ready]);
+      vapidKey = clave;
+      subscription = await reg.pushManager.getSubscription();
+      if (aviso && subscription) {
+        setDays(aviso.dias);
+        showAlerts(true, 'Activados en este dispositivo.');
+      } else {
+        showAlerts(false, Notification.permission === 'denied' ? blockedText : '');
+      }
+    } catch (err) {
+      console.error(err);
+      noAlerts('Ahora no se pueden comprobar los avisos. Prueba de nuevo en un rato.');
+    }
+  }
+
+  const blockedText =
+    'Las notificaciones de motobrief están bloqueadas en este navegador: permítelas en sus ajustes y vuelve a probar.';
+
+  /** Guarda en el servidor las horas y los días actuales */
+  async function syncAlerts(): Promise<boolean> {
+    const c = commute();
+    if (!c) {
+      alertStatus.textContent = 'Pon la hora de ida y la de vuelta.';
+      return false;
+    }
+    if (!alertDays().includes('1')) {
+      alertStatus.textContent = 'Marca al menos un día.';
+      return false;
+    }
+    await saveAlerts(subscription!, c, alertDays());
+    return true;
+  }
+
+  function syncAlertsSoon() {
+    if (!subscription || alertButtons.on.hidden === false) return;
+    clearTimeout(syncTimer);
+    syncTimer = window.setTimeout(async () => {
+      try {
+        if (await syncAlerts()) alertStatus.textContent = 'Activados en este dispositivo. Cambios guardados.';
+      } catch (err) {
+        console.error(err);
+        alertStatus.textContent = 'No se han podido guardar los cambios. Prueba de nuevo en un rato.';
+      }
+    }, 800);
+  }
+
+  alertsBox.querySelector('[data-avisos-dias]')!.addEventListener('change', () => {
+    if (validDays(alertDays())) localStorage.setItem(KEYS.dias, alertDays());
+    syncAlertsSoon();
+  });
+
+  alertButtons.on.addEventListener('click', async () => {
+    alertButtons.on.disabled = true;
+    try {
+      // Lo primero tras el toque: Safari solo deja suscribirse como respuesta directa a él.
+      // Si hace falta permiso, el navegador lo pide aquí
+      const reg = await navigator.serviceWorker.ready;
+      subscription =
+        (await reg.pushManager.getSubscription()) ??
+        (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(vapidKey) }));
+      if (await syncAlerts()) showAlerts(true, 'Activados. Envía uno de prueba para ver cómo llegan.');
+    } catch (err) {
+      console.error(err);
+      subscription = null;
+      alertStatus.textContent =
+        Notification.permission === 'denied' ? blockedText : 'No se han podido activar. Prueba de nuevo en un rato.';
+    } finally {
+      alertButtons.on.disabled = false;
+    }
+  });
+
+  alertButtons.test.addEventListener('click', async () => {
+    alertButtons.test.disabled = true;
+    try {
+      await testAlert();
+      alertStatus.textContent = 'En camino: llegará en menos de un minuto.';
+    } catch (err) {
+      console.error(err);
+      alertStatus.textContent = 'No se ha podido enviar. Prueba de nuevo en un rato.';
+    } finally {
+      // Que no se pidan diez seguidas
+      setTimeout(() => (alertButtons.test.disabled = false), 30_000);
+    }
+  });
+
+  alertButtons.off.addEventListener('click', async () => {
+    alertButtons.off.disabled = true;
+    try {
+      await removeAlerts();
+      await subscription?.unsubscribe();
+      subscription = null;
+      showAlerts(false, 'Desactivados. Lo guardado en el servidor se ha borrado.');
+    } catch (err) {
+      console.error(err);
+      alertStatus.textContent = 'No se han podido desactivar. Prueba de nuevo en un rato.';
+    } finally {
+      alertButtons.off.disabled = false;
+    }
+  });
+
+  initAlerts();
 </script>

@@ -8,6 +8,12 @@
  *                            (la app del móvil); solo con sesión. 409 si ya tiene app
  *   GET  /api/beta/yo        200 {numero, nombre, app} si la cookie es de un probador; 401 si no.
  *                            nginx lo usa también con auth_request para proteger /beta
+ *   GET  /api/beta/avisos    {clave, aviso}: clave pública VAPID y lo que tiene activado esta
+ *                            sesión (o null). Solo con sesión
+ *   POST /api/beta/avisos    {suscripcion: {endpoint, keys: {p256dh, auth}}, ida, vuelta, minutos,
+ *                            dias}: activa o actualiza los avisos de esta sesión
+ *   POST /api/beta/avisos/quitar   los desactiva (y borra lo guardado)
+ *   POST /api/beta/avisos/prueba   pide un aviso de prueba (lo envía motobrief-avisos)
  *   GET  /salud              healthcheck del contenedor
  *
  * Los POST solo se aceptan desde la propia web: JSON (otra web no puede mandarlo sin
@@ -15,11 +21,27 @@
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
-import { AppAlreadyLinked, appLinked, createPairing, openDb, redeem, testerForSession } from './db.ts';
+import {
+  AppAlreadyLinked,
+  alertFor,
+  appLinked,
+  createPairing,
+  deleteAlert,
+  openDb,
+  redeem,
+  requestTest,
+  saveAlert,
+  testerForSession,
+  validDays,
+  vapidKeys,
+} from './db.ts';
+import { allowedEndpoint, validKeys } from './push.ts';
+import { parseCommute } from '../src/lib/commute.ts';
 
 export const COOKIE = '__Host-mb_beta';
 const COOKIE_MAX_AGE = 365 * 24 * 3600;
-const MAX_BODY = 1024;
+/** Una suscripción de push son unos 500 bytes (el endpoint de Apple o Google y dos claves) */
+const MAX_BODY = 2048;
 
 export function readCookie(header: string | undefined, name: string): string | undefined {
   for (const part of (header ?? '').split(';')) {
@@ -63,6 +85,7 @@ export function handler(db: DatabaseSync) {
       const path = (req.url ?? '/').split('?')[0];
       const token = readCookie(req.headers.cookie, COOKIE);
       const route = `${req.method} ${path}`;
+      let body: Record<string, unknown> | null = null;
 
       if (route === 'POST /api/beta/aceptar') {
         const data = await readJson(req);
@@ -92,6 +115,49 @@ export function handler(db: DatabaseSync) {
       if (route === 'GET /api/beta/yo') {
         const tester = testerForSession(db, token);
         return tester ? send(res, 200, { ...tester, app: appLinked(db, tester.numero) }) : send(res, 401, {});
+      }
+
+      if (path === '/api/beta/avisos' || path.startsWith('/api/beta/avisos/')) {
+        if (req.method === 'POST') {
+          body = await readJson(req);
+          if (!body) return send(res, 400, {});
+        }
+        const tester = testerForSession(db, token);
+        if (!tester || !token) return send(res, 401, {});
+
+        if (route === 'GET /api/beta/avisos') {
+          return send(res, 200, { clave: vapidKeys(db).publicKey, aviso: alertFor(db, token) });
+        }
+        if (route === 'POST /api/beta/avisos') {
+          const sub = body?.suscripcion as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } | undefined;
+          const commute = parseCommute({ ida: body?.ida, vuelta: body?.vuelta, minutes: body?.minutos });
+          const endpoint = sub?.endpoint;
+          if (
+            !commute ||
+            !validDays(body?.dias) ||
+            typeof endpoint !== 'string' ||
+            endpoint.length > 1024 ||
+            !allowedEndpoint(endpoint) ||
+            !validKeys(sub?.keys?.p256dh, sub?.keys?.auth)
+          ) {
+            return send(res, 400, {});
+          }
+          saveAlert(
+            db,
+            token,
+            { endpoint, p256dh: sub!.keys!.p256dh as string, auth: sub!.keys!.auth as string },
+            { ida: commute.ida, vuelta: commute.vuelta, minutos: commute.minutes, dias: body!.dias as string },
+          );
+          return send(res, 200, { aviso: alertFor(db, token) });
+        }
+        if (route === 'POST /api/beta/avisos/quitar') {
+          deleteAlert(db, token);
+          return send(res, 200, {});
+        }
+        if (route === 'POST /api/beta/avisos/prueba') {
+          return requestTest(db, token) ? send(res, 200, {}) : send(res, 404, {});
+        }
+        return send(res, 404);
       }
 
       if (route === 'GET /salud') {

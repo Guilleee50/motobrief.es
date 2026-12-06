@@ -38,7 +38,8 @@ tools/comparar-viento.py       Lo mismo con las rachas de viento (de ahí salen 
 
 ## App instalable (PWA) e imagen al compartir
 
-- `public/manifest.webmanifest` + iconos: se puede añadir a la pantalla de inicio y se abre como una app. Sin service worker: sin conexión no funciona (de momento).
+- `public/manifest.webmanifest` + iconos: se puede añadir a la pantalla de inicio y se abre como una app.
+- `public/sw.js` (service worker, se registra en `Layout.astro`): sin conexión enseña la portada y la última previsión guardada, con aviso de cuándo es (cabecera `X-Motobrief-Guardada`, `src/lib/api.ts` y `src/lib/offline.ts`). No guarda nada de probadores. También recibe los avisos (evento `push`) y, al tocarlos, abre la página que diga el aviso.
 - `public/og.png`: imagen al compartir el enlace (WhatsApp, Telegram...).
 - Si cambias un SVG de `assets/`, regenera los PNG con `sh tools/generar-imagenes.sh`. `tests/pwa.test.ts` comprueba que existen y miden lo que dice el manifest.
 - `/sitemap.xml` sale de `src/pages/sitemap.xml.ts`: al añadir una página, añadirla a `PAGES`.
@@ -72,7 +73,7 @@ Open-Meteo es gratis para webs sin publicidad ni suscripciones (máx. 10.000 lla
 
 ## Probadores (invitaciones)
 
-La previsión es pública; `/beta` es la zona de probadores, solo con invitación. La lleva una API pequeña en su propio contenedor (`api/`, Node sin dependencias: `node:sqlite` y `node:http`), en una red Docker interna sin salida a Internet. Solo le llegan las rutas que le pasa nginx:
+La previsión es pública; `/beta` es la zona de probadores, solo con invitación. La lleva una API pequeña en su propio contenedor (`api/`, Node sin dependencias: `node:sqlite`, `node:http` y `node:crypto`), en una red Docker interna sin salida a Internet. Solo le llegan las rutas que le pasa nginx:
 
 | Ruta | Qué hace |
 |---|---|
@@ -86,10 +87,19 @@ La previsión es pública; `/beta` es la zona de probadores, solo con invitació
 - «Probadores», arriba a la derecha en todas las páginas, lleva a `/beta` (a quien no es probador le sale `/solo-invitados`, con el campo para el código).
 - Cada invitación lleva el nombre de pila del probador y vale para 3 navegadores (`MAX_DEVICES` en `api/db.ts`). Volver a abrir el enlace en el mismo navegador no gasta otro.
 - En la base de datos (`/data/motobrief.db`, volumen `motobrief_datos`) solo hay nombre, fechas y el SHA-256 de códigos y sesiones: con una copia de la base de datos no se puede entrar, y el enlace solo se ve al crearlo.
-- «Ida y vuelta» (`/beta/ida-y-vuelta`, enlazada desde `/beta`): modos «Ida y vuelta» (trayectos; de las horas que toca cada uno se queda con lo peor) y «Franja» (desde/hasta, tramos con `segments()`). Lógica en `src/lib/commute.ts` (tests en `tests/commute.test.ts`), pintado en `commute-render.ts`. Usa `/api/lluvia` y las reglas de `rules.ts`. Horas en `localStorage` (`mb-ida-vuelta`, `mb-franja`, `mb-ida-vuelta-modo`), no en la API.
+- «Ida y vuelta» (`/beta/ida-y-vuelta`, enlazada desde `/beta`): modos «Ida y vuelta» (trayectos; de las horas que toca cada uno se queda con lo peor) y «Franja» (desde/hasta, tramos con `segments()`). Lógica en `src/lib/commute.ts` (tests en `tests/commute.test.ts`), pintado en `commute-render.ts`. Usa `/api/lluvia` y las reglas de `rules.ts`. Horas en `localStorage` (`mb-ida-vuelta`, `mb-franja`, `mb-ida-vuelta-modo`, `mb-avisos-dias`); en la API solo las de los dispositivos con avisos.
+- **Avisos** (desde la 0.11.0), en «Ida y vuelta»: cada dispositivo que los activa guarda en la API su suscripción de push, sus horas, lo que tarda y los días (tabla `avisos`, ligada a la sesión: se borra al desactivar, al revocar la invitación o si el servicio de push responde 404/410). Los envía otro contenedor, `motobrief-avisos` (`api/avisos.ts`, misma imagen que la API): cada 20 s mira qué trayectos salen dentro de 45 min (`LEAD_MINUTES` en `src/lib/avisos.ts`), pide `/api/lluvia` al nginx por la red interna, los evalúa con `tripStatus()` como la página y, si no está seco, envía el aviso (`tripMessage()`). Cada trayecto se mira una vez al día (`ida_dia`, `vuelta_dia`). Web Push sin dependencias en `api/push.ts`: cifrado RFC 8291 (test con el vector del RFC) y VAPID con claves generadas la primera vez (tabla `ajustes`). Solo se envía a los servicios de push conocidos (`allowedEndpoint`): el endpoint lo manda el navegador. Es el único contenedor con salida a Internet.
+
+  | Ruta | Qué hace |
+  |---|---|
+  | `GET /api/beta/avisos` | `{clave, aviso}`: clave pública VAPID y lo que tiene activado esta sesión |
+  | `POST /api/beta/avisos` | `{suscripcion, ida, vuelta, minutos, dias}`: activa o actualiza (los días, `"1111100"` de lunes a domingo) |
+  | `POST /api/beta/avisos/quitar` | Los desactiva |
+  | `POST /api/beta/avisos/prueba` | Aviso de prueba (lo envía `motobrief-avisos` en su siguiente vuelta) |
+
 - Una función nueva para probadores: una página dentro de `src/pages/beta/` (queda protegida sola) o una sección de `src/pages/beta.astro`.
 - Crear, ver y revocar invitaciones (en el servidor, desde el repo homelab: `~/homelab/motobrief/invitar.sh crear Marta`, `lista`, `revocar 3`, `app-liberar 3`). Es `node cli.ts ...` dentro del contenedor (`api/cli.ts`).
-- Tests: `tests/api.test.ts` (API) y `tests/deploy.test.ts` (que nginx proteja `/beta` y solo pase a la API sus rutas).
+- Tests: `tests/api.test.ts` (API), `tests/avisos.test.ts` (cifrado, cuándo y qué se avisa, rutas) y `tests/deploy.test.ts` (que nginx proteja `/beta` y solo pase a la API sus rutas).
 
 ## Versiones
 

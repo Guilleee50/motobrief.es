@@ -7,6 +7,9 @@
 // - Todo lo demás pasa sin tocar. En especial, nada de probadores (/beta, /i/, /api/beta):
 //   nginx lo sirve con no-store y una invitación revocada no debe seguir viéndose.
 //
+// Avisos (probadores, api/avisos.ts): el evento push trae {title, body, url, tag} cifrado para
+// este navegador; se enseña la notificación y, al tocarla, se abre `url` (solo de esta web).
+//
 // La previsión guardada lleva la cabecera SAVED_HEADER con el momento en que llegó del
 // servidor: la página la usa para avisar de que es de antes (ver src/lib/api.ts).
 // Al cambiar este archivo, el navegador instala la versión nueva en la siguiente visita.
@@ -127,4 +130,43 @@ function astroUrls(text, from) {
   return found
     .map((u) => new URL(u, self.location.origin + from).pathname)
     .filter((p) => p.startsWith('/_astro/'));
+}
+
+// ---- Avisos ----
+
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    // Sin datos legibles: se avisa igual (los navegadores exigen enseñar algo en cada push)
+  }
+  const text = (v, fallback) => (typeof v === 'string' && v ? v : fallback);
+  event.waitUntil(
+    self.registration.showNotification(text(data.title, 'motobrief'), {
+      body: text(data.body, ''),
+      icon: '/icon-192.png',
+      lang: 'es',
+      tag: text(data.tag, undefined),
+      data: { url: localPath(data.url) },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const path = localPath(event.notification.data?.url);
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const open = windows.find((w) => new URL(w.url).pathname === path);
+      if (open) return open.focus();
+      return self.clients.openWindow(path);
+    })(),
+  );
+});
+
+/** Solo rutas de esta web ("/algo"); cualquier otra cosa, la portada */
+function localPath(url) {
+  return typeof url === 'string' && /^\/(?!\/)[\w\-/]*$/.test(url) ? url : SHELL;
 }
