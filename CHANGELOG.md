@@ -7,6 +7,11 @@ motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.10.0 — 2026-12-06
+
+- Funciona sin conexión: si abres motobrief sin cobertura (en el parking, en el metro), ves la última previsión que se cargó, con aviso de que es de antes y de qué hora. En cuanto vuelve la conexión, se actualiza sola.
+- Con poca cobertura, si la red tarda más de 5 segundos, sale la previsión guardada mientras llega la nueva.
+
 ## 0.9.0 — 2026-12-03
 
 - Botón «Compartir la previsión», debajo de los días: manda por WhatsApp, Telegram o donde quieras la respuesta de ahora con la hora y el enlace. Si el navegador no tiene menú de compartir, la copia para pegarla.

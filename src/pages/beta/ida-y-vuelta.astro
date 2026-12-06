@@ -127,7 +127,7 @@ const tab =
 
   async function loadForecast() {
     try {
-      statuses = assess((await fetchForecast(zone)).hours);
+      statuses = assess((await fetchForecast(zone)).forecast.hours);
       fetchedAt = Date.now();
       draw();
     } catch (err) {

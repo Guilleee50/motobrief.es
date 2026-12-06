@@ -67,3 +67,10 @@ const ogImage = new URL('/og.png', Astro.site);
     <slot />
   </body>
 </html>
+
+<script>
+  // Service worker (public/sw.js): la portada y la última previsión, también sin conexión
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch((err) => console.error('Service worker:', err));
+  }
+</script>

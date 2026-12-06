@@ -63,6 +63,7 @@ import { DEFAULT_ZONE } from '../lib/zones';
 
 <script>
   import { fetchForecast } from '../lib/api';
+  import { atClock, offlineStatus, theClock } from '../lib/offline';
   import type { Forecast } from '../lib/forecast';
   import { renderForecast } from '../lib/render';
   import { shareText } from '../lib/share';
@@ -73,6 +74,8 @@ import { DEFAULT_ZONE } from '../lib/zones';
 
   /** Cada cuánto se vuelve a pedir la previsión si la página sigue abierta */
   const REFRESH_MS = 15 * 60 * 1000;
+  /** Sin conexión (o si falla), cada cuánto se reintenta */
+  const RETRY_MS = 60 * 1000;
 
   const hero = document.getElementById('verdict')!;
   const days = document.getElementById('days')!;
@@ -82,7 +85,14 @@ import { DEFAULT_ZONE } from '../lib/zones';
   const clock = new Intl.DateTimeFormat('es-ES', { timeZone: zone.timezone, hour: '2-digit', minute: '2-digit' });
 
   let forecast: Forecast | null = null;
+  /** Cuándo llegó del servidor la previsión que se ve (si es la guardada, de antes) */
   let fetchedAt = 0;
+  /** Último intento de pedirla */
+  let triedAt = 0;
+  /** La que se ve es la copia guardada por el service worker (public/sw.js) */
+  let offline = false;
+  /** Cuándo volver a pedirla: REFRESH_MS si ha llegado nueva; RETRY_MS si no */
+  let nextMs = REFRESH_MS;
   let shownHour = '';
   let loading = false;
   let shown: Verdict | null = null;
@@ -120,25 +130,39 @@ import { DEFAULT_ZONE } from '../lib/zones';
       shownHour = now;
     } catch (err) {
       console.error(err);
-      showError('La previsión recibida no cubre la hora actual. Prueba de nuevo en unos minutos.');
+      showError(
+        offline
+          ? 'Sin conexión, y la última previsión guardada ya no sirve para ahora. Prueba cuando tengas cobertura.'
+          : 'La previsión recibida no cubre la hora actual. Prueba de nuevo en unos minutos.',
+      );
     }
   }
 
   async function load() {
     if (loading) return;
     loading = true;
-    setStatus('Actualizando…');
+    triedAt = Date.now();
+    // Sin conexión, el aviso se queda mientras se reintenta
+    if (!offline) setStatus('Actualizando…');
     try {
-      forecast = await fetchForecast(zone);
-      fetchedAt = Date.now();
-      setStatus(`Consultada a las ${clock.format(fetchedAt)}`);
+      const result = await fetchForecast(zone);
+      forecast = result.forecast;
+      offline = result.savedAt !== null;
+      fetchedAt = result.savedAt ?? Date.now();
+      nextMs = offline ? RETRY_MS : REFRESH_MS;
+      setStatus(offline ? offlineStatus(fetchedAt, Date.now(), zone.timezone) : `Consultada ${atClock(clock.format(fetchedAt))}`);
     } catch (err) {
       console.error(err);
+      nextMs = RETRY_MS;
       if (forecast) {
-        setStatus(`Sin actualizar desde las ${clock.format(fetchedAt)}`);
+        if (!offline) setStatus(`Sin actualizar desde ${theClock(clock.format(fetchedAt))}`);
       } else {
         setStatus('');
-        showError('No se ha podido cargar la previsión. Puede ser un problema momentáneo de la fuente de datos.');
+        showError(
+          navigator.onLine
+            ? 'No se ha podido cargar la previsión. Puede ser un problema momentáneo de la fuente de datos.'
+            : 'Sin conexión. Cuando tengas cobertura, motobrief guardará la previsión para la próxima vez.',
+        );
       }
     } finally {
       loading = false;
@@ -149,7 +173,7 @@ import { DEFAULT_ZONE } from '../lib/zones';
   /** Cada minuto (y al volver a la pestaña): datos nuevos si toca, o repintar si ha cambiado la hora */
   function tick() {
     if (document.hidden) return;
-    if (Date.now() - fetchedAt >= REFRESH_MS) load();
+    if (Date.now() - triedAt >= nextMs) load();
     else if (currentHour(zone.timezone) !== shownHour) draw();
   }
 
@@ -230,5 +254,6 @@ import { DEFAULT_ZONE } from '../lib/zones';
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeColor);
   setInterval(tick, 60_000);
   document.addEventListener('visibilitychange', tick);
+  window.addEventListener('online', () => load());
   load();
 </script>

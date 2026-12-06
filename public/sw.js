@@ -1,0 +1,130 @@
+// Service worker de motobrief: la portada y la última previsión, también sin conexión.
+//
+// - Portada (/) y previsión (/api/lluvia): primero la red. Si no hay conexión, falla o tarda
+//   más de NETWORK_TIMEOUT_MS, lo último guardado. Con red, se guarda lo nuevo.
+// - /_astro/: los archivos de la portada guardada (CSS, JS, fuentes; llevan hash).
+// - EXTRAS (logo, manifest, icono): de la caché si están; se renuevan al guardar la portada.
+// - Todo lo demás pasa sin tocar. En especial, nada de probadores (/beta, /i/, /api/beta):
+//   nginx lo sirve con no-store y una invitación revocada no debe seguir viéndose.
+//
+// La previsión guardada lleva la cabecera SAVED_HEADER con el momento en que llegó del
+// servidor: la página la usa para avisar de que es de antes (ver src/lib/api.ts).
+// Al cambiar este archivo, el navegador instala la versión nueva en la siguiente visita.
+
+const CACHE = 'motobrief-1';
+const SHELL = '/';
+const API = '/api/lluvia';
+const SAVED_HEADER = 'X-Motobrief-Guardada';
+const NETWORK_TIMEOUT_MS = 5000;
+/** Archivos de public/ que usa la portada: sin ellos, el logo de la cabecera sale roto */
+const EXTRAS = ['/favicon.svg', '/manifest.webmanifest', '/icon-192.png'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    fetch(SHELL, { cache: 'no-cache' })
+      .then((res) => (res.ok ? saveShell(res) : undefined))
+      // Sin red al instalar: se guardará en la próxima visita con conexión
+      .catch(() => {}),
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (request.mode === 'navigate' && url.pathname === SHELL) {
+    event.respondWith(networkFirst(event, SHELL, saveShell));
+  } else if (url.pathname === API) {
+    event.respondWith(networkFirst(event, API, saveForecast));
+  } else if (url.pathname.startsWith('/_astro/') || EXTRAS.includes(url.pathname)) {
+    event.respondWith(caches.match(request, { ignoreSearch: true }).then((hit) => hit ?? fetch(request)));
+  }
+});
+
+/**
+ * La red primero; lo guardado si la red falla, responde con error o tarda demasiado.
+ * Si tarda y hay copia, se sirve la copia, pero la respuesta de la red se guarda al llegar.
+ */
+async function networkFirst(event, key, save) {
+  const network = fetch(event.request).then((res) => {
+    if (res.ok) event.waitUntil(save(res.clone()));
+    return res;
+  });
+  event.waitUntil(network.catch(() => {}));
+  let res;
+  try {
+    res = await Promise.race([network, timeout(NETWORK_TIMEOUT_MS)]);
+    if (res.ok) return res;
+  } catch {
+    // Sin red o demasiado lenta
+  }
+  const cached = await caches.match(key);
+  // Sin copia: la respuesta de la red, sea la que sea (o su error)
+  return cached ?? res ?? network;
+}
+
+function timeout(ms) {
+  return new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms));
+}
+
+/** La previsión, con el momento en que llegó */
+async function saveForecast(res) {
+  const headers = new Headers(res.headers);
+  headers.set(SAVED_HEADER, String(Date.now()));
+  const body = await res.blob();
+  const cache = await caches.open(CACHE);
+  await cache.put(API, new Response(body, { status: res.status, statusText: res.statusText, headers }));
+}
+
+/**
+ * La portada y los archivos que usa: los /_astro/ del HTML y, siguiendo los CSS y JS, los que
+ * piden ellos (fuentes, trozos de JS importados con "./x.js"). Si falta alguno no se guarda
+ * nada (mejor la copia anterior entera que una a medias). Los archivos de versiones
+ * anteriores se borran, así la caché no crece con cada despliegue.
+ */
+async function saveShell(res) {
+  const cache = await caches.open(CACHE);
+  const assets = new Set();
+  const files = new Map();
+  const pending = astroUrls(await res.clone().text(), SHELL);
+  while (pending.length) {
+    const path = pending.pop();
+    if (assets.has(path)) continue;
+    assets.add(path);
+    const r = (await cache.match(path)) ?? (await fetch(path));
+    if (!r.ok) return;
+    files.set(path, r);
+    if (/\.(css|js)$/.test(path)) pending.push(...astroUrls(await r.clone().text(), path));
+  }
+  for (const [path, r] of files) await cache.put(path, r);
+  // Los extras, si llegan (si no, sirve la copia anterior)
+  for (const path of EXTRAS) {
+    const r = await fetch(path).catch(() => null);
+    if (r?.ok) await cache.put(path, r);
+  }
+  await cache.put(SHELL, res);
+  for (const req of await cache.keys()) {
+    const path = new URL(req.url).pathname;
+    if (path.startsWith('/_astro/') && !assets.has(path)) await cache.delete(req);
+  }
+}
+
+/** Rutas /_astro/ que nombra un archivo: absolutas, o relativas ("./x.js") desde otro de /_astro/ */
+function astroUrls(text, from) {
+  const found = text.match(/(?:\/_astro\/|(?<=["'(])\.\/)[\w.@-]+\.\w+/g) ?? [];
+  return found
+    .map((u) => new URL(u, self.location.origin + from).pathname)
+    .filter((p) => p.startsWith('/_astro/'));
+}
