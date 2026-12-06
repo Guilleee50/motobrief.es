@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { SAVED_HEADER, savedAt } from '../src/lib/api.ts';
 import { atClock, offlineStatus } from '../src/lib/offline.ts';
 
@@ -36,4 +36,11 @@ test('service worker: misma cabecera, misma ruta de la API y nada de probadores'
   assert.ok(sw.includes(`const API = '/api/lluvia';`));
   // Solo guarda la portada, la previsión y /_astro/: nada de /beta, /i/ ni /api/beta
   assert.ok(!/['"]\/(beta|i\/|api\/beta)/.test(sw), 'sw.js no debe tocar rutas de probadores');
+});
+
+test('service worker: los extras que guarda existen en public/', () => {
+  const sw = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
+  const extras = JSON.parse(sw.match(/const EXTRAS = (\[[^\]]*\]);/)![1].replaceAll("'", '"')) as string[];
+  assert.ok(extras.includes('/favicon.svg'), 'el logo de la cabecera');
+  for (const path of extras) assert.ok(existsSync(new URL(`../public${path}`, import.meta.url)), `falta public${path}`);
 });

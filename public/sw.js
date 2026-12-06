@@ -3,6 +3,7 @@
 // - Portada (/) y previsión (/api/lluvia): primero la red. Si no hay conexión, falla o tarda
 //   más de NETWORK_TIMEOUT_MS, lo último guardado. Con red, se guarda lo nuevo.
 // - /_astro/: los archivos de la portada guardada (CSS, JS, fuentes; llevan hash).
+// - EXTRAS (logo, manifest, icono): de la caché si están; se renuevan al guardar la portada.
 // - Todo lo demás pasa sin tocar. En especial, nada de probadores (/beta, /i/, /api/beta):
 //   nginx lo sirve con no-store y una invitación revocada no debe seguir viéndose.
 //
@@ -15,6 +16,8 @@ const SHELL = '/';
 const API = '/api/lluvia';
 const SAVED_HEADER = 'X-Motobrief-Guardada';
 const NETWORK_TIMEOUT_MS = 5000;
+/** Archivos de public/ que usa la portada: sin ellos, el logo de la cabecera sale roto */
+const EXTRAS = ['/favicon.svg', '/manifest.webmanifest', '/icon-192.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -45,7 +48,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirst(event, SHELL, saveShell));
   } else if (url.pathname === API) {
     event.respondWith(networkFirst(event, API, saveForecast));
-  } else if (url.pathname.startsWith('/_astro/')) {
+  } else if (url.pathname.startsWith('/_astro/') || EXTRAS.includes(url.pathname)) {
     event.respondWith(caches.match(request, { ignoreSearch: true }).then((hit) => hit ?? fetch(request)));
   }
 });
@@ -106,6 +109,11 @@ async function saveShell(res) {
     if (/\.(css|js)$/.test(path)) pending.push(...astroUrls(await r.clone().text(), path));
   }
   for (const [path, r] of files) await cache.put(path, r);
+  // Los extras, si llegan (si no, sirve la copia anterior)
+  for (const path of EXTRAS) {
+    const r = await fetch(path).catch(() => null);
+    if (r?.ok) await cache.put(path, r);
+  }
   await cache.put(SHELL, res);
   for (const req of await cache.keys()) {
     const path = new URL(req.url).pathname;
