@@ -7,10 +7,17 @@ import type { HourData } from './forecast.ts';
 export const THRESHOLDS = {
   /** Desde estos mm en una hora, cuenta como lluvia */
   rainMm: 0.2,
-  /** Desde esta probabilidad (%), cuenta como lluvia */
-  rainProb: 60,
-  /** Desde esta probabilidad (%), "puede llover" */
-  maybeProb: 30,
+  /**
+   * Desde esta probabilidad (%), cuenta como lluvia aunque AROME HD no dé mm. La probabilidad
+   * de best_match exagera: con AROME HD seco, de 60 a 80 % solo llovió el 15-20 % de las horas.
+   * Con 90 / 40 (antes 60 / 30), de dic 2025 a nov 2026 en Barcelona: CSI de «Lluvia» 0,62
+   * (antes 0,55), días con «Lluvia» sin llover 17 (antes 25), días con algún aviso sin llover
+   * 33 (antes 38) y días con lluvia sin aviso 4 (antes 2; los nuevos, < 1 mm en todo el día).
+   * Medido con tools/umbrales-probabilidad.py.
+   */
+  rainProb: 90,
+  /** Desde esta probabilidad (%), "puede llover": de 30 a 50 % solo llovió el 10-15 % de las horas */
+  maybeProb: 40,
   /** Si ha llovido en estas últimas horas, el suelo sigue mojado */
   wetRoadHours: 3,
   /**

@@ -19,6 +19,17 @@ test('rainLevel: seco, puede llover y lluvia según los umbrales', () => {
   assert.equal(rainLevel(h(9, 0.1, null)), 'dry');
 });
 
+test('rainLevel: umbrales medidos con Meteocat (tools/umbrales-probabilidad.py)', () => {
+  // Sin mm previstos, 60-80 % solo llovió el 15-20 % de las horas: es "puede llover", no lluvia
+  assert.equal(rainLevel(h(9, 0, 80)), 'maybe');
+  assert.equal(rainLevel(h(9, 0, 90)), 'rain');
+  // 30-40 %: llovió en el 15 % de las horas, no merece aviso
+  assert.equal(rainLevel(h(9, 0, 35)), 'dry');
+  assert.equal(rainLevel(h(9, 0, 40)), 'maybe');
+  // Con mm previstos, llueve aunque la probabilidad sea baja
+  assert.equal(rainLevel(h(9, 0.5, 20)), 'rain');
+});
+
 test('assess: suelo mojado durante las horas siguientes a la lluvia, y no más', () => {
   const hours = [h(6, 1), h(7), h(8), h(9), h(10)];
   const wet = assess(hours).map((s) => s.wetRoad);
