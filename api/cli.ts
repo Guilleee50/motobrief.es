@@ -2,13 +2,13 @@
  * Gestión de invitaciones desde el servidor (dentro del contenedor motobrief-api):
  *
  *   node cli.ts crear <nombre>   nueva invitación; enseña el enlace (solo esta vez)
- *   node cli.ts lista            invitaciones, dispositivos usados, avisos y última visita
+ *   node cli.ts lista            invitaciones, dispositivos usados, avisos, resumen y última visita
  *   node cli.ts revocar <nº>     anula la invitación y cierra sus sesiones
  *   node cli.ts app-liberar <nº> deja pedir otro código para la app (cambio de móvil)
  *
  * En el servidor hay un atajo: ~/homelab/motobrief/invitar.sh (repo homelab).
  */
-import { MAX_DEVICES, alertCounts, createInvitation, freeApp, listInvitations, openDb, revoke } from './db.ts';
+import { MAX_DEVICES, alertCounts, createInvitation, freeApp, listInvitations, openDb, revoke, summaryCounts } from './db.ts';
 
 const SITE = 'https://motobrief.es';
 const db = openDb(process.env.MOTOBRIEF_DB ?? '/data/motobrief.db');
@@ -35,15 +35,17 @@ switch (cmd) {
   case 'lista': {
     const rows = listInvitations(db);
     const alerts = alertCounts(db);
+    const summaries = summaryCounts(db);
     if (rows.length === 0) console.log('Todavía no hay invitaciones.');
     for (const r of rows) {
       const estado = r.revocada ? `revocada el ${r.revocada.slice(0, 10)}` : `${r.dispositivos}/${MAX_DEVICES} dispositivos`;
       const visita = r.ultima_visita ? `última visita ${r.ultima_visita}` : 'sin usar';
       const app = r.app ? `app ${r.app.slice(0, 10)}` : 'sin app';
       const avisos = alerts.get(r.numero) ? `avisos en ${alerts.get(r.numero)}` : 'sin avisos';
+      const resumen = summaries.get(r.numero) ? `resumen en ${summaries.get(r.numero)}` : 'sin resumen';
       console.log(
         `nº ${String(r.numero).padStart(3)}  ${r.nombre.padEnd(16)} creada ${r.creada.slice(0, 10)}  ${estado}` +
-          (r.revocada ? '' : `  ${app}  ${avisos}  ${visita}`),
+          (r.revocada ? '' : `  ${app}  ${avisos}  ${resumen}  ${visita}`),
       );
     }
     break;

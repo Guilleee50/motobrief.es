@@ -1,0 +1,236 @@
+---
+// «Resumen de la mañana» (probadores). Está bajo /beta, así que nginx solo la sirve con invitación.
+// A la hora elegida, una notificación con la respuesta de la portada para una zona. Lo envía
+// motobrief-avisos (api/avisos.ts); aquí se activa y se elige hora, zona y días.
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { DAY_LABELS } from '../../lib/avisos.ts';
+import { clock, DEFAULT_SUMMARY, SUMMARY_TIMES } from '../../lib/resumen.ts';
+import { zonesForPicker } from '../../lib/zones.ts';
+
+const field = 'min-h-12 w-full min-w-0 rounded-xl border-2 border-line bg-sheet px-2 text-base font-normal text-fg sm:px-3';
+const label = 'flex min-w-0 flex-col gap-1 text-sm font-semibold';
+const dayBox =
+  'flex size-11 cursor-pointer items-center justify-center rounded-lg border-2 border-line font-bold has-checked:border-transparent has-checked:bg-fg has-checked:text-sheet has-focus-visible:outline-2';
+const button = 'min-h-11 rounded-xl px-4 font-bold hover:opacity-85 disabled:opacity-60';
+---
+<Layout title="Resumen de la mañana — motobrief" noindex theme="probadores">
+  <main class="flex min-h-dvh flex-col">
+    <div class="px-6 pt-3 pb-8 lg:px-12 lg:pb-14">
+      <div class="wrap">
+        <Header />
+        <a href="/beta" class="mt-10 inline-block text-sm font-semibold underline underline-offset-2 lg:mt-16">← Probadores</a>
+        <h1 class="verdict mt-3">Resumen de la mañana</h1>
+        <p class="mt-4 max-w-2xl text-lg">
+          Cada mañana, a la hora que elijas, una notificación con la previsión de tu zona: lo mismo que verías al abrir
+          motobrief, sin abrirla. Aunque esté seco.
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-1 flex-col rounded-t-[28px] bg-sheet px-6 pt-7 pb-6 text-fg lg:rounded-none lg:px-12 lg:pt-11 lg:pb-8">
+      <div class="wrap flex flex-1 flex-col gap-6">
+        <section id="resumen" class="max-w-2xl rounded-2xl border-2 border-line p-4 lg:p-5" aria-label="Resumen de la mañana">
+          <form class="grid max-w-md grid-cols-[6.5rem_minmax(0,1fr)] items-end gap-2 sm:gap-3">
+            <label class={label}>Hora
+              <select name="hora" class={field}>
+                {SUMMARY_TIMES.map((t) => <option value={t} selected={t === DEFAULT_SUMMARY.hora}>{clock(t)}</option>)}
+              </select>
+            </label>
+            <label class={label}>Zona
+              <select name="zona" class={field}>{zonesForPicker().map((z) => <option value={z.id}>{z.name}</option>)}</select>
+            </label>
+          </form>
+          <fieldset data-dias class="mt-4 flex flex-wrap gap-1.5">
+            <legend class="mb-2 text-sm font-semibold">Qué días</legend>
+            {DAY_LABELS.map(([short, long], i) => (
+              <label class={dayBox} title={long}>
+                <input class="sr-only" type="checkbox" value={i} aria-label={long} checked={DEFAULT_SUMMARY.dias[i] === '1'} />{short}
+              </label>
+            ))}
+          </fieldset>
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <button data-activar type="button" hidden class={`${button} bg-rain text-white`}>Activar resumen</button>
+            <button data-prueba type="button" hidden class={`${button} bg-fg text-sheet`}>Enviar uno ahora</button>
+            <button data-quitar type="button" hidden class={`${button} text-muted hover:text-fg`}>Desactivar</button>
+          </div>
+          <p data-estado class="mt-3 text-sm empty:hidden" aria-live="polite">Comprobando…</p>
+          <p class="mt-3 text-xs text-muted">
+            Si tienes avisos en «Ida y vuelta» en este dispositivo, el resumen añade cómo pintan tus trayectos de hoy.
+            Para enviártelo, motobrief guarda en el servidor la hora, la zona y los días de este dispositivo. Al
+            desactivarlo se borran.
+          </p>
+        </section>
+        <Footer />
+      </div>
+    </div>
+  </main>
+</Layout>
+
+<script>
+  import { pushSupport, keyBytes, validDays } from '../../lib/avisos';
+  import { installHint } from '../../lib/install';
+  import {
+    DEFAULT_SUMMARY,
+    getSummary,
+    removeSummary,
+    saveSummary,
+    testSummary,
+    validSummaryTime,
+    validZone,
+    type SummarySettings,
+  } from '../../lib/resumen';
+  import { ZONE_KEY } from '../../lib/zone-choice';
+
+  const KEY = 'mb-resumen';
+  const box = document.getElementById('resumen')!;
+  const form = box.querySelector('form')!;
+  const hora = form.elements.namedItem('hora') as HTMLSelectElement;
+  const zona = form.elements.namedItem('zona') as HTMLSelectElement;
+  const dayInputs = [...box.querySelectorAll<HTMLInputElement>('[data-dias] input')];
+  const buttons = {
+    on: box.querySelector<HTMLButtonElement>('[data-activar]')!,
+    test: box.querySelector<HTMLButtonElement>('[data-prueba]')!,
+    off: box.querySelector<HTMLButtonElement>('[data-quitar]')!,
+  };
+  const status = box.querySelector<HTMLElement>('[data-estado]')!;
+  const blockedText =
+    'Las notificaciones de motobrief están bloqueadas en este navegador: permítelas en sus ajustes y vuelve a probar.';
+  let vapidKey = '';
+  let subscription: PushSubscription | null = null;
+  let active = false;
+  let syncTimer = 0;
+
+  const days = () => dayInputs.map((d) => (d.checked ? '1' : '0')).join('');
+  const settings = (): SummarySettings => ({ hora: hora.value, zona: zona.value, dias: days() });
+  function show(s: SummarySettings) {
+    hora.value = s.hora;
+    zona.value = s.zona;
+    dayInputs.forEach((d, i) => (d.checked = s.dias[i] === '1'));
+  }
+  function setActive(on: boolean, text: string) {
+    active = on;
+    buttons.on.hidden = on;
+    buttons.test.hidden = !on;
+    buttons.off.hidden = !on;
+    status.textContent = text;
+  }
+  function unavailable(text: string) {
+    Object.values(buttons).forEach((b) => (b.hidden = true));
+    status.textContent = text;
+  }
+
+  // Lo guardado en este navegador; si no hay nada, la zona de la portada
+  function saved(): SummarySettings {
+    const home = localStorage.getItem(ZONE_KEY);
+    const fallback = { ...DEFAULT_SUMMARY, zona: validZone(home) ? home : DEFAULT_SUMMARY.zona };
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+      return s && validSummaryTime(s.hora) && validZone(s.zona) && validDays(s.dias) ? s : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  async function sync(): Promise<boolean> {
+    if (!validDays(days())) {
+      status.textContent = 'Marca al menos un día.';
+      return false;
+    }
+    await saveSummary(subscription!, settings());
+    return true;
+  }
+
+  box.addEventListener('change', () => {
+    if (validDays(days())) localStorage.setItem(KEY, JSON.stringify(settings()));
+    if (!active || !subscription) return;
+    clearTimeout(syncTimer);
+    syncTimer = window.setTimeout(async () => {
+      try {
+        if (await sync()) status.textContent = 'Activado en este dispositivo. Cambios guardados.';
+      } catch (err) {
+        console.error(err);
+        status.textContent = 'No se han podido guardar los cambios. Prueba de nuevo en un rato.';
+      }
+    }, 800);
+  });
+
+  buttons.on.addEventListener('click', async () => {
+    buttons.on.disabled = true;
+    try {
+      // Lo primero tras el toque: Safari solo deja suscribirse como respuesta directa a él.
+      // Si este navegador ya tiene avisos de «Ida y vuelta», usa la misma suscripción
+      const reg = await navigator.serviceWorker.ready;
+      subscription =
+        (await reg.pushManager.getSubscription()) ??
+        (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(vapidKey) }));
+      if (await sync()) setActive(true, 'Activado. Envía uno ahora para ver cómo llega.');
+    } catch (err) {
+      console.error(err);
+      status.textContent =
+        Notification.permission === 'denied' ? blockedText : 'No se ha podido activar. Prueba de nuevo en un rato.';
+    } finally {
+      buttons.on.disabled = false;
+    }
+  });
+
+  buttons.test.addEventListener('click', async () => {
+    buttons.test.disabled = true;
+    try {
+      await testSummary();
+      status.textContent = 'En camino: llegará en menos de un minuto, con la previsión de ahora.';
+    } catch (err) {
+      console.error(err);
+      status.textContent = 'No se ha podido enviar. Prueba de nuevo en un rato.';
+    } finally {
+      setTimeout(() => (buttons.test.disabled = false), 30_000);
+    }
+  });
+
+  buttons.off.addEventListener('click', async () => {
+    buttons.off.disabled = true;
+    try {
+      // Sin anular la suscripción del navegador: los avisos de «Ida y vuelta» usan la misma
+      await removeSummary();
+      setActive(false, 'Desactivado. Lo guardado en el servidor se ha borrado.');
+    } catch (err) {
+      console.error(err);
+      status.textContent = 'No se ha podido desactivar. Prueba de nuevo en un rato.';
+    } finally {
+      buttons.off.disabled = false;
+    }
+  });
+
+  async function init() {
+    show(saved());
+    const standalone =
+      matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    const support = pushSupport({
+      hasPush: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
+      iosBrowser: installHint({ userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, standalone }) === 'ios',
+    });
+    if (support === 'ios-instalar') {
+      return unavailable(
+        'En iPhone y iPad, las notificaciones solo llegan con motobrief instalada: en Safari, Compartir → «Añadir a pantalla de inicio», ábrela desde allí, entra con tu código para la app (en Probadores) y actívalo en esta página.',
+      );
+    }
+    if (support === 'no') return unavailable('Este navegador no puede recibir notificaciones.');
+    try {
+      const [{ clave, resumen }, reg] = await Promise.all([getSummary(), navigator.serviceWorker.ready]);
+      vapidKey = clave;
+      subscription = await reg.pushManager.getSubscription();
+      if (resumen && subscription) {
+        show(resumen);
+        setActive(true, 'Activado en este dispositivo.');
+      } else {
+        setActive(false, Notification.permission === 'denied' ? blockedText : '');
+      }
+    } catch (err) {
+      console.error(err);
+      unavailable('Ahora no se puede comprobar. Prueba de nuevo en un rato.');
+    }
+  }
+
+  init();
+</script>
