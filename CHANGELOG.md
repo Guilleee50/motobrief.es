@@ -7,6 +7,10 @@ motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.17.0 — 2026-12-10
+
+- Por dentro: motobrief mide su propio acierto todos los días. Guarda la previsión que enseñó (una hora antes y la víspera a las 21:00) y la compara con lo que midieron las estaciones de Meteocat en 11 zonas: lluvia, rachas y mañanas frías. Así se verá si algún día empieza a fallar más y, con unos meses de datos, se podrán ajustar los umbrales con datos propios. En la web no cambia nada.
+
 ## 0.16.0 — 2026-12-09
 
 - En «Ver hora a hora», encima de la tabla, dos gráficos: la probabilidad de lluvia de cada hora (barras, con las líneas del 40 %, desde donde «puede llover», y del 90 %, desde donde cuenta como lluvia) y la temperatura (con la línea de frío, 3 °C, cuando hace falta).
