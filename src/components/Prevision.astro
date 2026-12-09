@@ -1,0 +1,309 @@
+---
+// La previsión de una zona: la portada (Barcelona, o la zona guardada en este navegador) y
+// la página de cada zona (/sabadell...). Ver src/lib/zones.ts y src/lib/zone-choice.ts.
+import Layout from '../layouts/Layout.astro';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import { zonePath, zonesForPicker, type Zone } from '../lib/zones';
+
+interface Props {
+  zone: Zone;
+  /** La portada: enseña la zona guardada, si la hay, en lugar de `zone` */
+  home?: boolean;
+  title?: string;
+  description?: string;
+}
+
+const { zone, home = false, title, description } = Astro.props;
+---
+<Layout title={title} description={description}>
+  {/*
+    Móvil: la respuesta llena la pantalla y los días van en una hoja que sube desde abajo.
+    PC (desde 1024 px): cartel. Banda de color arriba con la respuesta enorme y, debajo, en
+    blanco a todo lo ancho, una fila por día (nombre | barra | leyenda; ver render.ts).
+  */}
+  <main class="flex min-h-dvh flex-col" data-zone={zone.id} data-home={home ? '' : undefined}>
+    <div class="flex flex-1 flex-col px-6 pt-3 pb-7 lg:flex-none lg:px-12 lg:pb-14">
+      <div class="wrap flex flex-1 flex-col">
+        <Header>
+          <p data-status class="hidden text-right lg:block" aria-live="polite"></p>
+        </Header>
+        <div class="flex flex-1 flex-col justify-end gap-4 pt-16 lg:gap-5 lg:pt-20">
+          <div class="flex flex-col gap-1">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 class="text-[15px] font-semibold lg:text-base">¿Llueve en <span data-zone-name>{zone.name}</span>?</h1>
+              <button
+                data-zone-toggle
+                type="button"
+                aria-expanded="false"
+                aria-controls="zonas"
+                class="rounded-full border border-current px-2.5 py-0.5 text-xs font-bold opacity-80 hover:opacity-100"
+              >Cambiar de zona</button>
+            </div>
+            {/* Enlaces de verdad: los buscadores encuentran la página de cada zona */}
+            <nav id="zonas" data-zone-list aria-label="Zonas" class="hidden flex-wrap gap-2 pt-2 pb-1">
+              {zonesForPicker().map((z) => (
+                <a href={zonePath(z)} data-zone-id={z.id} class="min-h-9 rounded-full bg-hero-fg/10 px-3 py-1.5 text-sm font-semibold hover:bg-hero-fg/20 aria-[current=page]:bg-hero-fg aria-[current=page]:text-hero">{z.name}</a>
+              ))}
+            </nav>
+            {/* En móvil, la hora de consulta va aquí (en la cabecera no cabe junto a Probadores) */}
+            <p data-status class="text-[13px] opacity-80 empty:hidden lg:hidden"></p>
+          </div>
+          <div id="verdict" class="flex flex-col gap-4 lg:gap-5">
+            <p class="text-[19px]">Cargando previsión…</p>
+            <noscript><p>Hace falta JavaScript para ver la previsión.</p></noscript>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rounded-t-[28px] bg-sheet px-6 pt-6 pb-6 text-fg lg:flex-1 lg:rounded-none lg:px-12 lg:pt-11 lg:pb-8">
+      <div class="wrap flex flex-col gap-6 lg:gap-9">
+        {/* Aviso de instalar: lo enseña el script si este navegador puede (ver lib/install.ts) */}
+        <section id="install" class="hidden rounded-2xl border border-line p-4 lg:max-w-2xl lg:p-5" aria-label="Instalar motobrief">
+          <p class="font-bold">Tenla a mano</p>
+          <p data-install-text class="mt-1 text-sm text-muted"></p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button data-install-go type="button" class="hidden min-h-11 rounded-xl bg-fg px-4 font-bold text-sheet hover:opacity-85">Instalar</button>
+            <button data-install-no type="button" class="min-h-11 rounded-xl px-3 font-bold text-muted hover:text-fg">Ahora no</button>
+          </div>
+        </section>
+        <div id="days" class="space-y-6 empty:hidden lg:space-y-9"></div>
+        <div id="share" class="hidden items-center gap-3">
+          <button data-share type="button" class="min-h-11 rounded-xl border-2 border-current px-4 font-bold hover:opacity-75">Compartir la previsión</button>
+          <p data-share-status class="text-sm text-muted" aria-live="polite"></p>
+        </div>
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10 lg:border-t lg:border-line lg:pt-5">
+          <p class="text-xs text-muted lg:max-w-xl">
+            Previsión de
+            <a class="underline underline-offset-2 hover:text-fg" href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
+            (<a class="underline underline-offset-2 hover:text-fg" href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
+            con el modelo AROME de Météo-France,
+            interpretada por motobrief para ir en moto. Es una previsión: mira el cielo antes de salir.
+          </p>
+          <Footer />
+        </div>
+      </div>
+    </div>
+  </main>
+</Layout>
+
+<script>
+  import { fetchForecast } from '../lib/api';
+  import { atClock, offlineStatus, theClock } from '../lib/offline';
+  import type { Forecast } from '../lib/forecast';
+  import { renderForecast } from '../lib/render';
+  import { shareText } from '../lib/share';
+  import { installHint, installSnoozed } from '../lib/install';
+  import type { Verdict } from '../lib/verdict';
+  import { currentHour } from '../lib/time';
+  import { zonePath } from '../lib/zones';
+  import { chooseZone, ZONE_KEY } from '../lib/zone-choice';
+
+  /** Cada cuánto se vuelve a pedir la previsión si la página sigue abierta */
+  const REFRESH_MS = 15 * 60 * 1000;
+  /** Sin conexión (o si falla), cada cuánto se reintenta */
+  const RETRY_MS = 60 * 1000;
+
+  const storage = (() => {
+    try {
+      return localStorage;
+    } catch {
+      return null; // bloqueado (algunos modos privados): no se recuerda la zona ni «Ahora no»
+    }
+  })();
+
+  // ── Zona: la de la página o, en la portada, la guardada (ver lib/zone-choice.ts) ──
+  const main = document.querySelector<HTMLElement>('main[data-zone]')!;
+  const { zone, save } = chooseZone(main.dataset.zone!, main.dataset.home !== undefined, storage?.getItem(ZONE_KEY) ?? null);
+  if (save) storage?.setItem(ZONE_KEY, zone.id);
+  document.querySelectorAll('[data-zone-name]').forEach((el) => (el.textContent = zone.name));
+  if (zone.id !== main.dataset.zone) document.title = `¿Llueve en ${zone.name}? — motobrief`;
+
+  const zoneToggle = document.querySelector<HTMLButtonElement>('[data-zone-toggle]')!;
+  const zoneList = document.querySelector<HTMLElement>('[data-zone-list]')!;
+  zoneToggle.addEventListener('click', () => {
+    const open = zoneToggle.getAttribute('aria-expanded') !== 'true';
+    zoneToggle.setAttribute('aria-expanded', String(open));
+    zoneList.classList.toggle('hidden', !open);
+    zoneList.classList.toggle('flex', open);
+  });
+  zoneList.querySelectorAll<HTMLAnchorElement>('a[data-zone-id]').forEach((a) => {
+    if (a.dataset.zoneId === zone.id) a.setAttribute('aria-current', 'page');
+    // Elegirla es hacerla tuya: la portada y la app la abrirán a partir de ahora
+    a.addEventListener('click', () => storage?.setItem(ZONE_KEY, a.dataset.zoneId!));
+  });
+
+  const hero = document.getElementById('verdict')!;
+  const days = document.getElementById('days')!;
+  // La hora de consulta sale en dos sitios: cabecera (PC) y bajo la pregunta (móvil)
+  const statuses = document.querySelectorAll<HTMLElement>('[data-status]');
+  const setStatus = (text: string) => statuses.forEach((s) => (s.textContent = text));
+  const clock = new Intl.DateTimeFormat('es-ES', { timeZone: zone.timezone, hour: '2-digit', minute: '2-digit' });
+
+  let forecast: Forecast | null = null;
+  /** Cuándo llegó del servidor la previsión que se ve (si es la guardada, de antes) */
+  let fetchedAt = 0;
+  /** Último intento de pedirla */
+  let triedAt = 0;
+  /** La que se ve es la copia guardada por el service worker (public/sw.js) */
+  let offline = false;
+  /** Cuándo volver a pedirla: REFRESH_MS si ha llegado nueva; RETRY_MS si no */
+  let nextMs = REFRESH_MS;
+  let shownHour = '';
+  let loading = false;
+  let shown: Verdict | null = null;
+
+  /** La barra del sistema (móvil) del mismo color que la pantalla */
+  function syncThemeColor() {
+    const color = getComputedStyle(document.body).getPropertyValue('--color-hero').trim();
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', color));
+  }
+
+  function showError(message: string) {
+    const p = document.createElement('p');
+    p.className = 'max-w-md text-[19px]';
+    p.textContent = message;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'min-h-11 self-start rounded-xl border-2 border-current px-4 font-bold hover:opacity-75';
+    retry.textContent = 'Reintentar';
+    retry.addEventListener('click', () => load());
+    delete document.body.dataset.state;
+    days.replaceChildren();
+    shown = null;
+    shareBox.classList.replace('flex', 'hidden');
+    hero.replaceChildren(p, retry);
+    syncThemeColor();
+  }
+
+  function draw() {
+    if (!forecast) return;
+    const now = currentHour(zone.timezone);
+    try {
+      shown = renderForecast(hero, days, forecast, now);
+      shareBox.classList.replace('hidden', 'flex');
+      syncThemeColor();
+      shownHour = now;
+    } catch (err) {
+      console.error(err);
+      showError(
+        offline
+          ? 'Sin conexión, y la última previsión guardada ya no sirve para ahora. Prueba cuando tengas cobertura.'
+          : 'La previsión recibida no cubre la hora actual. Prueba de nuevo en unos minutos.',
+      );
+    }
+  }
+
+  async function load() {
+    if (loading) return;
+    loading = true;
+    triedAt = Date.now();
+    // Sin conexión, el aviso se queda mientras se reintenta
+    if (!offline) setStatus('Actualizando…');
+    try {
+      const result = await fetchForecast(zone);
+      forecast = result.forecast;
+      offline = result.savedAt !== null;
+      fetchedAt = result.savedAt ?? Date.now();
+      nextMs = offline ? RETRY_MS : REFRESH_MS;
+      setStatus(offline ? offlineStatus(fetchedAt, Date.now(), zone.timezone) : `Consultada ${atClock(clock.format(fetchedAt))}`);
+    } catch (err) {
+      console.error(err);
+      nextMs = RETRY_MS;
+      if (forecast) {
+        if (!offline) setStatus(`Sin actualizar desde ${theClock(clock.format(fetchedAt))}`);
+      } else {
+        setStatus('');
+        showError(
+          navigator.onLine
+            ? 'No se ha podido cargar la previsión. Puede ser un problema momentáneo de la fuente de datos.'
+            : 'Sin conexión. Cuando tengas cobertura, motobrief guardará la previsión para la próxima vez.',
+        );
+      }
+    } finally {
+      loading = false;
+      draw();
+    }
+  }
+
+  /** Cada minuto (y al volver a la pestaña): datos nuevos si toca, o repintar si ha cambiado la hora */
+  function tick() {
+    if (document.hidden) return;
+    if (Date.now() - triedAt >= nextMs) load();
+    else if (currentHour(zone.timezone) !== shownHour) draw();
+  }
+
+  // ── Compartir: menú del sistema (móvil, Safari, Edge); si no hay, se copia al portapapeles ──
+  const shareBox = document.getElementById('share')!;
+  const shareStatus = shareBox.querySelector<HTMLElement>('[data-share-status]')!;
+  shareBox.querySelector('[data-share]')!.addEventListener('click', async () => {
+    const url = location.origin + zonePath(zone);
+    const text = shown ? shareText(shown, zone.name, clock.format(fetchedAt)) : '¿Llueve para ir en moto?';
+    shareStatus.textContent = '';
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'motobrief', text, url });
+      } catch {
+        // Cancelado por el usuario: nada que hacer
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      shareStatus.textContent = 'Copiado: pégalo donde quieras.';
+    } catch {
+      shareStatus.textContent = `Copia este enlace: ${url}`;
+    }
+  });
+
+  // ── Aviso de instalar ──
+  const SNOOZE_KEY = 'motobrief-instalar-ahora-no';
+  const installBox = document.getElementById('install')!;
+  const installText = installBox.querySelector<HTMLElement>('[data-install-text]')!;
+  const installGo = installBox.querySelector<HTMLButtonElement>('[data-install-go]')!;
+  const standalone =
+    matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  const snoozed = installSnoozed(storage?.getItem(SNOOZE_KEY) ?? null, Date.now());
+  const mobile = matchMedia('(pointer: coarse)').matches;
+  let installEvent: (Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }) | null = null;
+
+  function showInstall(text: string) {
+    if (snoozed || standalone) return;
+    installText.textContent = text;
+    installBox.classList.remove('hidden');
+  }
+
+  if (installHint({ userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, standalone }) === 'ios') {
+    showInstall('Añádela a tu pantalla de inicio y se abrirá como una app: toca Compartir (en Safari puede estar dentro de «···») y luego «Añadir a pantalla de inicio».');
+  }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); // sin la barra del navegador: el aviso es este
+    installEvent = e as typeof installEvent;
+    installGo.classList.remove('hidden');
+    showInstall(
+      mobile
+        ? 'Instálala y se abrirá como una app, con un toque desde la pantalla de inicio.'
+        : 'Instálala y se abrirá en su propia ventana, sin buscarla entre las pestañas.',
+    );
+  });
+  installGo.addEventListener('click', async () => {
+    if (!installEvent) return;
+    await installEvent.prompt();
+    await installEvent.userChoice;
+    // Instalada o rechazada en el diálogo del navegador: el evento ya no sirve otra vez
+    installEvent = null;
+    installBox.classList.add('hidden');
+  });
+  installBox.querySelector('[data-install-no]')!.addEventListener('click', () => {
+    storage?.setItem(SNOOZE_KEY, String(Date.now()));
+    installBox.classList.add('hidden');
+  });
+  window.addEventListener('appinstalled', () => installBox.classList.add('hidden'));
+
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeColor);
+  setInterval(tick, 60_000);
+  document.addEventListener('visibilitychange', tick);
+  window.addEventListener('online', () => load());
+  load();
+</script>

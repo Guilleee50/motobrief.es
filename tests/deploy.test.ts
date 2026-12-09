@@ -3,18 +3,27 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { API_PATH } from '../src/lib/api.ts';
 import { OPEN_METEO_ORIGIN, openMeteoPath } from '../src/lib/sources/open-meteo.ts';
-import { DEFAULT_ZONE } from '../src/lib/zones.ts';
+import { ZONES, zoneApiPath } from '../src/lib/zones.ts';
 
 const nginx = readFileSync(new URL('../deploy/nginx.conf', import.meta.url), 'utf8');
 
-test('nginx: /api/lluvia hace la misma consulta a Open-Meteo que el código', () => {
+test('nginx: cada zona hace la misma consulta a Open-Meteo que el código, y solo esas', () => {
   const host = new URL(OPEN_METEO_ORIGIN).host;
-  assert.ok(nginx.includes(`location = ${API_PATH} {`), `falta "location = ${API_PATH}" en deploy/nginx.conf`);
-  assert.ok(nginx.includes(`set $openmeteo ${host};`));
-  assert.ok(
-    nginx.includes(`proxy_pass https://$openmeteo${openMeteoPath(DEFAULT_ZONE)};`),
-    'la consulta de deploy/nginx.conf no coincide con openMeteoPath(): actualízala',
-  );
+  const start = nginx.indexOf('location ~ ^/api/lluvia(/[a-z-]+)?$ {');
+  assert.ok(start > 0, 'falta la location de /api/lluvia[/<zona>] en deploy/nginx.conf');
+  const location = [, nginx.slice(start, nginx.indexOf('\n    }\n', start))];
+  assert.ok(location[1].includes(`set $openmeteo ${host};`));
+  assert.ok(location[1].includes('proxy_pass https://$openmeteo$openmeteo_path;'));
+  assert.ok(location[1].includes('if ($openmeteo_path = "") { return 404; }'), 'una zona desconocida tiene que dar 404');
+  assert.ok(location[1].includes('proxy_cache_key $uri;'), 'una caché por zona');
+
+  const map = nginx.match(/map \$uri \$openmeteo_path \{([^}]*)\}/);
+  assert.ok(map, 'falta el map $openmeteo_path');
+  const entries = [...map[1].matchAll(/^\s*(\S+)\s+"([^"]*)";$/gm)].map((m) => [m[1], m[2]]);
+  const expected = [['default', ''], ...ZONES.map((z) => [zoneApiPath(z), openMeteoPath(z)])];
+  assert.deepEqual(entries, expected, 'el map de deploy/nginx.conf no coincide con ZONES y openMeteoPath(): actualízalo');
+  assert.equal(zoneApiPath(ZONES[0]), API_PATH, 'Barcelona sigue en /api/lluvia');
+  for (const z of ZONES) assert.match(zoneApiPath(z), /^\/api\/lluvia(\/[a-z-]+)?$/, `${z.id}: la location no la cubriría`);
 });
 
 test('nginx: www.motobrief.es redirige al dominio principal', () => {

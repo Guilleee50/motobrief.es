@@ -1,7 +1,9 @@
 // Service worker de motobrief: la portada y la última previsión, también sin conexión.
 //
-// - Portada (/) y previsión (/api/lluvia): primero la red. Si no hay conexión, falla o tarda
-//   más de NETWORK_TIMEOUT_MS, lo último guardado. Con red, se guarda lo nuevo.
+// - Portada (/) y previsión (/api/lluvia y /api/lluvia/<zona>, cada una aparte): primero la red.
+//   Si no hay conexión, falla o tarda más de NETWORK_TIMEOUT_MS, lo último guardado. Con red,
+//   se guarda lo nuevo. La portada enseña la última zona elegida (ver src/lib/zones.ts), así
+//   que la app instalada funciona sin conexión con la zona de cada uno.
 // - /_astro/: los archivos de la portada guardada (CSS, JS, fuentes; llevan hash).
 // - EXTRAS (logo, manifest, icono): de la caché si están; se renuevan al guardar la portada.
 // - Todo lo demás pasa sin tocar. En especial, nada de probadores (/beta, /i/, /api/beta):
@@ -17,6 +19,8 @@
 const CACHE = 'motobrief-1';
 const SHELL = '/';
 const API = '/api/lluvia';
+/** La previsión de Barcelona (API) y la de cada zona (API/<zona>) */
+const API_RE = /^\/api\/lluvia(\/[a-z-]+)?$/;
 const SAVED_HEADER = 'X-Motobrief-Guardada';
 const NETWORK_TIMEOUT_MS = 5000;
 /** Archivos de public/ que usa la portada: sin ellos, el logo de la cabecera sale roto */
@@ -49,8 +53,8 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate' && url.pathname === SHELL) {
     event.respondWith(networkFirst(event, SHELL, saveShell));
-  } else if (url.pathname === API) {
-    event.respondWith(networkFirst(event, API, saveForecast));
+  } else if (API_RE.test(url.pathname)) {
+    event.respondWith(networkFirst(event, url.pathname, saveForecast));
   } else if (url.pathname.startsWith('/_astro/') || EXTRAS.includes(url.pathname)) {
     event.respondWith(caches.match(request, { ignoreSearch: true }).then((hit) => hit ?? fetch(request)));
   }
@@ -62,7 +66,7 @@ self.addEventListener('fetch', (event) => {
  */
 async function networkFirst(event, key, save) {
   const network = fetch(event.request).then((res) => {
-    if (res.ok) event.waitUntil(save(res.clone()));
+    if (res.ok) event.waitUntil(save(res.clone(), key));
     return res;
   });
   event.waitUntil(network.catch(() => {}));
@@ -82,13 +86,13 @@ function timeout(ms) {
   return new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms));
 }
 
-/** La previsión, con el momento en que llegó */
-async function saveForecast(res) {
+/** La previsión de una zona (`key`: su ruta), con el momento en que llegó */
+async function saveForecast(res, key) {
   const headers = new Headers(res.headers);
   headers.set(SAVED_HEADER, String(Date.now()));
   const body = await res.blob();
   const cache = await caches.open(CACHE);
-  await cache.put(API, new Response(body, { status: res.status, statusText: res.statusText, headers }));
+  await cache.put(key, new Response(body, { status: res.status, statusText: res.statusText, headers }));
 }
 
 /**

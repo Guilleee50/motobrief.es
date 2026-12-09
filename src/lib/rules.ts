@@ -30,6 +30,12 @@ export const THRESHOLDS = {
   strongGustKmh: 65,
 };
 
+/** Umbrales de rachas (km/h). Cada zona puede tener los suyos (ver zones.ts) */
+export interface GustThresholds {
+  gustKmh: number;
+  strongGustKmh: number;
+}
+
 export type RainLevel = 'dry' | 'maybe' | 'rain';
 export type WindLevel = 'calm' | 'gusts' | 'strong';
 
@@ -51,15 +57,18 @@ export function rainLevel(hour: HourData): RainLevel {
   return 'dry';
 }
 
-export function windLevel(hour: HourData): WindLevel {
+export function windLevel(hour: HourData, gusts: GustThresholds = THRESHOLDS): WindLevel {
   const gust = hour.gustKmh ?? 0;
-  if (gust >= THRESHOLDS.strongGustKmh) return 'strong';
-  if (gust >= THRESHOLDS.gustKmh) return 'gusts';
+  if (gust >= gusts.strongGustKmh) return 'strong';
+  if (gust >= gusts.gustKmh) return 'gusts';
   return 'calm';
 }
 
-/** Evalúa cada hora. Las primeras horas solo pueden ver hacia atrás lo que haya en la lista. */
-export function assess(hours: HourData[]): HourStatus[] {
+/**
+ * Evalúa cada hora. Las primeras horas solo pueden ver hacia atrás lo que haya en la lista.
+ * `gusts`: los umbrales de rachas de la zona, si tiene propios (Zone.gusts).
+ */
+export function assess(hours: HourData[], gusts: GustThresholds = THRESHOLDS): HourStatus[] {
   return hours.map((hour, i) => {
     const level = rainLevel(hour);
     const previous = hours.slice(Math.max(0, i - THRESHOLDS.wetRoadHours), i);
@@ -70,7 +79,7 @@ export function assess(hours: HourData[]): HourStatus[] {
       wetRoad,
       rainMm: hour.rainMm,
       rainProb: hour.rainProb,
-      wind: windLevel(hour),
+      wind: windLevel(hour, gusts),
       gustKmh: hour.gustKmh,
     };
   });
