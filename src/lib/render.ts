@@ -3,7 +3,7 @@ import { zoneById } from './zones.ts';
 import { assess, segments, windSpells, type HourStatus, type Segment } from './rules.ts';
 import { dayLabel, hourOf } from './time.ts';
 import { endHour, gustText, range, verdict, type Verdict } from './verdict.ts';
-import { selectView } from './view.ts';
+import { selectView, TOMORROW_NOTE } from './view.ts';
 
 // Clases completas (no generadas) para que Tailwind las encuentre al compilar
 const FILL = { dry: 'bg-dry', maybe: 'bg-maybe', rain: 'bg-rain', wet: 'bg-wet' };
@@ -141,13 +141,16 @@ function hourTable(day: string, hours: HourStatus[], open: boolean): HTMLElement
   return details;
 }
 
-function daySection(title: string, day: string, hours: HourStatus[], open: boolean): HTMLElement {
+function daySection(title: string, day: string, hours: HourStatus[], open: boolean, note?: string): HTMLElement {
   // En PC, una fila: nombre y fecha | barra | leyenda (y la tabla plegada bajo la barra)
   const section = el('section', 'lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)_17.5rem] lg:items-start lg:gap-x-8');
+  const head = el('div');
   const h2 = el('h2', 'text-xl font-extrabold lg:text-[26px] lg:leading-tight', title);
   h2.append(el('span', 'ml-2 text-sm font-normal text-muted lg:mt-0.5 lg:ml-0 lg:block', dayLabel(day)));
+  head.append(h2);
+  if (note) head.append(el('p', 'mt-1 text-sm text-muted', note));
   const segs = segments(hours);
-  section.append(h2, bar(segs, hours), list(segs, hours), hourTable(day, hours, open));
+  section.append(head, bar(segs, hours), list(segs, hours), hourTable(day, hours, open));
   return section;
 }
 
@@ -162,7 +165,9 @@ export function renderForecast(hero: HTMLElement, days: HTMLElement, forecast: F
   const open = new Set([...days.querySelectorAll<HTMLDetailsElement>('details[open]')].map((d) => d.dataset.day));
 
   const sections = [daySection('Hoy', view.today.day, view.today.hours, open.has(view.today.day))];
-  if (view.tomorrow) sections.push(daySection('Mañana', view.tomorrow.day, view.tomorrow.hours, open.has(view.tomorrow.day)));
+  if (view.tomorrow) {
+    sections.push(daySection('Mañana', view.tomorrow.day, view.tomorrow.hours, open.has(view.tomorrow.day), TOMORROW_NOTE));
+  }
 
   document.body.dataset.state = v.level;
   hero.replaceChildren(...heroParts(v));

@@ -3,6 +3,7 @@ import { partRange, spanWindText, tripText, windText, type CommuteDay, type Span
 import type { Segment } from './rules.ts';
 import { el, windIcon } from './render.ts';
 import { dayLabel } from './time.ts';
+import { TOMORROW_NOTE } from './view.ts';
 
 // Clases completas para que Tailwind las encuentre
 const FILL = { dry: 'bg-dry', maybe: 'bg-maybe', rain: 'bg-rain', wet: 'bg-wet' };
@@ -40,6 +41,7 @@ function dayCard(title: string, day: string, headline: string, items: HTMLElemen
   const h = el('h3', 'flex flex-wrap items-baseline gap-x-2');
   h.append(el('span', 'text-xl font-extrabold', title), el('span', 'text-sm text-muted', dayLabel(day)));
   card.append(h, el('p', 'mt-1 text-lg font-bold', headline));
+  if (title === 'Mañana') card.append(el('p', 'text-sm text-muted', TOMORROW_NOTE));
   if (note) card.append(el('p', 'text-sm text-muted', note));
   const ul = el('ul', 'mt-2');
   ul.append(...items);
