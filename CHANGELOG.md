@@ -7,6 +7,11 @@ motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.16.0 — 2026-12-09
+
+- En «Ver hora a hora», encima de la tabla, dos gráficos: la probabilidad de lluvia de cada hora (barras, con las líneas del 40 %, desde donde «puede llover», y del 90 %, desde donde cuenta como lluvia) y la temperatura (con la línea de frío, 3 °C, cuando hace falta).
+- Toca o pasa el ratón por una hora para ver sus datos.
+
 ## 0.15.0 — 2026-12-09
 
 - Aviso de frío: cuando se prevén 3 °C o menos, motobrief avisa de que puede haber hielo, con un copo de nieve, igual que las rachas de viento: en la respuesta, en la lista de cada día y en la tabla hora a hora, que ahora también tiene la temperatura. No cambia el color ni la respuesta sobre la lluvia.
