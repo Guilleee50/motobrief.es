@@ -7,6 +7,10 @@ motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.14.1 — 2026-12-09
+
+- Debajo de «Mañana» (en la portada y en «Ida y vuelta»), un aviso: la previsión de mañana falla más que la de hoy, así que conviene volver a mirarla por la mañana. Medido con un año de pluviómetros de Meteocat: mirando la víspera, unos 15 días al año llueve sin aviso; mirando el mismo día, unos 10. Las reglas no cambian (avisar desde menos lluvia daba más avisos en falso que aciertos).
+
 ## 0.14.0 — 2026-12-09
 
 - Nuevo para probadores: «Resumen de la mañana». Cada mañana, a la hora que elijas (de 5:00 a 11:00), una notificación con la previsión de tu zona, lo mismo que verías al abrir motobrief. Aunque esté seco. Eliges hora, zona y días.

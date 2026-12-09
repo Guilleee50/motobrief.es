@@ -2,6 +2,13 @@ import type { HourStatus, Spell, WindSpell } from './rules.ts';
 import { spells, windSpells } from './rules.ts';
 import { dayOf, hourOf } from './time.ts';
 
+/**
+ * Debajo de «Mañana» (portada e «Ida y vuelta»): la previsión hecha la víspera acierta bastante
+ * menos que la del mismo día (CSI 0,44-0,54 frente a 0,60-0,66; unos 15 días al año llueve sin
+ * aviso, frente a 10). Medido con tools/comparar-manana.py. Texto, no solo color.
+ */
+export const TOMORROW_NOTE = 'Falla más que la de hoy: vuelve a mirarla por la mañana.';
+
 /** Primera hora que se muestra para mañana (antes casi nadie sale) */
 export const FIRST_HOUR = 6;
 
