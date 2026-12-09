@@ -15,6 +15,9 @@
  *                            (sin origen ni destino, Barcelona, como antes de la 0.13.0)
  *   POST /api/beta/avisos/quitar   los desactiva (y borra lo guardado)
  *   POST /api/beta/avisos/prueba   pide un aviso de prueba (lo envía motobrief-avisos)
+ *   GET  /api/beta/resumen   {clave, resumen}: igual, para el resumen de la mañana
+ *   POST /api/beta/resumen   {suscripcion, hora, zona, dias}: activa o actualiza el resumen
+ *   POST /api/beta/resumen/quitar, /api/beta/resumen/prueba   como los de avisos
  *   GET  /salud              healthcheck del contenedor
  *
  * Los POST solo se aceptan desde la propia web: JSON (otra web no puede mandarlo sin
@@ -28,16 +31,30 @@ import {
   appLinked,
   createPairing,
   deleteAlert,
+  deleteSummary,
   openDb,
   redeem,
+  requestSummaryTest,
   requestTest,
   saveAlert,
+  saveSummary,
+  summaryFor,
   testerForSession,
   validDays,
   vapidKeys,
 } from './db.ts';
 import { allowedEndpoint, validKeys } from './push.ts';
 import { parseCommute } from '../src/lib/commute.ts';
+import { validSummaryTime, validZone } from '../src/lib/resumen.ts';
+
+/** Suscripción de push válida y de un servicio conocido: {endpoint, p256dh, auth}; si no, null */
+function pushSubscription(raw: unknown): { endpoint: string; p256dh: string; auth: string } | null {
+  const sub = raw as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } | undefined;
+  const endpoint = sub?.endpoint;
+  if (typeof endpoint !== 'string' || endpoint.length > 1024 || !allowedEndpoint(endpoint)) return null;
+  if (!validKeys(sub?.keys?.p256dh, sub?.keys?.auth)) return null;
+  return { endpoint, p256dh: sub!.keys!.p256dh as string, auth: sub!.keys!.auth as string };
+}
 
 export const COOKIE = '__Host-mb_beta';
 const COOKIE_MAX_AGE = 365 * 24 * 3600;
@@ -170,6 +187,35 @@ export function handler(db: DatabaseSync) {
         }
         if (route === 'POST /api/beta/avisos/prueba') {
           return requestTest(db, token) ? send(res, 200, {}) : send(res, 404, {});
+        }
+        return send(res, 404);
+      }
+
+      if (path === '/api/beta/resumen' || path.startsWith('/api/beta/resumen/')) {
+        if (req.method === 'POST') {
+          body = await readJson(req);
+          if (!body) return send(res, 400, {});
+        }
+        const tester = testerForSession(db, token);
+        if (!tester || !token) return send(res, 401, {});
+
+        if (route === 'GET /api/beta/resumen') {
+          return send(res, 200, { clave: vapidKeys(db).publicKey, resumen: summaryFor(db, token) });
+        }
+        if (route === 'POST /api/beta/resumen') {
+          const sub = pushSubscription(body?.suscripcion);
+          if (!sub || !validSummaryTime(body?.hora) || !validZone(body?.zona) || !validDays(body?.dias)) {
+            return send(res, 400, {});
+          }
+          saveSummary(db, token, sub, { hora: body!.hora as string, zona: body!.zona as string, dias: body!.dias as string });
+          return send(res, 200, { resumen: summaryFor(db, token) });
+        }
+        if (route === 'POST /api/beta/resumen/quitar') {
+          deleteSummary(db, token);
+          return send(res, 200, {});
+        }
+        if (route === 'POST /api/beta/resumen/prueba') {
+          return requestSummaryTest(db, token) ? send(res, 200, {}) : send(res, 404, {});
         }
         return send(res, 404);
       }

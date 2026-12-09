@@ -36,11 +36,21 @@ import { PAIR_MINUTES } from '../../api/db.ts';
       <div class="wrap flex flex-1 flex-col gap-8">
       <div class="grid gap-8 lg:grid-cols-2 lg:gap-x-12 lg:gap-y-10">
       {/* Funciones para probadores: cada una en su página, dentro de /beta (protegidas por nginx) */}
+      <a href="/beta/resumen" class="group flex items-center justify-between gap-4 rounded-2xl bg-hero p-5 text-hero-fg hover:opacity-90 lg:col-span-2 lg:p-7">
+        <span class="space-y-1">
+          <span class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span class="text-2xl font-extrabold lg:text-3xl">Resumen de la mañana</span>
+            <span class="rounded-full bg-maybe px-2 py-0.5 text-xs font-bold text-ink">Nuevo</span>
+          </span>
+          <span class="block max-w-2xl">Cada mañana, a la hora que elijas, la previsión de tu zona en una notificación. Sin abrir nada.</span>
+        </span>
+        <span class="text-3xl font-black transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
+      </a>
+
       <a href="/beta/ida-y-vuelta" class="group flex items-center justify-between gap-4 rounded-2xl bg-hero p-5 text-hero-fg hover:opacity-90 lg:col-span-2 lg:p-7">
         <span class="space-y-1">
           <span class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span class="text-2xl font-extrabold lg:text-3xl">Ida y vuelta</span>
-            <span class="rounded-full bg-maybe px-2 py-0.5 text-xs font-bold text-ink">Nuevo</span>
           </span>
           <span class="block max-w-2xl">¿Te mojas en el trayecto o entre dos horas (de 8:00 a 16:00)? Para hoy y mañana. Y ahora, con avisos en el móvil antes de salir.</span>
         </span>

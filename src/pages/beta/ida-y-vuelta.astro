@@ -384,9 +384,8 @@ const tab =
   alertButtons.off.addEventListener('click', async () => {
     alertButtons.off.disabled = true;
     try {
+      // Sin anular la suscripción del navegador: el resumen de la mañana usa la misma
       await removeAlerts();
-      await subscription?.unsubscribe();
-      subscription = null;
       showAlerts(false, 'Desactivados. Lo guardado en el servidor se ha borrado.');
     } catch (err) {
       console.error(err);

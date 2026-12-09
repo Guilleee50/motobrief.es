@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { AddressInfo } from 'node:net';
 import { allowedEndpoint, encrypt, generateVapidKeys, validKeys, vapidAuthorization, vapidPublicKey } from '../api/push.ts';
-import { dueTrips, testMessage, tick, tripMessage } from '../api/avisos.ts';
+import { dueTrips, summaryDue, summaryMessage, testMessage, tick, tripMessage, tripsLine } from '../api/avisos.ts';
 import {
   createInvitation,
   listAlerts,
@@ -18,11 +18,16 @@ import {
   requestTest,
   revoke,
   saveAlert,
+  saveSummary,
+  listSummaries,
+  requestSummaryTest,
+  summaryCounts,
   vapidKeys,
   type AlertRow,
 } from '../api/db.ts';
 import { COOKIE, handler } from '../api/server.ts';
 import { keyBytes, LEAD_MINUTES, pushSupport } from '../src/lib/avisos.ts';
+import { SUMMARY_TIMES, validSummaryTime } from '../src/lib/resumen.ts';
 import type { TripStatus } from '../src/lib/commute.ts';
 import type { HourStatus } from '../src/lib/rules.ts';
 
@@ -422,4 +427,181 @@ test('base de datos de la 0.12 (avisos sin zonas): se actualiza al abrirla y que
   // Abrirla otra vez (el otro proceso) no falla
   openDb(path).close();
   rmSync(dir, { recursive: true });
+});
+
+// ---- Resumen de la mañana ----
+
+test('resumen: horas que se pueden elegir', () => {
+  assert.equal(SUMMARY_TIMES[0], '05:00');
+  assert.equal(SUMMARY_TIMES.at(-1), '11:00');
+  assert.ok(SUMMARY_TIMES.includes('07:30'));
+  for (const bad of ['04:45', '11:15', '07:10', '7:30', 730, null]) assert.equal(validSummaryTime(bad), false, String(bad));
+});
+
+test('resumen: cuándo toca (los días marcados, a su hora, hasta una hora tarde, una vez)', () => {
+  const r = { hora: '07:30', dias: '1111100', enviado: null };
+  // 2026-12-07 es lunes; 2026-12-12, sábado
+  assert.equal(summaryDue(r, '2026-12-07T07:29'), false, 'aún no');
+  assert.equal(summaryDue(r, '2026-12-07T07:30'), true);
+  assert.equal(summaryDue(r, '2026-12-07T08:29'), true, 'si estuvo parado, hasta una hora tarde');
+  assert.equal(summaryDue(r, '2026-12-07T08:30'), false, 'demasiado tarde: ya no sirve');
+  assert.equal(summaryDue({ ...r, enviado: '2026-12-07' }, '2026-12-07T07:31'), false, 'ya enviado');
+  assert.equal(summaryDue(r, '2026-12-12T07:30'), false, 'sábado no marcado');
+});
+
+test('resumen: el mensaje es la respuesta de la portada, con rachas y trayectos', () => {
+  assert.deepEqual(summaryMessage('Sabadell', { level: 'dry', headline: 'Seco hasta las 18 h', detail: 'Lluvia de 18 a 20 h.' }, null), {
+    title: 'Sabadell: seco hasta las 18 h',
+    body: 'Lluvia de 18 a 20 h.',
+  });
+  const m = summaryMessage(
+    'Barcelona',
+    { level: 'dry', headline: 'Seco hoy', detail: 'Deja el traje de agua en casa.', wind: 'Rachas de hasta 55 km/h de 14 a 17 h' },
+    'Ida a las 9:00: seco.',
+  );
+  assert.equal(m.body, 'Deja el traje de agua en casa. Rachas de hasta 55 km/h de 14 a 17 h. Ida a las 9:00: seco.');
+
+  const zones = new Map([
+    ['barcelona', new Map([hour('2026-12-07T09:00'), hour('2026-12-07T14:00', { level: 'maybe', rainProb: 50 })].map((h) => [h.time, h]))],
+    ['sabadell', new Map([hour('2026-12-07T09:00', { wetRoad: true }), hour('2026-12-07T14:00')].map((h) => [h.time, h]))],
+  ]);
+  const a = { ida: '09:00', vuelta: '14:00', minutos: 30, dias: '1111100', origen: 'sabadell', destino: 'barcelona' };
+  assert.equal(
+    tripsLine(a, zones, '2026-12-07T07:30'),
+    'Ida a las 9:00: suelo mojado en Sabadell. Vuelta a las 14:00: puede llover en Barcelona.',
+  );
+  assert.equal(tripsLine(a, zones, '2026-12-07T10:00'), 'Vuelta a las 14:00: puede llover en Barcelona.', 'la ida ya ha salido');
+  assert.equal(tripsLine({ ...a, dias: '0000011' }, zones, '2026-12-07T07:30'), null, 'hoy no es día de trayectos');
+});
+
+test('proceso: resumen a su hora, una vez; con los trayectos si hay avisos; prueba al momento', async () => {
+  const { db, token, sub } = setup(); // con avisos de 8:00 y 18:00 en Barcelona, L-V
+  saveSummary(db, token, sub, { hora: '07:00', zona: 'terrassa', dias: '1111100' });
+  const sent: { payload: { title: string; body: string; url: string; tag: string }; ttl: number }[] = [];
+  const loads: string[] = [];
+  let now = '2026-12-07T07:00';
+  const day = (d: string, over: Record<string, Partial<HourStatus>> = {}) =>
+    Array.from({ length: 24 }, (_, h) => {
+      const time = `${d}T${String(h).padStart(2, '0')}:00`;
+      return hour(time, over[time]);
+    });
+  const forecasts: Record<string, HourStatus[]> = {
+    terrassa: [...day('2026-12-07', { '2026-12-07T18:00': { level: 'rain', rainMm: 2 } }), ...day('2026-12-08')],
+    barcelona: [...day('2026-12-07'), ...day('2026-12-08')],
+  };
+  const deps = {
+    db,
+    privateJwk: '',
+    loadForecast: async (zone: string) => (loads.push(zone), forecasts[zone]),
+    send: async (_s: unknown, payload: unknown, ttl: number) => (sent.push({ payload: payload as never, ttl }), 'ok' as const),
+    now: () => now,
+    log: () => {},
+  };
+  await tick(deps);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].payload.title, 'Terrassa: seco hasta las 18 h');
+  assert.match(sent[0].payload.body, /Lluvia de 18 a 19 h\. Lleva el traje de agua\./);
+  assert.match(sent[0].payload.body, /Ida a las 8:00: seco\. Vuelta a las 18:00: seco\.$/);
+  assert.equal(sent[0].payload.url, '/terrassa');
+  assert.equal(sent[0].payload.tag, 'resumen-2026-12-07');
+  assert.equal(sent[0].ttl, 2 * 3600);
+  assert.equal(listSummaries(db)[0].enviado, '2026-12-07');
+
+  now = '2026-12-07T07:05';
+  await tick(deps);
+  assert.equal(sent.length, 1, 'una vez al día');
+
+  // Prueba: al momento, aunque no sea la hora
+  now = '2026-12-07T12:00';
+  assert.ok(requestSummaryTest(db, token));
+  await tick(deps);
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1].payload.tag, 'resumen-prueba');
+  await tick(deps);
+  assert.equal(sent.length, 2, 'la prueba, una vez');
+  assert.deepEqual(summaryCounts(db), new Map([[1, 1]]));
+});
+
+test('proceso: si el servicio de push dice que ya no existe, fuera resumen y avisos', async () => {
+  const { db, token, sub } = setup();
+  saveSummary(db, token, sub, { hora: '07:00', zona: 'barcelona', dias: '1111111' });
+  await tick({
+    db,
+    privateJwk: '',
+    loadForecast: async () => Array.from({ length: 24 }, (_, h) => hour(`2026-12-07T${String(h).padStart(2, '0')}:00`)),
+    send: async () => 'gone' as const,
+    now: () => '2026-12-07T07:00',
+    log: () => {},
+  });
+  assert.equal(listSummaries(db).length, 0);
+  assert.equal(listAlerts(db).length, 0);
+});
+
+test('proceso: sin previsión, el resumen no se marca y se reintenta', async () => {
+  const { db, token, sub } = setup();
+  saveSummary(db, token, sub, { hora: '07:00', zona: 'barcelona', dias: '1111111' });
+  let ok = false;
+  const sent: unknown[] = [];
+  const deps = {
+    db,
+    privateJwk: '',
+    loadForecast: async () => {
+      if (!ok) throw new Error('HTTP 502');
+      return Array.from({ length: 24 }, (_, h) => hour(`2026-12-07T${String(h).padStart(2, '0')}:00`));
+    },
+    send: async (_s: unknown, payload: unknown) => (sent.push(payload), 'ok' as const),
+    now: () => '2026-12-07T07:00',
+    log: () => {},
+  };
+  await tick(deps);
+  assert.equal(sent.length, 0);
+  assert.equal(listSummaries(db)[0].enviado, null);
+  ok = true;
+  await tick(deps);
+  assert.equal(sent.length, 1);
+});
+
+test('HTTP: resumen solo con sesión, con datos válidos', async (t) => {
+  const db = openDb(':memory:');
+  const server = createServer(handler(db)).listen(0);
+  t.after(() => server.close());
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const { codigo } = createInvitation(db, 'Marta');
+  const r = redeem(db, codigo, undefined);
+  assert.ok(r.ok && r.token);
+  const cookie = `${COOKIE}=${r.token}`;
+  const post = (path: string, body: unknown, withCookie = true) =>
+    fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', ...(withCookie ? { cookie } : {}) },
+      body: JSON.stringify(body),
+    });
+  const b = fakeBrowser();
+  const good = {
+    suscripcion: { endpoint: 'https://web.push.apple.com/QGx8abc', keys: { p256dh: b.p256dh, auth: b.auth } },
+    hora: '07:30',
+    zona: 'sabadell',
+    dias: '1111100',
+  };
+  assert.equal((await fetch(`${base}/api/beta/resumen`)).status, 401);
+  assert.equal((await post('/api/beta/resumen', good, false)).status, 401);
+  const first = (await (await fetch(`${base}/api/beta/resumen`, { headers: { cookie } })).json()) as { clave: string; resumen: unknown };
+  assert.equal(first.clave, vapidKeys(db).publicKey);
+  assert.equal(first.resumen, null);
+  for (const bad of [
+    { ...good, hora: '03:00' },
+    { ...good, hora: '07:31' },
+    { ...good, zona: 'madrid' },
+    { ...good, dias: '0000000' },
+    { ...good, suscripcion: { ...good.suscripcion, endpoint: 'https://evil.com/x' } },
+  ]) {
+    assert.equal((await post('/api/beta/resumen', bad)).status, 400, JSON.stringify(bad));
+  }
+  const save = await post('/api/beta/resumen', good);
+  assert.deepEqual(await save.json(), { resumen: { hora: '07:30', zona: 'sabadell', dias: '1111100' } });
+  assert.equal((await post('/api/beta/resumen/prueba', {})).status, 200);
+  assert.ok(listSummaries(db)[0].prueba);
+  assert.equal((await post('/api/beta/resumen/quitar', {})).status, 200);
+  assert.equal(listSummaries(db).length, 0);
+  assert.equal((await post('/api/beta/resumen/prueba', {})).status, 404);
 });

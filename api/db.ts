@@ -15,6 +15,8 @@
  *   (endpoint y claves que da el navegador), las horas de ida y vuelta, lo que tarda y los
  *   días. Van ligados a la sesión: se borran al desactivarlos, al revocar la invitación o si
  *   el servicio de push dice que la suscripción ya no existe. Los envía api/avisos.ts.
+ * - Resumen de la mañana (desde la 0.14.0): igual, con la hora, la zona y los días (tabla
+ *   resumenes, aparte: se puede tener uno sin el otro; el mismo navegador usa la misma suscripción).
  * - Nada más: ni IP, ni navegador, ni email.
  *
  * La usan dos procesos (api/server.ts y api/avisos.ts, en contenedores distintos con el
@@ -103,6 +105,18 @@ export function openDb(path: string): DatabaseSync {
       ida_dia    TEXT,              -- último día (AAAA-MM-DD) cuya ida ya se miró
       vuelta_dia TEXT,
       prueba     TEXT               -- aviso de prueba pedido, pendiente de enviar
+    );
+    CREATE TABLE IF NOT EXISTS resumenes (
+      token_hash TEXT PRIMARY KEY REFERENCES sesiones(token_hash) ON DELETE CASCADE,
+      endpoint   TEXT NOT NULL UNIQUE,
+      p256dh     TEXT NOT NULL,
+      auth       TEXT NOT NULL,
+      hora       TEXT NOT NULL,     -- HH:MM
+      zona       TEXT NOT NULL,     -- id de src/lib/zones.ts
+      dias       TEXT NOT NULL,     -- 7 caracteres 0/1, de lunes a domingo
+      creada     TEXT NOT NULL,
+      enviado    TEXT,              -- último día (AAAA-MM-DD) que se envió (o se intentó)
+      prueba     TEXT               -- resumen de prueba pedido, pendiente de enviar
     );
     -- Claves VAPID (con las que motobrief firma sus avisos)
     CREATE TABLE IF NOT EXISTS ajustes (
@@ -345,15 +359,90 @@ export function clearTest(db: DatabaseSync, endpoint: string): void {
   db.prepare('UPDATE avisos SET prueba = NULL WHERE endpoint = ?').run(endpoint);
 }
 
-/** La suscripción ya no existe (el servicio de push respondió 404/410) */
+/** La suscripción ya no existe (el servicio de push respondió 404/410): fuera avisos y resumen */
 export function deleteEndpoint(db: DatabaseSync, endpoint: string): void {
   db.prepare('DELETE FROM avisos WHERE endpoint = ?').run(endpoint);
+  db.prepare('DELETE FROM resumenes WHERE endpoint = ?').run(endpoint);
 }
 
 /** Cuántos dispositivos tienen avisos, por invitación (para cli.ts lista) */
 export function alertCounts(db: DatabaseSync): Map<number, number> {
   const rows = db
     .prepare('SELECT s.numero, count(*) AS n FROM avisos a JOIN sesiones s USING (token_hash) GROUP BY s.numero')
+    .all() as { numero: number; n: number }[];
+  return new Map(rows.map((r) => [r.numero, r.n]));
+}
+
+// ---- Resumen de la mañana ----
+
+export interface SummarySettings {
+  hora: string;
+  zona: string;
+  dias: string;
+}
+
+export interface SummaryRow extends SummarySettings {
+  token_hash: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  enviado: string | null;
+  prueba: string | null;
+}
+
+export function summaryFor(db: DatabaseSync, token: string): SummarySettings | null {
+  const row = db.prepare('SELECT hora, zona, dias FROM resumenes WHERE token_hash = ?').get(sessionHash(token)) as
+    | SummarySettings
+    | undefined;
+  return row ? { ...row } : null;
+}
+
+/**
+ * Activa o actualiza el resumen de una sesión (como saveAlert). Si cambia la hora, puede volver
+ * a llegar hoy (si la nueva aún no ha pasado).
+ */
+export function saveSummary(
+  db: DatabaseSync,
+  token: string,
+  sub: { endpoint: string; p256dh: string; auth: string },
+  settings: SummarySettings,
+): void {
+  const hash = sessionHash(token);
+  db.prepare('DELETE FROM resumenes WHERE endpoint = ? AND token_hash <> ?').run(sub.endpoint, hash);
+  db.prepare(
+    `INSERT INTO resumenes (token_hash, endpoint, p256dh, auth, hora, zona, dias, creada)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (token_hash) DO UPDATE SET
+       endpoint = excluded.endpoint, p256dh = excluded.p256dh, auth = excluded.auth,
+       enviado = CASE WHEN hora = excluded.hora THEN enviado END,
+       hora = excluded.hora, zona = excluded.zona, dias = excluded.dias`,
+  ).run(hash, sub.endpoint, sub.p256dh, sub.auth, settings.hora, settings.zona, settings.dias, nowIso());
+}
+
+export function deleteSummary(db: DatabaseSync, token: string): boolean {
+  return Number(db.prepare('DELETE FROM resumenes WHERE token_hash = ?').run(sessionHash(token)).changes) > 0;
+}
+
+export function requestSummaryTest(db: DatabaseSync, token: string): boolean {
+  return Number(db.prepare('UPDATE resumenes SET prueba = ? WHERE token_hash = ?').run(nowIso(), sessionHash(token)).changes) > 0;
+}
+
+export function listSummaries(db: DatabaseSync): SummaryRow[] {
+  return db.prepare('SELECT * FROM resumenes').all() as unknown as SummaryRow[];
+}
+
+export function markSummarySent(db: DatabaseSync, endpoint: string, day: string): void {
+  db.prepare('UPDATE resumenes SET enviado = ? WHERE endpoint = ?').run(day, endpoint);
+}
+
+export function clearSummaryTest(db: DatabaseSync, endpoint: string): void {
+  db.prepare('UPDATE resumenes SET prueba = NULL WHERE endpoint = ?').run(endpoint);
+}
+
+/** Cuántos dispositivos tienen resumen, por invitación (para cli.ts lista) */
+export function summaryCounts(db: DatabaseSync): Map<number, number> {
+  const rows = db
+    .prepare('SELECT s.numero, count(*) AS n FROM resumenes r JOIN sesiones s USING (token_hash) GROUP BY s.numero')
     .all() as { numero: number; n: number }[];
   return new Map(rows.map((r) => [r.numero, r.n]));
 }

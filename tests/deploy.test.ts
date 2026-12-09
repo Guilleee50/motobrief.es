@@ -60,6 +60,9 @@ test('nginx: /beta solo con sesión de probador, y a la API solo le llegan sus r
     '= /api/beta/avisos',
     '= /api/beta/avisos/quitar',
     '= /api/beta/avisos/prueba',
+    '= /api/beta/resumen',
+    '= /api/beta/resumen/quitar',
+    '= /api/beta/resumen/prueba',
     '= /_beta_auth',
   ]);
   // El enlace de invitación es una página estática: abrirlo (o su vista previa) no llega a la API

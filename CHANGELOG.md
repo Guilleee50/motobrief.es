@@ -7,6 +7,13 @@ motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.14.0 — 2026-12-09
+
+- Nuevo para probadores: «Resumen de la mañana». Cada mañana, a la hora que elijas (de 5:00 a 11:00), una notificación con la previsión de tu zona, lo mismo que verías al abrir motobrief. Aunque esté seco. Eliges hora, zona y días.
+- Si en ese móvil tienes avisos de «Ida y vuelta», el resumen añade cómo pintan tus trayectos de hoy.
+- Con «Enviar uno ahora» ves cómo llega, con la previsión del momento.
+- Desactivar los avisos de «Ida y vuelta» ya no apaga las notificaciones del resumen, y al revés.
+
 ## 0.13.0 — 2026-12-09
 
 - «Ida y vuelta» con zonas, para probadores: eliges de dónde sales y adónde vas (por ejemplo, de Sabadell a Barcelona). Cada trayecto mira la previsión de las dos zonas y se queda con lo peor; si solo llueve en una, te dice dónde («Llueve en Sabadell»).

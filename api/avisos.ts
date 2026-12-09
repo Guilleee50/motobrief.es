@@ -10,17 +10,35 @@
  * (src/lib/commute.ts): lo peor del trayecto en las dos zonas. Si el proceso estuvo parado,
  * avisa igual mientras el trayecto no haya empezado.
  *
+ * También envía el resumen de la mañana (desde la 0.14.0): a la hora que eligió cada uno, los
+ * días marcados, la respuesta de la portada para su zona (verdict, src/lib/verdict.ts), y una
+ * línea con sus trayectos de hoy si ese dispositivo tiene avisos de «Ida y vuelta».
+ *
  * Es el único contenedor de motobrief con salida a Internet, y solo envía a los servicios de
  * push conocidos (allowedEndpoint en push.ts).
  */
 import { writeFileSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
-import { clearTest, deleteEndpoint, listAlerts, markChecked, openDb, vapidKeys, type AlertRow } from './db.ts';
+import {
+  clearSummaryTest,
+  clearTest,
+  deleteEndpoint,
+  listAlerts,
+  listSummaries,
+  markChecked,
+  markSummarySent,
+  openDb,
+  vapidKeys,
+  type AlertRow,
+  type SummaryRow,
+} from './db.ts';
 import { sendPush, type PushResult } from './push.ts';
 import { assess, type HourStatus } from '../src/lib/rules.ts';
-import { nextDay, nowInZone, tripHours, tripStatusIn, tripZones, windText, type TripStatus } from '../src/lib/commute.ts';
+import { nextDay, nowInZone, tripHours, tripStatusIn, tripText, tripZones, windText, type TripStatus } from '../src/lib/commute.ts';
+import { verdict, type Verdict } from '../src/lib/verdict.ts';
+import { selectView } from '../src/lib/view.ts';
 import { fromOpenMeteo } from '../src/lib/sources/open-meteo.ts';
-import { DEFAULT_ZONE, zoneApiPath, zoneById } from '../src/lib/zones.ts';
+import { DEFAULT_ZONE, zoneApiPath, zoneById, zonePath } from '../src/lib/zones.ts';
 import { LEAD_MINUTES } from '../src/lib/avisos.ts';
 
 export { LEAD_MINUTES };
@@ -123,6 +141,49 @@ export function testMessage(a: Pick<AlertRow, 'ida' | 'vuelta' | 'origen' | 'des
 /** Al tocar el aviso se abre esta página (el service worker solo abre rutas de la propia web) */
 const OPEN_URL = '/beta/ida-y-vuelta';
 
+// ---- Resumen de la mañana ----
+
+/** Si el proceso estuvo parado, el resumen se envía igual hasta esta cantidad de minutos tarde */
+export const SUMMARY_LATE_MINUTES = 60;
+
+/** ¿Toca enviar el resumen ahora? Día marcado, ya es la hora (hasta una hora tarde) y no enviado hoy */
+export function summaryDue(r: Pick<SummaryRow, 'hora' | 'dias' | 'enviado'>, now: string): boolean {
+  const today = now.slice(0, 10);
+  if (r.dias[weekday(today)] !== '1' || r.enviado === today) return false;
+  const late = toMinutes(now) - toMinutes(`${today}T${r.hora}`);
+  return late >= 0 && late < SUMMARY_LATE_MINUTES;
+}
+
+const lowerFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+
+/**
+ * Los trayectos de hoy que aún no han salido, de los avisos de ese dispositivo (si los tiene y
+ * hoy es uno de sus días): "Ida a las 8:00: seco. Vuelta a las 18:00: llueve en Sabadell."
+ */
+export function tripsLine(
+  a: Pick<AlertRow, 'ida' | 'vuelta' | 'minutos' | 'dias' | 'origen' | 'destino'>,
+  zones: Map<string, Map<string, HourStatus>>,
+  now: string,
+): string | null {
+  const today = now.slice(0, 10);
+  if (a.dias[weekday(today)] !== '1') return null;
+  const parts: string[] = [];
+  for (const kind of ['ida', 'vuelta'] as const) {
+    if (toMinutes(`${today}T${a[kind]}`) <= toMinutes(now)) continue;
+    const s = tripStatusIn(zones, tripZones({ from: a.origen, to: a.destino }, kind), tripHours(today, a[kind], a.minutos));
+    if (!s) continue;
+    const wind = windText(s);
+    parts.push(`${kind === 'ida' ? 'Ida' : 'Vuelta'} ${at(a[kind])}: ${lowerFirst(tripText(s).label)}${wind ? `, ${lowerFirst(wind)}` : ''}.`);
+  }
+  return parts.length ? parts.join(' ') : null;
+}
+
+/** "Sabadell: seco hasta las 18 h" + el detalle de la portada, las rachas y los trayectos */
+export function summaryMessage(zoneName: string, v: Verdict, trips: string | null): Message {
+  const body = [v.detail, v.wind ? `${v.wind}.` : '', trips ?? ''].filter(Boolean).join(' ');
+  return { title: `${zoneName}: ${lowerFirst(v.headline)}`, body };
+}
+
 // ---- El proceso ----
 
 interface Deps {
@@ -130,7 +191,7 @@ interface Deps {
   privateJwk: string;
   /** Previsión de una zona (id de zones.ts), ya evaluada con sus reglas */
   loadForecast: (zone: string) => Promise<HourStatus[]>;
-  send: (a: AlertRow, payload: unknown, ttlSeconds: number) => Promise<PushResult>;
+  send: (sub: Pick<AlertRow, 'endpoint' | 'p256dh' | 'auth'>, payload: unknown, ttlSeconds: number) => Promise<PushResult>;
   now: () => string;
   log: (msg: string) => void;
 }
@@ -139,10 +200,15 @@ interface Deps {
 export async function tick(d: Deps): Promise<void> {
   const now = d.now();
   const alerts = listAlerts(d.db);
-  // Cada zona se pide una vez por vuelta, y solo si algún trayecto la necesita
+  // Cada zona se pide una vez por vuelta, y solo si algún trayecto o resumen la necesita
+  const lists = new Map<string, HourStatus[]>();
   const forecasts = new Map<string, Map<string, HourStatus>>();
+  const listFor = async (zone: string) => {
+    if (!lists.has(zone)) lists.set(zone, await d.loadForecast(zone));
+    return lists.get(zone)!;
+  };
   const forecastFor = async (zone: string) => {
-    if (!forecasts.has(zone)) forecasts.set(zone, new Map((await d.loadForecast(zone)).map((h) => [h.time, h])));
+    if (!forecasts.has(zone)) forecasts.set(zone, new Map((await listFor(zone)).map((h) => [h.time, h])));
     return forecasts.get(zone)!;
   };
   for (const a of alerts) {
@@ -178,6 +244,35 @@ export async function tick(d: Deps): Promise<void> {
         break;
       }
     }
+  }
+
+  // Resumen de la mañana (y los de prueba: el de ahora mismo, para ver cómo llega)
+  const alertsByEndpoint = new Map(listAlerts(d.db).map((a) => [a.endpoint, a]));
+  for (const r of listSummaries(d.db)) {
+    const test = !!r.prueba;
+    if (!test && !summaryDue(r, now)) continue;
+    const short = `resumen …${r.endpoint.slice(-8)}`;
+    const zone = zoneById(r.zona) ?? DEFAULT_ZONE;
+    let msg: Message;
+    try {
+      const v = verdict(selectView(await listFor(zone.id), `${now.slice(0, 13)}:00`));
+      const a = alertsByEndpoint.get(r.endpoint);
+      let trips: string | null = null;
+      if (a) {
+        const ids = [...new Set([a.origen, a.destino])];
+        trips = tripsLine(a, new Map(await Promise.all(ids.map(async (z) => [z, await forecastFor(z)] as const))), now);
+      }
+      msg = summaryMessage(zone.name, v, trips);
+    } catch (err) {
+      // Sin previsión (o sin la hora de ahora): se reintenta en la siguiente vuelta
+      d.log(`${short}: sin previsión de ${zone.id} (${(err as Error).message})`);
+      continue;
+    }
+    if (test) clearSummaryTest(d.db, r.endpoint);
+    else markSummarySent(d.db, r.endpoint, now.slice(0, 10));
+    const result = await d.send(r, { ...msg, url: zonePath(zone), tag: test ? 'resumen-prueba' : `resumen-${now.slice(0, 10)}` }, 2 * 3600);
+    d.log(`${short}: ${test ? 'prueba' : now.slice(0, 10)} ${zone.id} «${msg.title}» ${result}`);
+    if (result === 'gone') deleteEndpoint(d.db, r.endpoint);
   }
 }
 
