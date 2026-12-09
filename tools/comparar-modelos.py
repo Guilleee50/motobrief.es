@@ -29,6 +29,8 @@ Con tolerancia ±1 h, un aviso acierta si llueve una hora antes o después (y al
 Resultado de 2025-12-01 a 2026-11-30 (Raval + ZU, "Lluvia", ±1 h), con el que se eligió AROME HD:
     anterior (por defecto: mm + prob)   detecta 88 %, falsas 40 %, CSI 0,50
     actual (mm AROME HD + prob)         detecta 91 %, falsas 36 %, CSI 0,55
+(con los umbrales de probabilidad de entonces, 60 / 30; desde la 0.11.1 son 90 / 40,
+ver tools/umbrales-probabilidad.py)
 """
 import argparse
 import json
@@ -43,7 +45,7 @@ LAT, LON = 41.39, 2.17
 MODELS = ['best_match', 'meteofrance_seamless', 'meteofrance_arome_france_hd']
 STATIONS_CITY = ['X4', 'X8']
 STATION_HILL = 'D5'
-RAIN_MM, RAIN_P, MAYBE_P = 0.2, 60, 30  # = THRESHOLDS de src/lib/rules.ts
+RAIN_MM, RAIN_P, MAYBE_P = 0.2, 90, 40  # = THRESHOLDS de src/lib/rules.ts
 H = 3600
 MADRID = ZoneInfo('Europe/Madrid')
 

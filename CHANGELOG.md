@@ -7,6 +7,11 @@ motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.11.1 — 2026-12-09
+
+- Menos falsas alarmas de lluvia. La probabilidad de lluvia que da el modelo exagera: medido con un año de pluviómetros de Meteocat en Barcelona, cuando decía 60-80 % y el modelo de lluvia no preveía nada, solo llovió una de cada cinco veces. Ahora «Lluvia» necesita que se prevea lluvia o una probabilidad del 90 %, y «Puede llover» empieza en el 40 % (antes en el 30 %).
+- En un año, «Lluvia» habría salido 8 días menos sin que lloviera. Los avisos de «Ida y vuelta» también se ajustan.
+
 ## 0.11.0 — 2026-12-06
 
 - Nuevo para probadores: avisos en el móvil. En «Ida y vuelta», «Activar avisos» y eliges los días. 45 minutos antes de la ida y de la vuelta te llega una notificación si va a llover, puede llover, el suelo está mojado o hay rachas. Si está seco, no te molesta.
