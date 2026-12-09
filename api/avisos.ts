@@ -175,7 +175,7 @@ if (import.meta.main) {
     loadForecast: async () => {
       const res = await fetch(forecastUrl, { signal: AbortSignal.timeout(10_000) });
       if (!res.ok) throw new Error(`Previsión: HTTP ${res.status}`);
-      return assess(fromOpenMeteo(await res.json(), zone.id).hours);
+      return assess(fromOpenMeteo(await res.json(), zone.id).hours, zone.gusts);
     },
     send: async (a, payload, ttl) => {
       try {

@@ -1,7 +1,8 @@
 import type { APIRoute } from 'astro';
+import { DEFAULT_ZONE, ZONES, zonePath } from '../lib/zones';
 
-/** Páginas que se indexan (la 404 no). Al añadir una página, añadirla aquí. */
-const PAGES = ['/', '/logs'];
+/** Páginas que se indexan (la 404 no). Al añadir una página, añadirla aquí. Las zonas van solas */
+const PAGES = ['/', ...ZONES.filter((z) => z !== DEFAULT_ZONE).map(zonePath), '/logs'];
 
 export const GET: APIRoute = ({ site }) => {
   const urls = PAGES.map((path) => `  <url><loc>${new URL(path, site)}</loc></url>`).join('\n');

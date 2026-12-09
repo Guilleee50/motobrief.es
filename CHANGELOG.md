@@ -7,6 +7,14 @@ motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.12.0 — 2026-12-09
+
+- motobrief llega a los alrededores de Barcelona: L'Hospitalet, Badalona, Santa Coloma, Cornellà, Sant Boi, El Prat, Castelldefels, Molins de Rei, Sant Cugat, Rubí, Martorell, Sabadell, Terrassa, Mollet, Granollers y Mataró. Cada una con su página (por ejemplo, `motobrief.es/sabadell`).
+- «Cambiar de zona», junto a la pregunta. La que elijas se queda como la tuya: la próxima vez que abras motobrief (o la app), sale esa.
+- Sin conexión, ves la última previsión guardada de tu zona.
+- En Terrassa, Mollet, Martorell y Rubí el aviso de rachas empieza antes (45 km/h; rachas fuertes desde 60): ahí el modelo se queda corto con el viento. Medido con un año de estaciones de Meteocat de cada zona, que también confirman que la lluvia acierta igual que en Barcelona.
+- «Ida y vuelta» y los avisos siguen siendo de Barcelona, de momento.
+
 ## 0.11.1 — 2026-12-09
 
 - Menos falsas alarmas de lluvia. La probabilidad de lluvia que da el modelo exagera: medido con un año de pluviómetros de Meteocat en Barcelona, cuando decía 60-80 % y el modelo de lluvia no preveía nada, solo llovió una de cada cinco veces. Ahora «Lluvia» necesita que se prevea lluvia o una probabilidad del 90 %, y «Puede llover» empieza en el 40 % (antes en el 30 %).

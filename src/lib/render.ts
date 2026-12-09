@@ -1,4 +1,5 @@
 import type { Forecast } from './forecast.ts';
+import { zoneById } from './zones.ts';
 import { assess, segments, windSpells, type HourStatus, type Segment } from './rules.ts';
 import { dayLabel, hourOf } from './time.ts';
 import { endHour, gustText, range, verdict, type Verdict } from './verdict.ts';
@@ -155,7 +156,7 @@ function daySection(title: string, day: string, hours: HourStatus[], open: boole
  * pantalla). `now` es la hora actual de la zona ("YYYY-MM-DDTHH:00"). Devuelve la respuesta (para compartirla).
  */
 export function renderForecast(hero: HTMLElement, days: HTMLElement, forecast: Forecast, now: string): Verdict {
-  const view = selectView(assess(forecast.hours), now);
+  const view = selectView(assess(forecast.hours, zoneById(forecast.zoneId)?.gusts), now);
   const v = verdict(view);
   // Al repintar (cada hora o al actualizar), las tablas abiertas siguen abiertas
   const open = new Set([...days.querySelectorAll<HTMLDetailsElement>('details[open]')].map((d) => d.dataset.day));

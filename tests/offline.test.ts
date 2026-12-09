@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { SAVED_HEADER, savedAt } from '../src/lib/api.ts';
 import { atClock, offlineStatus } from '../src/lib/offline.ts';
+import { ZONES, zoneApiPath } from '../src/lib/zones.ts';
 
 const TZ = 'Europe/Madrid';
 const at = (iso: string) => new Date(iso).getTime();
@@ -34,6 +35,10 @@ test('service worker: misma cabecera, misma ruta de la API y nada de probadores'
   const sw = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
   assert.ok(sw.includes(`const SAVED_HEADER = '${SAVED_HEADER}';`), 'sw.js y api.ts deben usar la misma cabecera');
   assert.ok(sw.includes(`const API = '/api/lluvia';`));
+  // La previsión de cada zona también se guarda (cada una con su ruta)
+  const apiRe = new RegExp(sw.match(/const API_RE = \/(.*)\/;/)![1]);
+  for (const z of ZONES) assert.ok(apiRe.test(zoneApiPath(z)), `sw.js no guardaría la previsión de ${z.id}`);
+  assert.ok(!apiRe.test('/api/beta/yo'));
   // Solo guarda la portada, la previsión y /_astro/: nada de /beta, /i/ ni /api/beta
   assert.ok(!/['"]\/(beta|i\/|api\/beta)/.test(sw), 'sw.js no debe tocar rutas de probadores');
 });
