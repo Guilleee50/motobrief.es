@@ -9,6 +9,7 @@
  * > seco, y la racha más fuerte), con las mismas reglas que la portada (rules.ts).
  */
 import { segments, windSpells, type HourStatus, type RainLevel, type Segment, type WindLevel, type WindSpell } from './rules.ts';
+import { DEFAULT_ZONE, zoneById } from './zones.ts';
 
 export interface Commute {
   /** "HH:MM" */
@@ -16,10 +17,19 @@ export interface Commute {
   vuelta: string;
   /** Lo que se tarda en cada trayecto */
   minutes: number;
+  /** Zona de salida (la ida va de `from` a `to`; la vuelta, al revés). Ids de zones.ts */
+  from: string;
+  to: string;
 }
 
 export const MINUTES_OPTIONS = [15, 30, 45, 60] as const;
-export const DEFAULT_COMMUTE: Commute = { ida: '08:00', vuelta: '18:00', minutes: 30 };
+export const DEFAULT_COMMUTE: Commute = { ida: '08:00', vuelta: '18:00', minutes: 30, from: DEFAULT_ZONE.id, to: DEFAULT_ZONE.id };
+
+/** Zona válida; sin zona (lo guardado antes de la 0.13.0), Barcelona; una que no existe, null */
+function zoneId(raw: unknown): string | null {
+  if (raw === undefined) return DEFAULT_ZONE.id;
+  return typeof raw === 'string' && zoneById(raw) ? raw : null;
+}
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -30,7 +40,16 @@ export function parseCommute(raw: unknown): Commute | null {
   if (typeof ida !== 'string' || !TIME_RE.test(ida)) return null;
   if (typeof vuelta !== 'string' || !TIME_RE.test(vuelta)) return null;
   if (!MINUTES_OPTIONS.includes(minutes as (typeof MINUTES_OPTIONS)[number])) return null;
-  return { ida, vuelta, minutes: minutes as number };
+  const from = zoneId((raw as Record<string, unknown>).from);
+  const to = zoneId((raw as Record<string, unknown>).to);
+  if (!from || !to) return null;
+  return { ida, vuelta, minutes: minutes as number, from, to };
+}
+
+/** Zonas que mira cada trayecto: la ida, de `from` a `to`; la vuelta, de `to` a `from` */
+export function tripZones(c: Pick<Commute, 'from' | 'to'>, kind: 'ida' | 'vuelta'): string[] {
+  const zones = kind === 'ida' ? [c.from, c.to] : [c.to, c.from];
+  return zones[0] === zones[1] ? [zones[0]] : zones;
 }
 
 // Las horas son locales de la zona ("2026-12-03T08:45"); para sumar minutos se tratan como UTC,
@@ -65,6 +84,18 @@ export interface TripStatus {
   maxProb: number;
   wind: WindLevel;
   maxGust: number | null;
+  /**
+   * Con dos zonas, el nombre de la única en la que está lo peor (lluvia, puede llover o suelo
+   * mojado): «Llueve en Sabadell». Sin él, es igual en las dos (o solo hay una zona).
+   */
+  where?: string;
+}
+
+/** Previsión de cada zona: id de zona -> hora -> estado */
+export type ZoneStatuses = Map<string, Map<string, HourStatus>>;
+
+export function byZone(statuses: Map<string, HourStatus[]>): ZoneStatuses {
+  return new Map([...statuses].map(([zone, hs]) => [zone, new Map(hs.map((h) => [h.time, h]))]));
 }
 
 const RAIN_ORDER: RainLevel[] = ['dry', 'maybe', 'rain'];
@@ -88,6 +119,37 @@ export function tripStatus(byTime: Map<string, HourStatus>, hours: string[]): Tr
   };
 }
 
+/** Cuánto molesta la lluvia de un trayecto: lluvia > puede llover > suelo mojado > seco */
+const rainRank = (s: TripStatus) => (s.level === 'rain' ? 3 : s.level === 'maybe' ? 2 : s.wetRoad ? 1 : 0);
+
+/**
+ * Lo peor del trayecto en todas sus zonas (las horas del trayecto en cada una): no se sabe en
+ * qué punto del camino te pilla. null si a alguna zona le falta previsión para esas horas.
+ */
+export function tripStatusIn(zones: ZoneStatuses, ids: string[], hours: string[]): TripStatus | null {
+  const each = ids.map((id) => {
+    const byTime = zones.get(id);
+    return byTime ? tripStatus(byTime, hours) : null;
+  });
+  if (each.length === 0 || each.some((s) => !s)) return null;
+  const all = each as TripStatus[];
+  if (all.length === 1) return all[0];
+  const top = Math.max(...all.map(rainRank));
+  const worstOnes = all.filter((s) => rainRank(s) === top);
+  const level = worst(RAIN_ORDER, all.map((s) => s.level));
+  const gusts = all.map((s) => s.maxGust).filter((g): g is number => g !== null);
+  const merged: TripStatus = {
+    level,
+    wetRoad: level !== 'rain' && all.some((s) => s.wetRoad),
+    rainMm: Math.max(...all.map((s) => s.rainMm)),
+    maxProb: Math.max(...all.map((s) => s.maxProb)),
+    wind: worst(WIND_ORDER, all.map((s) => s.wind)),
+    maxGust: gusts.length ? Math.max(...gusts) : null,
+  };
+  if (top > 0 && worstOnes.length === 1) merged.where = zoneById(ids[all.indexOf(worstOnes[0])])?.name;
+  return merged;
+}
+
 export interface Trip {
   kind: 'ida' | 'vuelta';
   /** "8:45 a 9:15" */
@@ -107,8 +169,7 @@ export interface CommuteDay {
  * Hoy (solo los trayectos que no han terminado) y mañana. `now` es la hora local de la zona
  * con minutos ("YYYY-MM-DDTHH:MM"). Si hoy ya no queda ninguno, solo mañana.
  */
-export function commuteView(statuses: HourStatus[], now: string, c: Commute): CommuteDay[] {
-  const byTime = new Map(statuses.map((s) => [s.time, s]));
+export function commuteView(zones: ZoneStatuses, now: string, c: Commute): CommuteDay[] {
   const nowMin = toMinutes(now);
   const today = now.slice(0, 10);
   const days: CommuteDay[] = [];
@@ -121,7 +182,7 @@ export function commuteView(statuses: HourStatus[], now: string, c: Commute): Co
       trips.push({
         kind,
         when: `${clock(c[kind])} a ${clock(end)}`,
-        status: tripStatus(byTime, tripHours(day, c[kind], c.minutes)),
+        status: tripStatusIn(zones, tripZones(c, kind), tripHours(day, c[kind], c.minutes)),
       });
     }
     // Primero el que antes sale (puede ser la vuelta si se trabaja de noche)
@@ -134,7 +195,7 @@ export function commuteView(statuses: HourStatus[], now: string, c: Commute): Co
 const mm = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
 
 /** Cómo se ve un trayecto o un tramo: nombre corto y el dato que lo explica */
-export function tripText(s: Pick<TripStatus, 'level' | 'wetRoad' | 'rainMm' | 'maxProb'>): { label: string; detail: string } {
+export function tripText(s: Pick<TripStatus, 'level' | 'wetRoad' | 'rainMm' | 'maxProb' | 'where'>): { label: string; detail: string } {
   let label: string;
   let detail = '';
   if (s.level === 'rain') {
@@ -146,6 +207,7 @@ export function tripText(s: Pick<TripStatus, 'level' | 'wetRoad' | 'rainMm' | 'm
   } else {
     label = s.wetRoad ? 'Suelo mojado' : 'Seco';
   }
+  if (s.where) label += ` en ${s.where}`;
   return { label, detail };
 }
 
@@ -178,16 +240,20 @@ export interface Span {
   /** "HH:MM"; si `hasta` es antes que `desde`, la franja termina al día siguiente */
   desde: string;
   hasta: string;
+  /** Dónde (id de zones.ts) */
+  zone: string;
 }
 
-export const DEFAULT_SPAN: Span = { desde: '08:00', hasta: '16:00' };
+export const DEFAULT_SPAN: Span = { desde: '08:00', hasta: '16:00', zone: DEFAULT_ZONE.id };
 
 export function parseSpan(raw: unknown): Span | null {
   if (!raw || typeof raw !== 'object') return null;
   const { desde, hasta } = raw as Record<string, unknown>;
   if (typeof desde !== 'string' || !TIME_RE.test(desde)) return null;
   if (typeof hasta !== 'string' || !TIME_RE.test(hasta) || hasta === desde) return null;
-  return { desde, hasta };
+  const zone = zoneId((raw as Record<string, unknown>).zone);
+  if (!zone) return null;
+  return { desde, hasta, zone };
 }
 
 export interface SpanDay {

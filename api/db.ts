@@ -97,6 +97,8 @@ export function openDb(path: string): DatabaseSync {
       vuelta     TEXT NOT NULL,
       minutos    INTEGER NOT NULL,  -- lo que tarda cada trayecto
       dias       TEXT NOT NULL,     -- 7 caracteres 0/1, de lunes a domingo
+      origen     TEXT NOT NULL DEFAULT 'barcelona',  -- zona de salida (src/lib/zones.ts)
+      destino    TEXT NOT NULL DEFAULT 'barcelona',  -- zona de llegada
       creada     TEXT NOT NULL,
       ida_dia    TEXT,              -- último día (AAAA-MM-DD) cuya ida ya se miró
       vuelta_dia TEXT,
@@ -111,6 +113,17 @@ export function openDb(path: string): DatabaseSync {
   // Bases de datos de la 0.6/0.7.0, sin la columna app
   const columns = db.prepare('PRAGMA table_info(invitaciones)').all() as { name: string }[];
   if (!columns.some((c) => c.name === 'app')) db.exec('ALTER TABLE invitaciones ADD COLUMN app TEXT');
+  // Avisos de antes de la 0.13.0, sin zonas: eran de Barcelona. Dos procesos abren la base de
+  // datos a la vez (API y avisos): si el otro ya ha añadido la columna, no pasa nada
+  const alertColumns = (db.prepare('PRAGMA table_info(avisos)').all() as { name: string }[]).map((c) => c.name);
+  for (const col of ['origen', 'destino']) {
+    if (alertColumns.includes(col)) continue;
+    try {
+      db.exec(`ALTER TABLE avisos ADD COLUMN ${col} TEXT NOT NULL DEFAULT 'barcelona'`);
+    } catch (err) {
+      if (!/duplicate column/i.test((err as Error).message)) throw err;
+    }
+  }
   return db;
 }
 
@@ -248,6 +261,9 @@ export interface AlertSettings {
   vuelta: string;
   minutos: number;
   dias: string;
+  /** Zonas de salida y llegada (ids de src/lib/zones.ts) */
+  origen: string;
+  destino: string;
 }
 
 export interface AlertRow extends AlertSettings {
@@ -272,15 +288,15 @@ export function vapidKeys(db: DatabaseSync): { privateJwk: string; publicKey: st
 /** Lo que tiene activado la sesión, o null */
 export function alertFor(db: DatabaseSync, token: string): AlertSettings | null {
   const row = db
-    .prepare('SELECT ida, vuelta, minutos, dias FROM avisos WHERE token_hash = ?')
+    .prepare('SELECT ida, vuelta, minutos, dias, origen, destino FROM avisos WHERE token_hash = ?')
     .get(sessionHash(token)) as AlertSettings | undefined;
   return row ? { ...row } : null;
 }
 
 /**
  * Activa o actualiza los avisos de una sesión. Si el mismo endpoint estaba en otra sesión (p. ej.
- * el mismo navegador con otra invitación), pasa a esta. Si cambian las horas, se vuelven a mirar
- * los trayectos de hoy.
+ * el mismo navegador con otra invitación), pasa a esta. Si cambian las horas o las zonas, se
+ * vuelven a mirar los trayectos de hoy.
  */
 export function saveAlert(
   db: DatabaseSync,
@@ -291,14 +307,20 @@ export function saveAlert(
   const hash = sessionHash(token);
   db.prepare('DELETE FROM avisos WHERE endpoint = ? AND token_hash <> ?').run(sub.endpoint, hash);
   db.prepare(
-    `INSERT INTO avisos (token_hash, endpoint, p256dh, auth, ida, vuelta, minutos, dias, creada)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO avisos (token_hash, endpoint, p256dh, auth, ida, vuelta, minutos, dias, origen, destino, creada)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (token_hash) DO UPDATE SET
        endpoint = excluded.endpoint, p256dh = excluded.p256dh, auth = excluded.auth,
-       ida_dia    = CASE WHEN ida    = excluded.ida    AND minutos = excluded.minutos THEN ida_dia    END,
-       vuelta_dia = CASE WHEN vuelta = excluded.vuelta AND minutos = excluded.minutos THEN vuelta_dia END,
-       ida = excluded.ida, vuelta = excluded.vuelta, minutos = excluded.minutos, dias = excluded.dias`,
-  ).run(hash, sub.endpoint, sub.p256dh, sub.auth, settings.ida, settings.vuelta, settings.minutos, settings.dias, nowIso());
+       ida_dia    = CASE WHEN ida    = excluded.ida    AND minutos = excluded.minutos
+                          AND origen = excluded.origen AND destino = excluded.destino THEN ida_dia    END,
+       vuelta_dia = CASE WHEN vuelta = excluded.vuelta AND minutos = excluded.minutos
+                          AND origen = excluded.origen AND destino = excluded.destino THEN vuelta_dia END,
+       ida = excluded.ida, vuelta = excluded.vuelta, minutos = excluded.minutos, dias = excluded.dias,
+       origen = excluded.origen, destino = excluded.destino`,
+  ).run(
+    hash, sub.endpoint, sub.p256dh, sub.auth,
+    settings.ida, settings.vuelta, settings.minutos, settings.dias, settings.origen, settings.destino, nowIso(),
+  );
 }
 
 export function deleteAlert(db: DatabaseSync, token: string): boolean {

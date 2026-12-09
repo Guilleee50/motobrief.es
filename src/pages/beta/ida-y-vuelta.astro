@@ -7,6 +7,9 @@ import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
 import { DEFAULT_COMMUTE, DEFAULT_SPAN, MINUTES_OPTIONS } from '../../lib/commute.ts';
 import { DAY_LABELS, LEAD_MINUTES } from '../../lib/avisos.ts';
+import { zonesForPicker } from '../../lib/zones.ts';
+
+const zones = zonesForPicker();
 
 const field = 'min-h-12 w-full min-w-0 rounded-xl border-2 border-line bg-sheet px-2 text-base font-normal text-fg sm:px-3';
 const label = 'flex min-w-0 flex-col gap-1 text-sm font-semibold';
@@ -38,6 +41,15 @@ const tab =
             <label class={tab}><input class="sr-only" type="radio" name="modo" value="franja" />Franja</label>
           </fieldset>
 
+          <div data-modo="trayectos" class="grid max-w-md grid-cols-2 items-end gap-2 sm:gap-3">
+            <label class={label}>Salgo de
+              <select name="from" class={field}>{zones.map((z) => <option value={z.id}>{z.name}</option>)}</select>
+            </label>
+            <label class={label}>Voy a
+              <select name="to" class={field}>{zones.map((z) => <option value={z.id}>{z.name}</option>)}</select>
+            </label>
+          </div>
+
           <div data-modo="trayectos" class="grid max-w-md grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem] items-end gap-2 sm:gap-3">
             <label class={label}>Ida<input name="ida" type="time" step="300" value={DEFAULT_COMMUTE.ida} class={field} /></label>
             <label class={label}>Vuelta<input name="vuelta" type="time" step="300" value={DEFAULT_COMMUTE.vuelta} class={field} /></label>
@@ -49,6 +61,9 @@ const tab =
           </div>
 
           <div data-modo="franja" hidden class="grid max-w-md grid-cols-2 items-end gap-2 sm:gap-3">
+            <label class={`${label} col-span-2`}>Dónde
+              <select name="zone" class={field}>{zones.map((z) => <option value={z.id}>{z.name}</option>)}</select>
+            </label>
             <label class={label}>Desde<input name="desde" type="time" step="300" value={DEFAULT_SPAN.desde} class={field} /></label>
             <label class={label}>Hasta<input name="hasta" type="time" step="300" value={DEFAULT_SPAN.hasta} class={field} /></label>
           </div>
@@ -83,14 +98,14 @@ const tab =
           </div>
           <p data-avisos-estado class="mt-3 text-sm empty:hidden" aria-live="polite">Comprobando…</p>
           <p class="mt-3 text-xs text-muted">
-            Para avisarte, motobrief guarda en el servidor las horas, lo que tardas y los días de este dispositivo. Al
+            Para avisarte, motobrief guarda en el servidor las horas, lo que tardas, las zonas y los días de este dispositivo. Al
             desactivarlos se borran. Cada dispositivo va por separado: si los activas en dos, te llegan a los dos.
           </p>
         </section>
 
         <p class="mt-auto max-w-2xl text-xs text-muted lg:border-t lg:border-line lg:pt-5">
           Mismas reglas que la portada. Un trayecto mira todas las horas que toca (salir a las 8:45 y tardar 30 min mira
-          las de 8 y 9 h) y se queda con la peor. Previsión de Open-Meteo.com (CC BY 4.0), modelo AROME de Météo-France.
+          las de 8 y 9 h), en la zona de salida y en la de llegada, y se queda con lo peor. Previsión de Open-Meteo.com (CC BY 4.0), modelo AROME de Météo-France.
         </p>
         <Footer />
       </div>
@@ -101,6 +116,7 @@ const tab =
 <script>
   import { fetchForecast } from '../../lib/api';
   import {
+    byZone,
     commuteView,
     DEFAULT_COMMUTE,
     DEFAULT_SPAN,
@@ -108,6 +124,7 @@ const tab =
     parseCommute,
     parseSpan,
     spanView,
+    tripZones,
     type Commute,
     type Span,
   } from '../../lib/commute';
@@ -115,7 +132,8 @@ const tab =
   import { assess, type HourStatus } from '../../lib/rules';
   import { DEFAULT_DAYS, getAlerts, keyBytes, pushSupport, removeAlerts, saveAlerts, testAlert, validDays } from '../../lib/avisos';
   import { installHint } from '../../lib/install';
-  import { DEFAULT_ZONE as zone } from '../../lib/zones';
+  import { DEFAULT_ZONE, zoneById } from '../../lib/zones';
+  import { ZONE_KEY } from '../../lib/zone-choice';
 
   const KEYS = { trayectos: 'mb-ida-vuelta', franja: 'mb-franja', modo: 'mb-ida-vuelta-modo', dias: 'mb-avisos-dias' };
   const REFRESH_MS = 15 * 60 * 1000;
@@ -125,8 +143,11 @@ const tab =
   const alertsBox = document.getElementById('avisos')!;
   const days = document.getElementById('iv-days')!;
   const input = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement;
-  let statuses: HourStatus[] | null = null;
-  let fetchedAt = 0;
+  /** Previsión de cada zona que se ha pedido (id -> horas evaluadas) */
+  const statuses = new Map<string, HourStatus[]>();
+  /** Cuándo llegó cada una */
+  const fetchedAt = new Map<string, number>();
+  const zone = DEFAULT_ZONE; // todas las zonas están en la misma zona horaria
 
   function load<T>(key: string, parse: (raw: unknown) => T | null, fallback: T): T {
     try {
@@ -137,8 +158,21 @@ const tab =
   }
   const modo = (): Modo => ((new FormData(form).get('modo') as Modo) === 'franja' ? 'franja' : 'trayectos');
   const commute = (): Commute | null =>
-    parseCommute({ ida: input('ida').value, vuelta: input('vuelta').value, minutes: Number(input('minutes').value) });
-  const span = (): Span | null => parseSpan({ desde: input('desde').value, hasta: input('hasta').value });
+    parseCommute({
+      ida: input('ida').value,
+      vuelta: input('vuelta').value,
+      minutes: Number(input('minutes').value),
+      from: input('from').value,
+      to: input('to').value,
+    });
+  const span = (): Span | null => parseSpan({ desde: input('desde').value, hasta: input('hasta').value, zone: input('zone').value });
+
+  /** Zonas que necesita lo que se ve ahora */
+  function neededZones(): string[] {
+    if (modo() === 'franja') return [span()?.zone ?? input('zone').value];
+    const c = commute();
+    return c ? tripZones(c, 'ida') : [];
+  }
 
   function message(text: string) {
     const p = document.createElement('p');
@@ -151,38 +185,54 @@ const tab =
     const m = modo();
     form.querySelectorAll<HTMLElement>('[data-modo]').forEach((g) => (g.hidden = g.dataset.modo !== m));
     alertsBox.hidden = m !== 'trayectos';
-    if (!statuses) return;
     const now = nowInZone(zone.timezone);
     if (m === 'trayectos') {
       const c = commute();
       if (!c) return message('Pon la hora de ida y la de vuelta.');
-      renderCommute(days, commuteView(statuses, now, c));
+      if (!tripZones(c, 'ida').every((z) => statuses.has(z))) return;
+      renderCommute(days, commuteView(byZone(statuses), now, c));
     } else {
       const s = span();
       if (!s) return message('Pon desde qué hora y hasta qué hora (distintas).');
-      renderSpan(days, spanView(statuses, now, s));
+      const hours = statuses.get(s.zone);
+      if (!hours) return;
+      renderSpan(days, spanView(hours, now, s));
     }
   }
 
-  async function loadForecast() {
+  /** Pide la previsión de las zonas que faltan (o que tienen más de REFRESH_MS) y repinta */
+  async function loadForecasts() {
+    const stale = neededZones().filter((z) => Date.now() - (fetchedAt.get(z) ?? 0) > REFRESH_MS);
+    if (stale.length === 0) return draw();
+    if (stale.some((z) => !statuses.has(z))) message('Cargando la previsión…');
     try {
-      statuses = assess((await fetchForecast(zone)).forecast.hours, zone.gusts);
-      fetchedAt = Date.now();
+      await Promise.all(
+        stale.map(async (id) => {
+          const z = zoneById(id) ?? DEFAULT_ZONE;
+          statuses.set(id, assess((await fetchForecast(z)).forecast.hours, z.gusts));
+          fetchedAt.set(id, Date.now());
+        }),
+      );
       draw();
     } catch (err) {
       console.error(err);
-      if (!statuses) message('No se ha podido cargar la previsión. Prueba de nuevo en un momento.');
+      if (neededZones().some((z) => !statuses.has(z))) message('No se ha podido cargar la previsión. Prueba de nuevo en un momento.');
+      else draw();
     }
   }
 
-  // Lo guardado
-  const c = load(KEYS.trayectos, parseCommute, DEFAULT_COMMUTE);
-  const s = load(KEYS.franja, parseSpan, DEFAULT_SPAN);
+  // Lo guardado. Sin nada guardado, la zona de la portada (la «tuya»), si la hay
+  const home = zoneById(localStorage.getItem(ZONE_KEY))?.id ?? DEFAULT_ZONE.id;
+  const c = load(KEYS.trayectos, parseCommute, { ...DEFAULT_COMMUTE, from: home, to: home });
+  const s = load(KEYS.franja, parseSpan, { ...DEFAULT_SPAN, zone: home });
   input('ida').value = c.ida;
   input('vuelta').value = c.vuelta;
   input('minutes').value = String(c.minutes);
+  input('from').value = c.from;
+  input('to').value = c.to;
   input('desde').value = s.desde;
   input('hasta').value = s.hasta;
+  input('zone').value = s.zone;
   if (localStorage.getItem(KEYS.modo) === 'franja') (form.querySelector('input[value="franja"]') as HTMLInputElement).checked = true;
   draw();
 
@@ -192,15 +242,13 @@ const tab =
     localStorage.setItem(KEYS.modo, m);
     const value = m === 'trayectos' ? commute() : span();
     if (value) localStorage.setItem(KEYS[m], JSON.stringify(value));
-    draw();
+    loadForecasts(); // pinta, y pide antes la previsión de una zona nueva si hace falta
     if (m === 'trayectos') syncAlertsSoon();
   });
-  loadForecast();
+  loadForecasts();
   // Al volver a la pestaña o a la app: previsión nueva si toca; si no, repintar (la hora cambia)
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
-    if (Date.now() - fetchedAt > REFRESH_MS) loadForecast();
-    else draw();
+    if (document.visibilityState === 'visible') loadForecasts();
   });
   setInterval(draw, 60_000);
 

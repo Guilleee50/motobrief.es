@@ -2,6 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDecipheriv, createECDH, createPublicKey, hkdfSync, randomBytes, verify } from 'node:crypto';
 import { createServer } from 'node:http';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import type { AddressInfo } from 'node:net';
 import { allowedEndpoint, encrypt, generateVapidKeys, validKeys, vapidAuthorization, vapidPublicKey } from '../api/push.ts';
 import { dueTrips, testMessage, tick, tripMessage } from '../api/avisos.ts';
@@ -136,6 +140,8 @@ const alert = (over: Partial<AlertRow> = {}) => ({
   ida: '08:00',
   vuelta: '18:00',
   dias: '1111100',
+  origen: 'barcelona',
+  destino: 'barcelona',
   ida_dia: null,
   vuelta_dia: null,
   ...over,
@@ -198,7 +204,11 @@ test('mensaje: lluvia, puede llover, suelo mojado, rachas; seco, nada', () => {
     tripMessage('ida', '08:00', trip({ level: 'rain', rainMm: 2, wind: 'gusts', maxGust: 52 }))!.body,
     'Lluvia en el trayecto: 2 mm. Traje de agua y más distancia de frenado. Rachas de 52 km/h.',
   );
-  assert.match(testMessage(alert()).body, /45 minutos antes de salir \(a las 8:00 y a las 18:00\)/);
+  assert.match(testMessage(alert()).body, /45 minutos antes de salir \(a las 8:00 y a las 18:00, Barcelona\)/);
+  assert.match(testMessage(alert({ origen: 'sabadell' })).body, /\(a las 8:00 y a las 18:00, Sabadell ↔ Barcelona\)/);
+  // Con dos zonas, dónde está lo peor (si solo está en una)
+  assert.equal(tripMessage('ida', '08:00', trip({ level: 'rain', rainMm: 1, where: 'Sabadell' }))!.title, 'Ida a las 8:00: te mojas en Sabadell');
+  assert.equal(tripMessage('vuelta', '18:30', trip({ wetRoad: true, where: 'Terrassa' }))!.title, 'Vuelta a las 18:30: suelo mojado en Terrassa');
 });
 
 // ---- El proceso ----
@@ -221,7 +231,7 @@ function setup() {
   assert.ok(r.ok && r.token);
   const b = fakeBrowser();
   const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/marta', p256dh: b.p256dh, auth: b.auth };
-  saveAlert(db, r.token, sub, { ida: '08:00', vuelta: '18:00', minutos: 30, dias: '1111100' });
+  saveAlert(db, r.token, sub, { ida: '08:00', vuelta: '18:00', minutos: 30, dias: '1111100', origen: 'barcelona', destino: 'barcelona' });
   return { db, token: r.token, sub };
 }
 
@@ -293,10 +303,16 @@ test('cambiar las horas vuelve a mirar los trayectos de hoy; revocar borra los a
   const { db, token, sub } = setup();
   markChecked(db, sub.endpoint, 'ida', '2026-12-07');
   markChecked(db, sub.endpoint, 'vuelta', '2026-12-07');
-  saveAlert(db, token, sub, { ida: '08:00', vuelta: '19:00', minutos: 30, dias: '1111111' });
+  saveAlert(db, token, sub, { ida: '08:00', vuelta: '19:00', minutos: 30, dias: '1111111', origen: 'barcelona', destino: 'barcelona' });
   assert.equal(listAlerts(db)[0].ida_dia, '2026-12-07', 'la ida no cambia');
   assert.equal(listAlerts(db)[0].vuelta_dia, null, 'la vuelta sí');
   assert.equal(listAlerts(db)[0].dias, '1111111');
+  // Cambiar de zona: se vuelven a mirar los dos
+  markChecked(db, sub.endpoint, 'vuelta', '2026-12-07');
+  saveAlert(db, token, sub, { ida: '08:00', vuelta: '19:00', minutos: 30, dias: '1111111', origen: 'sabadell', destino: 'barcelona' });
+  assert.equal(listAlerts(db)[0].ida_dia, null);
+  assert.equal(listAlerts(db)[0].vuelta_dia, null);
+  assert.equal(listAlerts(db)[0].origen, 'sabadell');
   revoke(db, 1);
   assert.equal(listAlerts(db).length, 0);
 });
@@ -342,6 +358,8 @@ test('HTTP: avisos solo con sesión, con datos válidos y a servicios de push co
     { ...good, minutos: 7 },
     { ...good, dias: '0000000' },
     { ...good, dias: '11111' },
+    { ...good, origen: 'madrid' },
+    { ...good, destino: '../../etc' },
   ]) {
     assert.equal((await post('/api/beta/avisos', bad)).status, 400, JSON.stringify(bad));
   }
@@ -349,9 +367,13 @@ test('HTTP: avisos solo con sesión, con datos válidos y a servicios de push co
 
   const save = await post('/api/beta/avisos', good);
   assert.equal(save.status, 200);
-  assert.deepEqual(await save.json(), { aviso: { ida: '08:15', vuelta: '18:00', minutos: 30, dias: '1111100' } });
+  // Sin zonas (navegadores con la página de antes de la 0.13.0): Barcelona
+  const saved = { ida: '08:15', vuelta: '18:00', minutos: 30, dias: '1111100', origen: 'barcelona', destino: 'barcelona' };
+  assert.deepEqual(await save.json(), { aviso: saved });
   const again = await fetch(`${base}/api/beta/avisos`, { headers: { cookie } });
-  assert.deepEqual(((await again.json()) as { aviso: unknown }).aviso, { ida: '08:15', vuelta: '18:00', minutos: 30, dias: '1111100' });
+  assert.deepEqual(((await again.json()) as { aviso: unknown }).aviso, saved);
+  const route = await post('/api/beta/avisos', { ...good, origen: 'terrassa', destino: 'sant-cugat' });
+  assert.deepEqual(await route.json(), { aviso: { ...saved, origen: 'terrassa', destino: 'sant-cugat' } });
 
   assert.equal((await post('/api/beta/avisos/prueba', {})).status, 200);
   assert.ok(listAlerts(db)[0].prueba);
@@ -359,4 +381,45 @@ test('HTTP: avisos solo con sesión, con datos válidos y a servicios de push co
   assert.equal(listAlerts(db).length, 0);
   assert.equal((await post('/api/beta/avisos/prueba', {})).status, 404, 'sin avisos no hay prueba');
   assert.equal((await post('/api/beta/avisos/otra', {})).status, 404);
+});
+
+test('proceso: con dos zonas pide la previsión de cada una (una vez) y avisa de dónde', async () => {
+  const { db, token, sub } = setup();
+  saveAlert(db, token, sub, { ida: '08:00', vuelta: '18:00', minutos: 30, dias: '1111100', origen: 'sabadell', destino: 'barcelona' });
+  const sent: { title: string }[] = [];
+  const loads: string[] = [];
+  const forecasts: Record<string, HourStatus[]> = {
+    barcelona: [hour('2026-12-07T08:00')],
+    sabadell: [hour('2026-12-07T08:00', { level: 'rain', rainMm: 0.8 })],
+  };
+  await tick({
+    db,
+    privateJwk: '',
+    loadForecast: async (zone: string) => (loads.push(zone), forecasts[zone]),
+    send: async (_a: AlertRow, payload: unknown) => (sent.push(payload as { title: string }), 'ok' as const),
+    now: () => '2026-12-07T07:20',
+    log: () => {},
+  });
+  assert.deepEqual(loads.sort(), ['barcelona', 'sabadell']);
+  assert.equal(sent[0].title, 'Ida a las 8:00: te mojas en Sabadell');
+});
+
+test('base de datos de la 0.12 (avisos sin zonas): se actualiza al abrirla y quedan en Barcelona', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mb-'));
+  const path = join(dir, 'vieja.db');
+  const old = new DatabaseSync(path);
+  old.exec(`CREATE TABLE avisos (token_hash TEXT PRIMARY KEY, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL, ida TEXT NOT NULL, vuelta TEXT NOT NULL, minutos INTEGER NOT NULL, dias TEXT NOT NULL,
+    creada TEXT NOT NULL, ida_dia TEXT, vuelta_dia TEXT, prueba TEXT)`);
+  old.exec(`INSERT INTO avisos VALUES ('h', 'https://fcm.googleapis.com/x', 'p', 'a', '09:00', '14:00', 30, '1000000', 'c', NULL, NULL, NULL)`);
+  old.close();
+  const db = openDb(path);
+  const [row] = listAlerts(db);
+  assert.equal(row.origen, 'barcelona');
+  assert.equal(row.destino, 'barcelona');
+  assert.equal(row.ida, '09:00');
+  db.close();
+  // Abrirla otra vez (el otro proceso) no falla
+  openDb(path).close();
+  rmSync(dir, { recursive: true });
 });

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  byZone,
   commuteView,
   headline,
   nextDay,
@@ -13,7 +14,9 @@ import {
   parseCommute,
   tripHours,
   tripStatus,
+  tripStatusIn,
   tripText,
+  tripZones,
   windText,
   type Commute,
 } from '../src/lib/commute.ts';
@@ -30,7 +33,10 @@ function hours(changes: Record<string, Partial<HourStatus>> = {}): HourStatus[] 
   }
   return out;
 }
-const commute: Commute = { ida: '08:45', vuelta: '18:00', minutes: 30 };
+const commute: Commute = { ida: '08:45', vuelta: '18:00', minutes: 30, from: 'barcelona', to: 'barcelona' };
+/** Previsión por zona: por defecto todo en Barcelona */
+const zonesOf = (byId: Record<string, HourStatus[]>) => byZone(new Map(Object.entries(byId)));
+const viewOf = (hs: HourStatus[], now: string, c: Commute) => commuteView(zonesOf({ barcelona: hs }), now, c);
 
 test('tripHours: las horas que toca el trayecto, también pasada la medianoche', () => {
   assert.deepEqual(tripHours('2026-12-03', '08:45', 30), ['2026-12-03T08:00', '2026-12-03T09:00']);
@@ -60,7 +66,7 @@ test('tripStatus: lo peor de las horas del trayecto', () => {
 
 test('commuteView: hoy solo lo que queda; mañana entero', () => {
   // A las 10:00 la ida de hoy (8:45 a 9:15) ya ha pasado
-  const view = commuteView(hours(), '2026-12-03T10:00', commute);
+  const view = viewOf(hours(), '2026-12-03T10:00', commute);
   assert.deepEqual(
     view.map((d) => [d.title, d.trips.map((t) => `${t.kind} ${t.when}`)]),
     [
@@ -69,19 +75,19 @@ test('commuteView: hoy solo lo que queda; mañana entero', () => {
     ],
   );
   // Un trayecto en curso todavía sale
-  assert.equal(commuteView(hours(), '2026-12-03T09:00', commute)[0].trips.length, 2);
+  assert.equal(viewOf(hours(), '2026-12-03T09:00', commute)[0].trips.length, 2);
   // Por la noche, hoy ya no queda nada
-  assert.deepEqual(commuteView(hours(), '2026-12-03T22:00', commute).map((d) => d.title), ['Mañana']);
+  assert.deepEqual(viewOf(hours(), '2026-12-03T22:00', commute).map((d) => d.title), ['Mañana']);
 });
 
 test('commuteView: si la vuelta es antes que la ida (turno de noche), va primero', () => {
-  const night: Commute = { ida: '21:00', vuelta: '06:30', minutes: 30 };
-  const [today] = commuteView(hours(), '2026-12-03T05:00', night);
+  const night: Commute = { ida: '21:00', vuelta: '06:30', minutes: 30, from: 'barcelona', to: 'barcelona' };
+  const [today] = viewOf(hours(), '2026-12-03T05:00', night);
   assert.deepEqual(today.trips.map((t) => t.kind), ['vuelta', 'ida']);
 });
 
 test('headline y textos', () => {
-  const view = commuteView(
+  const view = viewOf(
     hours({
       '2026-12-04T18:00': { level: 'rain', rainMm: 1.2, rainProb: 90 },
       '2026-12-04T08:00': { wetRoad: true },
@@ -109,8 +115,21 @@ test('headline y textos', () => {
 });
 
 test('parseCommute: solo lo que tiene buena pinta', () => {
-  assert.deepEqual(parseCommute({ ida: '07:30', vuelta: '19:15', minutes: 45 }), { ida: '07:30', vuelta: '19:15', minutes: 45 });
-  for (const bad of [null, 'x', {}, { ida: '7:30', vuelta: '19:15', minutes: 30 }, { ida: '07:30', vuelta: '25:00', minutes: 30 }, { ida: '07:30', vuelta: '19:15', minutes: 20 }]) {
+  // Lo guardado antes de la 0.13.0, sin zonas: Barcelona
+  assert.deepEqual(parseCommute({ ida: '07:30', vuelta: '19:15', minutes: 45 }), {
+    ida: '07:30', vuelta: '19:15', minutes: 45, from: 'barcelona', to: 'barcelona',
+  });
+  assert.deepEqual(parseCommute({ ida: '07:30', vuelta: '19:15', minutes: 45, from: 'sabadell', to: 'barcelona' }), {
+    ida: '07:30', vuelta: '19:15', minutes: 45, from: 'sabadell', to: 'barcelona',
+  });
+  for (const bad of [
+    null, 'x', {},
+    { ida: '7:30', vuelta: '19:15', minutes: 30 },
+    { ida: '07:30', vuelta: '25:00', minutes: 30 },
+    { ida: '07:30', vuelta: '19:15', minutes: 20 },
+    { ida: '07:30', vuelta: '19:15', minutes: 30, from: 'no-existe' },
+    { ida: '07:30', vuelta: '19:15', minutes: 30, to: 42 },
+  ]) {
     assert.equal(parseCommute(bad), null, JSON.stringify(bad));
   }
 });
@@ -154,7 +173,51 @@ test('franja: hoy desde ahora, ya terminada y pasada la medianoche', () => {
 });
 
 test('parseSpan', () => {
-  assert.deepEqual(parseSpan({ desde: '08:00', hasta: '16:00' }), { desde: '08:00', hasta: '16:00' });
+  assert.deepEqual(parseSpan({ desde: '08:00', hasta: '16:00' }), { desde: '08:00', hasta: '16:00', zone: 'barcelona' });
+  assert.deepEqual(parseSpan({ desde: '08:00', hasta: '16:00', zone: 'mataro' }), { desde: '08:00', hasta: '16:00', zone: 'mataro' });
+  assert.equal(parseSpan({ desde: '08:00', hasta: '16:00', zone: 'madrid' }), null);
   assert.equal(parseSpan({ desde: '08:00', hasta: '08:00' }), null);
   assert.equal(parseSpan({ desde: '8:00', hasta: '16:00' }), null);
+});
+
+test('zonas: la ida va de la salida a la llegada; la vuelta, al revés; una sola si es la misma', () => {
+  assert.deepEqual(tripZones({ from: 'sabadell', to: 'barcelona' }, 'ida'), ['sabadell', 'barcelona']);
+  assert.deepEqual(tripZones({ from: 'sabadell', to: 'barcelona' }, 'vuelta'), ['barcelona', 'sabadell']);
+  assert.deepEqual(tripZones({ from: 'barcelona', to: 'barcelona' }, 'ida'), ['barcelona']);
+});
+
+test('zonas: lo peor de las dos, y dónde si solo está en una', () => {
+  const route: Commute = { ...commute, from: 'sabadell', to: 'barcelona' };
+  const zones = zonesOf({
+    barcelona: hours({ '2026-12-04T18:00': { level: 'maybe', rainProb: 50, wind: 'gusts', gustKmh: 52 } }),
+    sabadell: hours({ '2026-12-04T18:00': { level: 'rain', rainMm: 1.4, rainProb: 70 }, '2026-12-04T08:00': { wetRoad: true } }),
+  });
+  // A las 22 h de hoy ya no queda ningún trayecto: solo mañana
+  const [manana] = commuteView(zones, '2026-12-03T22:00', route);
+  assert.equal(manana.title, 'Mañana');
+  const [ida, vuelta] = manana.trips;
+  // Ida 8:45: suelo mojado solo en Sabadell
+  assert.equal(ida.status!.wetRoad, true);
+  assert.equal(ida.status!.where, 'Sabadell');
+  assert.deepEqual(tripText(ida.status!), { label: 'Suelo mojado en Sabadell', detail: '' });
+  // Vuelta 18:00: llueve en Sabadell (1,4 mm) y puede llover en Barcelona -> lluvia, en Sabadell; la racha, de Barcelona
+  assert.equal(vuelta.status!.level, 'rain');
+  assert.equal(vuelta.status!.rainMm, 1.4);
+  assert.equal(vuelta.status!.where, 'Sabadell');
+  assert.equal(vuelta.status!.maxGust, 52);
+  assert.equal(manana.headline, 'Te mojas a la vuelta');
+  assert.deepEqual(tripText(vuelta.status!), { label: 'Llueve en Sabadell', detail: '1,4 mm' });
+
+  // Igual en las dos: sin «en ...»
+  const both = zonesOf({
+    barcelona: hours({ '2026-12-04T08:00': { level: 'rain', rainMm: 0.4 } }),
+    sabadell: hours({ '2026-12-04T08:00': { level: 'rain', rainMm: 0.9 } }),
+  });
+  const s = tripStatusIn(both, ['sabadell', 'barcelona'], ['2026-12-04T08:00']);
+  assert.equal(s!.where, undefined);
+  assert.equal(s!.rainMm, 0.9, 'la zona en la que más llueve');
+  // Seco en las dos: sin «en ...»
+  assert.equal(tripStatusIn(zonesOf({ barcelona: hours(), sabadell: hours() }), ['sabadell', 'barcelona'], ['2026-12-04T08:00'])!.where, undefined);
+  // Falta la previsión de una zona: no se sabe
+  assert.equal(tripStatusIn(zonesOf({ barcelona: hours() }), ['sabadell', 'barcelona'], ['2026-12-04T08:00']), null);
 });

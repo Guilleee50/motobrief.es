@@ -11,7 +11,8 @@
  *   GET  /api/beta/avisos    {clave, aviso}: clave pública VAPID y lo que tiene activado esta
  *                            sesión (o null). Solo con sesión
  *   POST /api/beta/avisos    {suscripcion: {endpoint, keys: {p256dh, auth}}, ida, vuelta, minutos,
- *                            dias}: activa o actualiza los avisos de esta sesión
+ *                            dias, origen, destino}: activa o actualiza los avisos de esta sesión
+ *                            (sin origen ni destino, Barcelona, como antes de la 0.13.0)
  *   POST /api/beta/avisos/quitar   los desactiva (y borra lo guardado)
  *   POST /api/beta/avisos/prueba   pide un aviso de prueba (lo envía motobrief-avisos)
  *   GET  /salud              healthcheck del contenedor
@@ -130,7 +131,13 @@ export function handler(db: DatabaseSync) {
         }
         if (route === 'POST /api/beta/avisos') {
           const sub = body?.suscripcion as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } | undefined;
-          const commute = parseCommute({ ida: body?.ida, vuelta: body?.vuelta, minutes: body?.minutos });
+          const commute = parseCommute({
+            ida: body?.ida,
+            vuelta: body?.vuelta,
+            minutes: body?.minutos,
+            from: body?.origen,
+            to: body?.destino,
+          });
           const endpoint = sub?.endpoint;
           if (
             !commute ||
@@ -146,7 +153,14 @@ export function handler(db: DatabaseSync) {
             db,
             token,
             { endpoint, p256dh: sub!.keys!.p256dh as string, auth: sub!.keys!.auth as string },
-            { ida: commute.ida, vuelta: commute.vuelta, minutos: commute.minutes, dias: body!.dias as string },
+            {
+              ida: commute.ida,
+              vuelta: commute.vuelta,
+              minutos: commute.minutes,
+              dias: body!.dias as string,
+              origen: commute.from,
+              destino: commute.to,
+            },
           );
           return send(res, 200, { aviso: alertFor(db, token) });
         }

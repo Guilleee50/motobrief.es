@@ -7,6 +7,13 @@ motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.13.0 — 2026-12-09
+
+- «Ida y vuelta» con zonas, para probadores: eliges de dónde sales y adónde vas (por ejemplo, de Sabadell a Barcelona). Cada trayecto mira la previsión de las dos zonas y se queda con lo peor; si solo llueve en una, te dice dónde («Llueve en Sabadell»).
+- La «Franja» también tiene su zona.
+- Los avisos usan tus zonas: «Ida a las 8:00: te mojas en Sabadell».
+- Si no habías elegido nada, empieza con tu zona de la portada. Lo que ya tenías guardado sigue igual, en Barcelona.
+
 ## 0.12.0 — 2026-12-09
 
 - motobrief llega a los alrededores de Barcelona: L'Hospitalet, Badalona, Santa Coloma, Cornellà, Sant Boi, El Prat, Castelldefels, Molins de Rei, Sant Cugat, Rubí, Martorell, Sabadell, Terrassa, Mollet, Granollers y Mataró. Cada una con su página (por ejemplo, `motobrief.es/sabadell`).
