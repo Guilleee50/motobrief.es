@@ -118,6 +118,30 @@ export function openDb(path: string): DatabaseSync {
       enviado    TEXT,              -- último día (AAAA-MM-DD) que se envió (o se intentó)
       prueba     TEXT               -- resumen de prueba pedido, pendiente de enviar
     );
+    -- Acierto (api/acierto.ts, desde la 0.17.0): lo que la web enseñó para cada hora y lo que
+    -- midió Meteocat. Horas locales de la zona ("YYYY-MM-DDTHH:00", la hora en que empieza).
+    CREATE TABLE IF NOT EXISTS previsiones (
+      zona     TEXT NOT NULL,
+      hora     TEXT NOT NULL,
+      plazo    TEXT NOT NULL,   -- 'hoy' (1 h antes) o 'vispera' (a las 21:00 del día anterior)
+      guardada TEXT NOT NULL,
+      nivel    TEXT NOT NULL,   -- dry, maybe o rain (rules.ts)
+      mojado   INTEGER NOT NULL,
+      mm       REAL NOT NULL,
+      prob     INTEGER,
+      viento   TEXT NOT NULL,   -- calm, gusts o strong
+      racha    REAL,
+      temp     REAL,
+      PRIMARY KEY (zona, hora, plazo)
+    );
+    CREATE TABLE IF NOT EXISTS medidas (
+      zona  TEXT NOT NULL,
+      hora  TEXT NOT NULL,
+      mm    REAL,               -- media de las estaciones de la zona
+      racha REAL,               -- km/h, la más fuerte
+      temp  REAL,               -- °C, la más baja
+      PRIMARY KEY (zona, hora)
+    );
     -- Claves VAPID (con las que motobrief firma sus avisos)
     CREATE TABLE IF NOT EXISTS ajustes (
       clave TEXT PRIMARY KEY,
