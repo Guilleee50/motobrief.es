@@ -7,6 +7,12 @@ motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.15.0 — 2026-12-09
+
+- Aviso de frío: cuando se prevén 3 °C o menos, motobrief avisa de que puede haber hielo, con un copo de nieve, igual que las rachas de viento: en la respuesta, en la lista de cada día y en la tabla hora a hora, que ahora también tiene la temperatura. No cambia el color ni la respuesta sobre la lluvia.
+- ¿Por qué 3 °C y no 0? Comparando dos inviernos con las estaciones de Meteocat: en los valles (Sabadell, Mollet, Granollers, Martorell) la previsión da las mañanas frías entre 1 y 2 °C más templadas de lo que son, y el asfalto, con el cielo despejado, está aún más frío que el aire. En Barcelona y la costa casi nunca saldrá.
+- Probadores: en «Ida y vuelta», en los avisos antes de salir y en el resumen de la mañana, también el frío.
+
 ## 0.14.1 — 2026-12-09
 
 - Debajo de «Mañana» (en la portada y en «Ida y vuelta»), un aviso: la previsión de mañana falla más que la de hoy, así que conviene volver a mirarla por la mañana. Medido con un año de pluviómetros de Meteocat: mirando la víspera, unos 15 días al año llueve sin aviso; mirando el mismo día, unos 10. Las reglas no cambian (avisar desde menos lluvia daba más avisos en falso que aciertos).

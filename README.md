@@ -1,6 +1,6 @@
 # motobrief.es
 
-¿Llueve para ir en moto? Previsión de lluvia y rachas de viento hora a hora en Barcelona y 16 municipios de alrededor, pensada para quien va en moto: si llueve, si puede llover, si el suelo sigue mojado y si sopla fuerte.
+¿Llueve para ir en moto? Previsión de lluvia y rachas de viento hora a hora en Barcelona y 16 municipios de alrededor, pensada para quien va en moto: si llueve, si puede llover, si el suelo sigue mojado, si sopla fuerte y si puede haber hielo.
 
 Web estática con [Astro](https://astro.build) y Tailwind CSS. La previsión viene de [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
 
@@ -76,6 +76,7 @@ La consulta pide dos modelos a la vez (`models=best_match,meteofrance_arome_fran
 - **mm de lluvia**: AROME HD de Météo-France (1,5 km). No da probabilidad y llega a unas 42-48 h vista; en las horas que no cubre se usan los mm de `best_match`.
 - **Probabilidad**: `best_match` (el modelo por defecto de Open-Meteo).
 - **Rachas de viento** (`wind_gusts_10m`): AROME HD, y `best_match` en las horas que no cubre. Aviso de «Rachas» desde 50 km/h y «Rachas fuertes» desde 65: AROME HD exagera las rachas, y con esos umbrales avisa unos 47 y 14 días al año. Frente a `best_match` (umbral 45, el anterior) avisa los mismos días, detecta más (77 % frente a 66 % de las horas con rachas reales ≥ 40) y da la mitad de falsas alarmas (12 % frente a 26 %) (`tools/comparar-viento.py`, resultados en su cabecera).
+- **Temperatura** (`temperature_2m`, desde la 0.15.0): AROME HD, y `best_match` donde no llega. Es la del momento de cada marca, así que la de una hora es la más baja de sus dos marcas. Aviso de «Frío: puede haber hielo» con 3 °C o menos (`THRESHOLDS.coldC`): en los valles la previsión da las mañanas frías 1,2-2 °C más templadas de lo medido, y con 3 °C se cogen casi todas las mañanas con el aire a 1 °C o menos (`tools/comparar-hielo.py`, dos inviernos, resultados en su cabecera). No cambia el color ni la respuesta de lluvia: va aparte, como las rachas.
 
 Se eligió así comparando un año de previsiones con los pluviómetros de Meteocat en Barcelona (`tools/comparar-modelos.py`, resultados en su cabecera): detecta más horas de lluvia y da menos falsas alarmas que `best_match` solo. Para repetir la comparación (p. ej. antes de cambiar umbrales o modelos):
 

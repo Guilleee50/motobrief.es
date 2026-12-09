@@ -1,5 +1,16 @@
 import type { ForecastView } from './view.ts';
-import { spells, windSpells, type HourStatus, type RainLevel, type Spell, type WindLevel, type WindSpell } from './rules.ts';
+import {
+  coldSpells,
+  degrees,
+  spells,
+  windSpells,
+  type ColdSpell,
+  type HourStatus,
+  type RainLevel,
+  type Spell,
+  type WindLevel,
+  type WindSpell,
+} from './rules.ts';
 import { dayOf, hourOf } from './time.ts';
 
 /** Textos de la pantalla principal: la respuesta, en una frase, y qué hacer. */
@@ -12,6 +23,17 @@ export interface Verdict {
   wind?: string;
   /** Consejo, solo si hay rachas ahora mismo (según lo peor del tramo, como el texto) */
   windAdvice?: string;
+  /** Frío (puede haber hielo) de ahora o el próximo */
+  cold?: string;
+  /** Consejo, solo si hace frío ahora mismo */
+  coldAdvice?: string;
+}
+
+export const COLD_ADVICE = 'Puede haber hielo en zonas de sombra, puentes y rotondas: frena y tumba con suavidad.';
+
+/** "Frío (1 °C)", con la más baja del tramo */
+export function coldText(spell: Pick<ColdSpell, 'minTemp'>): string {
+  return `Frío (${degrees(spell.minTemp)})`;
 }
 
 const WIND_TEXT: Record<Exclude<WindLevel, 'calm'>, string> = {
@@ -66,7 +88,7 @@ function rainAhead(next: Spell, all: Spell[], today: string): string {
 
 /** Qué decir del momento actual, a partir de las horas de hoy y mañana. */
 export function verdict(view: ForecastView): Verdict {
-  const { current, ahead, upcoming, upcomingWind } = view;
+  const { current, ahead, upcoming, upcomingWind, upcomingCold } = view;
   const today = dayOf(current.time);
   const all = spells(ahead);
   const result: Verdict = { level: current.level, ...rainVerdict(view, all, upcoming, today) };
@@ -78,6 +100,15 @@ export function verdict(view: ForecastView): Verdict {
   } else if (upcomingWind) {
     const day = dayOf(upcomingWind.from) === today ? '' : 'mañana ';
     result.wind = `${gustText(upcomingWind)} ${day}${range(upcomingWind)}`;
+  }
+
+  if (current.cold) {
+    const now = coldSpells(ahead)[0];
+    result.cold = `${coldText(now)} hasta ${at(now.to, today, true)}`;
+    result.coldAdvice = COLD_ADVICE;
+  } else if (upcomingCold) {
+    const day = dayOf(upcomingCold.from) === today ? '' : 'mañana ';
+    result.cold = `${coldText(upcomingCold)} ${day}${range(upcomingCold)}: puede haber hielo`;
   }
   return result;
 }

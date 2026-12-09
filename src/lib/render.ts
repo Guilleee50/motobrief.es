@@ -1,8 +1,8 @@
 import type { Forecast } from './forecast.ts';
 import { zoneById } from './zones.ts';
-import { assess, segments, windSpells, type HourStatus, type Segment } from './rules.ts';
+import { assess, coldSpells, degrees, segments, windSpells, type HourStatus, type Segment } from './rules.ts';
 import { dayLabel, hourOf } from './time.ts';
-import { endHour, gustText, range, verdict, type Verdict } from './verdict.ts';
+import { coldText, endHour, gustText, range, verdict, type Verdict } from './verdict.ts';
 import { selectView, TOMORROW_NOTE } from './view.ts';
 
 // Clases completas (no generadas) para que Tailwind las encuentre al compilar
@@ -34,6 +34,24 @@ export function windIcon(className: string): SVGSVGElement {
   return svg;
 }
 
+/** Icono de frío (copo de nieve), del color del texto que lo rodea */
+export function coldIcon(className: string): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', className);
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', 'M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3');
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', '2');
+  path.setAttribute('stroke-linecap', 'round');
+  path.setAttribute('stroke-linejoin', 'round');
+  svg.append(path);
+  return svg;
+}
+
 const fill = (s: { level: keyof typeof FILL; wetRoad: boolean }) => FILL[s.wetRoad ? 'wet' : s.level];
 
 /** Nombre de un tramo o de una hora */
@@ -52,6 +70,14 @@ function heroParts(v: Verdict): HTMLElement[] {
     if (v.windAdvice) text.append(el('p', 'mt-1', v.windAdvice));
     wind.append(windIcon('mt-px size-[22px] flex-none'), text);
     parts.push(wind);
+  }
+  if (v.cold) {
+    const cold = el('div', 'flex max-w-md gap-2.5');
+    const text = el('div');
+    text.append(el('p', 'font-bold', v.cold));
+    if (v.coldAdvice) text.append(el('p', 'mt-1', v.coldAdvice));
+    cold.append(coldIcon('mt-px size-[22px] flex-none'), text);
+    parts.push(cold);
   }
   return parts;
 }
@@ -105,6 +131,9 @@ function list(segs: Segment[], hours: HourStatus[]): HTMLElement {
   for (const w of windSpells(hours)) {
     ul.append(row(windIcon('size-3.5 flex-none text-wind'), hoursText(w), gustText(w)));
   }
+  for (const c of coldSpells(hours)) {
+    ul.append(row(coldIcon('size-3.5 flex-none'), hoursText(c), `${coldText(c)}: puede haber hielo`));
+  }
   return ul;
 }
 
@@ -117,7 +146,7 @@ function hourTable(day: string, hours: HourStatus[], open: boolean): HTMLElement
 
   const table = el('table', 'w-full text-left tabular-nums');
   const head = el('tr', 'text-muted');
-  for (const [i, text] of ['Hora', 'Estado', 'mm', 'Prob.', 'Racha'].entries()) {
+  for (const [i, text] of ['Hora', 'Estado', 'mm', 'Prob.', 'Racha', 'Temp.'].entries()) {
     const th = el('th', `py-1.5 font-medium ${i > 1 ? 'pl-2 text-right' : ''}`, text);
     th.scope = 'col';
     head.append(th);
@@ -134,10 +163,11 @@ function hourTable(day: string, hours: HourStatus[], open: boolean): HTMLElement
     tr.append(el('td', 'pl-2 text-right', s.rainMm > 0 ? mm.format(s.rainMm) : '–'));
     tr.append(el('td', 'pl-2 text-right whitespace-nowrap', s.rainProb === null ? '–' : `${s.rainProb} %`));
     tr.append(el('td', `pl-2 text-right ${s.wind === 'calm' ? '' : 'font-bold text-wind'}`, gust));
+    tr.append(el('td', `pl-2 text-right whitespace-nowrap ${s.cold ? 'font-bold' : ''}`, s.tempC === null ? '–' : degrees(s.tempC)));
     body.append(tr);
   }
   table.append(thead, body);
-  details.append(table, el('p', 'mt-2 text-xs text-muted', 'Racha máxima en km/h.'));
+  details.append(table, el('p', 'mt-2 text-xs text-muted', 'Racha máxima en km/h. Temperatura: la más baja de la hora.'));
   return details;
 }
 

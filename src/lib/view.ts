@@ -1,5 +1,5 @@
-import type { HourStatus, Spell, WindSpell } from './rules.ts';
-import { spells, windSpells } from './rules.ts';
+import type { ColdSpell, HourStatus, Spell, WindSpell } from './rules.ts';
+import { coldSpells, spells, windSpells } from './rules.ts';
 import { dayOf, hourOf } from './time.ts';
 
 /**
@@ -22,6 +22,8 @@ export interface ForecastView {
   upcoming?: Spell;
   /** Próximo tramo con aviso de viento después de la hora actual */
   upcomingWind?: WindSpell;
+  /** Próximo tramo con frío después de la hora actual */
+  upcomingCold?: ColdSpell;
 }
 
 /** Elige qué horas se enseñan: desde ahora hasta las 23 h de hoy, y mañana de 6 a 23 h. */
@@ -41,6 +43,7 @@ export function selectView(statuses: HourStatus[], now: string): ForecastView {
     ahead,
     upcoming: spells(ahead.slice(1))[0],
     upcomingWind: windSpells(ahead.slice(1))[0],
+    upcomingCold: coldSpells(ahead.slice(1))[0],
   };
   if (tomorrowDay) {
     const hours = ahead.filter((s) => dayOf(s.time) === tomorrowDay && hourOf(s.time) >= FIRST_HOUR);

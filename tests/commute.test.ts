@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   byZone,
+  coldTripText,
   commuteView,
   headline,
   nextDay,
@@ -60,6 +61,8 @@ test('tripStatus: lo peor de las horas del trayecto', () => {
     maxProb: 70,
     wind: 'gusts',
     maxGust: 55,
+    minTemp: null,
+    cold: false,
   });
   assert.equal(tripStatus(byTime, ['2026-12-05T08:00']), null, 'fuera de la previsión');
 });
@@ -220,4 +223,18 @@ test('zonas: lo peor de las dos, y dónde si solo está en una', () => {
   assert.equal(tripStatusIn(zonesOf({ barcelona: hours(), sabadell: hours() }), ['sabadell', 'barcelona'], ['2026-12-04T08:00'])!.where, undefined);
   // Falta la previsión de una zona: no se sabe
   assert.equal(tripStatusIn(zonesOf({ barcelona: hours() }), ['sabadell', 'barcelona'], ['2026-12-04T08:00']), null);
+});
+
+test('frío en el trayecto: la más baja de sus horas y de sus zonas', () => {
+  const zones = zonesOf({
+    barcelona: hours({ '2026-12-03T08:00': { tempC: 6 } }),
+    sabadell: hours({ '2026-12-03T08:00': { tempC: 2.4, cold: true }, '2026-12-03T09:00': { tempC: 1.2, cold: true } }),
+  });
+  const s = tripStatusIn(zones, ['sabadell', 'barcelona'], ['2026-12-03T08:00', '2026-12-03T09:00']);
+  assert.equal(s?.minTemp, 1.2);
+  assert.equal(s?.cold, true);
+  assert.equal(coldTripText(s!), 'Frío (1 °C): puede haber hielo');
+  const bcn = tripStatusIn(zones, ['barcelona'], ['2026-12-03T08:00']);
+  assert.equal(bcn?.cold, false);
+  assert.equal(coldTripText(bcn!), null);
 });

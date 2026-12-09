@@ -1,7 +1,7 @@
 /**
  * Avisos de motobrief (contenedor motobrief-avisos): LEAD_MINUTES antes de cada trayecto de
  * los probadores que los han activado, si en ese trayecto llueve, puede llover, el suelo está
- * mojado o hay rachas. Si está seco, nada.
+ * mojado, hay rachas o hace frío para que haya hielo. Si está seco, nada.
  *
  * Cada TICK_MS mira qué trayectos empiezan dentro de LEAD_MINUTES y no se han mirado todavía
  * ese día (ida_dia / vuelta_dia en la base de datos). Si hay alguno, pide la previsión de sus
@@ -34,8 +34,8 @@ import {
 } from './db.ts';
 import { sendPush, type PushResult } from './push.ts';
 import { assess, type HourStatus } from '../src/lib/rules.ts';
-import { nextDay, nowInZone, tripHours, tripStatusIn, tripText, tripZones, windText, type TripStatus } from '../src/lib/commute.ts';
-import { verdict, type Verdict } from '../src/lib/verdict.ts';
+import { coldTripText, nextDay, nowInZone, tripHours, tripStatusIn, tripText, tripZones, windText, type TripStatus } from '../src/lib/commute.ts';
+import { COLD_ADVICE, verdict, type Verdict } from '../src/lib/verdict.ts';
 import { selectView } from '../src/lib/view.ts';
 import { fromOpenMeteo } from '../src/lib/sources/open-meteo.ts';
 import { DEFAULT_ZONE, zoneApiPath, zoneById, zonePath } from '../src/lib/zones.ts';
@@ -95,9 +95,11 @@ export interface Message {
   body: string;
 }
 
-/** El aviso de un trayecto; null si no hay nada que avisar (seco, sin suelo mojado ni rachas) */
+/** El aviso de un trayecto; null si no hay nada que avisar (seco, sin suelo mojado, rachas ni frío) */
 export function tripMessage(kind: Kind, time: string, s: TripStatus): Message | null {
   const wind = windText(s);
+  const cold = coldTripText(s);
+  const extra = [wind, cold].filter(Boolean).map((t) => ` ${t}.`).join('');
   const trip = `${kind === 'ida' ? 'Ida' : 'Vuelta'} ${at(time)}`;
   let what: string;
   let body: string;
@@ -115,12 +117,16 @@ export function tripMessage(kind: Kind, time: string, s: TripStatus): Message | 
     body = 'Ha llovido hace poco: cuidado con la pintura, las tapas y las vías.';
   } else if (wind) {
     what = s.wind === 'strong' ? 'rachas fuertes' : 'rachas de viento';
-    body = `${wind}. Cuidado al adelantar a camiones y en los puentes.`;
+    body = `${wind}. Cuidado al adelantar a camiones y en los puentes.${cold ? ` ${cold}.` : ''}`;
+    return { title: `${trip}: ${what}`, body };
+  } else if (cold && s.minTemp !== null) {
+    what = 'frío, puede haber hielo';
+    body = `${s.minTemp <= 0 ? 'Bajo cero' : `Hasta ${Math.round(s.minTemp)} °C`} en el trayecto. ${COLD_ADVICE}`;
     return { title: `${trip}: ${what}`, body };
   } else {
     return null;
   }
-  if (wind) body += ` ${wind}.`;
+  body += extra;
   return { title: `${trip}: ${what}${where}`, body };
 }
 
@@ -134,7 +140,7 @@ export function routeText(a: Pick<AlertRow, 'origen' | 'destino'>): string {
 export function testMessage(a: Pick<AlertRow, 'ida' | 'vuelta' | 'origen' | 'destino'>): Message {
   return {
     title: 'Avisos de motobrief activados',
-    body: `Así te llegará el aviso, ${LEAD_MINUTES} minutos antes de salir (${at(a.ida)} y ${at(a.vuelta)}, ${routeText(a)}), si va a llover, el suelo está mojado o hay rachas. Si está seco, nada.`,
+    body: `Así te llegará el aviso, ${LEAD_MINUTES} minutos antes de salir (${at(a.ida)} y ${at(a.vuelta)}, ${routeText(a)}), si va a llover, el suelo está mojado, hay rachas o puede haber hielo. Si está seco, nada.`,
   };
 }
 
@@ -172,15 +178,15 @@ export function tripsLine(
     if (toMinutes(`${today}T${a[kind]}`) <= toMinutes(now)) continue;
     const s = tripStatusIn(zones, tripZones({ from: a.origen, to: a.destino }, kind), tripHours(today, a[kind], a.minutos));
     if (!s) continue;
-    const wind = windText(s);
-    parts.push(`${kind === 'ida' ? 'Ida' : 'Vuelta'} ${at(a[kind])}: ${lowerFirst(tripText(s).label)}${wind ? `, ${lowerFirst(wind)}` : ''}.`);
+    const wind = [windText(s), coldTripText(s)].filter(Boolean).map((t) => lowerFirst(t!)).join(', ');
+    parts.push(`${kind === 'ida' ? 'Ida' : 'Vuelta'} ${at(a[kind])}: ${lowerFirst(tripText(s).label)}${wind ? `, ${wind}` : ''}.`);
   }
   return parts.length ? parts.join(' ') : null;
 }
 
 /** "Sabadell: seco hasta las 18 h" + el detalle de la portada, las rachas y los trayectos */
 export function summaryMessage(zoneName: string, v: Verdict, trips: string | null): Message {
-  const body = [v.detail, v.wind ? `${v.wind}.` : '', trips ?? ''].filter(Boolean).join(' ');
+  const body = [v.detail, v.wind ? `${v.wind}.` : '', v.cold ? `${v.cold}.` : '', trips ?? ''].filter(Boolean).join(' ');
   return { title: `${zoneName}: ${lowerFirst(v.headline)}`, body };
 }
 

@@ -8,7 +8,19 @@
  * mira las de 8 y 9 h. De esas horas se queda con lo peor (lluvia > puede llover > suelo mojado
  * > seco, y la racha más fuerte), con las mismas reglas que la portada (rules.ts).
  */
-import { segments, windSpells, type HourStatus, type RainLevel, type Segment, type WindLevel, type WindSpell } from './rules.ts';
+import {
+  coldSpells,
+  degrees,
+  isCold,
+  segments,
+  windSpells,
+  type ColdSpell,
+  type HourStatus,
+  type RainLevel,
+  type Segment,
+  type WindLevel,
+  type WindSpell,
+} from './rules.ts';
 import { DEFAULT_ZONE, zoneById } from './zones.ts';
 
 export interface Commute {
@@ -84,6 +96,10 @@ export interface TripStatus {
   maxProb: number;
   wind: WindLevel;
   maxGust: number | null;
+  /** Temperatura más baja del trayecto (°C), si se sabe */
+  minTemp: number | null;
+  /** Frío: puede haber hielo */
+  cold: boolean;
   /**
    * Con dos zonas, el nombre de la única en la que está lo peor (lluvia, puede llover o suelo
    * mojado): «Llueve en Sabadell». Sin él, es igual en las dos (o solo hay una zona).
@@ -109,6 +125,8 @@ export function tripStatus(byTime: Map<string, HourStatus>, hours: string[]): Tr
   const all = hs as HourStatus[];
   const level = worst(RAIN_ORDER, all.map((h) => h.level));
   const gusts = all.map((h) => h.gustKmh).filter((g): g is number => g !== null);
+  const temps = all.map((h) => h.tempC).filter((t): t is number => t != null);
+  const minTemp = temps.length ? Math.min(...temps) : null;
   return {
     level,
     wetRoad: level !== 'rain' && all.some((h) => h.wetRoad),
@@ -116,6 +134,8 @@ export function tripStatus(byTime: Map<string, HourStatus>, hours: string[]): Tr
     maxProb: Math.max(...all.map((h) => h.rainProb ?? 0)),
     wind: worst(WIND_ORDER, all.map((h) => h.wind)),
     maxGust: gusts.length ? Math.max(...gusts) : null,
+    minTemp,
+    cold: isCold(minTemp),
   };
 }
 
@@ -138,6 +158,8 @@ export function tripStatusIn(zones: ZoneStatuses, ids: string[], hours: string[]
   const worstOnes = all.filter((s) => rainRank(s) === top);
   const level = worst(RAIN_ORDER, all.map((s) => s.level));
   const gusts = all.map((s) => s.maxGust).filter((g): g is number => g !== null);
+  const temps = all.map((s) => s.minTemp).filter((t): t is number => t !== null);
+  const minTemp = temps.length ? Math.min(...temps) : null;
   const merged: TripStatus = {
     level,
     wetRoad: level !== 'rain' && all.some((s) => s.wetRoad),
@@ -145,6 +167,8 @@ export function tripStatusIn(zones: ZoneStatuses, ids: string[], hours: string[]
     maxProb: Math.max(...all.map((s) => s.maxProb)),
     wind: worst(WIND_ORDER, all.map((s) => s.wind)),
     maxGust: gusts.length ? Math.max(...gusts) : null,
+    minTemp,
+    cold: isCold(minTemp),
   };
   if (top > 0 && worstOnes.length === 1) merged.where = zoneById(ids[all.indexOf(worstOnes[0])])?.name;
   return merged;
@@ -217,6 +241,12 @@ export function windText(s: TripStatus): string | null {
   return `${s.wind === 'strong' ? 'Rachas fuertes' : 'Rachas'} de ${Math.round(s.maxGust)} km/h`;
 }
 
+/** Frío del trayecto si hay aviso: "Frío (1 °C): puede haber hielo" */
+export function coldTripText(s: Pick<TripStatus, 'cold' | 'minTemp'>): string | null {
+  if (!s.cold || s.minTemp === null) return null;
+  return `Frío (${degrees(s.minTemp)}): puede haber hielo`;
+}
+
 const which = (kinds: Trip['kind'][]) =>
   kinds.length === 2 ? 'a la ida y a la vuelta' : kinds[0] === 'ida' ? 'a la ida' : 'a la vuelta';
 
@@ -264,6 +294,7 @@ export interface SpanDay {
   /** Tramos seguidos de horas iguales (seco, suelo mojado, puede llover, lluvia) */
   parts: Segment[];
   winds: WindSpell[];
+  colds: ColdSpell[];
   /** La previsión no llega al final de la franja */
   incomplete: boolean;
   headline: string;
@@ -307,6 +338,7 @@ export function spanView(statuses: HourStatus[], now: string, span: Span): SpanD
       when: `${clock(fromMinutes(start).slice(11, 16))} a ${clock(fromMinutes(end).slice(11, 16))}`,
       parts,
       winds: windSpells(known),
+      colds: coldSpells(known),
       incomplete,
       headline: spanHeadline(parts, incomplete),
     });
@@ -317,6 +349,11 @@ export function spanView(statuses: HourStatus[], now: string, span: Span): SpanD
 /** "Rachas de hasta 55 km/h de 14 a 16 h" */
 export function spanWindText(w: WindSpell): string {
   return `${w.level === 'strong' ? 'Rachas fuertes' : 'Rachas'} de hasta ${Math.round(w.maxGust)} km/h, de ${hourRange(w)}`;
+}
+
+/** "Frío (1 °C) de 6 a 9 h: puede haber hielo" */
+export function spanColdText(c: ColdSpell): string {
+  return `Frío (${degrees(c.minTemp)}) de ${hourRange(c)}: puede haber hielo`;
 }
 
 /** "de 12 a 14 h" de un tramo */

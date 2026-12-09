@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { assess, nextHour, rainLevel, spells, THRESHOLDS, windLevel, windSpells } from '../src/lib/rules.ts';
+import { assess, coldSpells, degrees, nextHour, rainLevel, spells, THRESHOLDS, windLevel, windSpells } from '../src/lib/rules.ts';
 import type { HourData } from '../src/lib/forecast.ts';
 
 const h = (hour: number, rainMm = 0, rainProb: number | null = 0, gustKmh: number | null = 10): HourData => ({
@@ -76,4 +76,16 @@ test('assess: el viento no cambia el nivel de lluvia', () => {
 
 test('nextHour: cambia de día y de mes', () => {
   assert.equal(nextHour('2026-11-30T23:00'), '2026-12-01T00:00');
+});
+
+test('frío: desde 3 °C o menos (tools/comparar-hielo.py), en tramos con la más baja', () => {
+  assert.equal(THRESHOLDS.coldC, 3);
+  const temps = [5, 3.4, 3, 0.6, -1.2, 2.9, 4, null];
+  const statuses = assess(temps.map((t, i) => ({ ...h(i + 4), tempC: t })));
+  assert.deepEqual(statuses.map((s) => s.cold), [false, false, true, true, true, true, false, false]);
+  assert.deepEqual(coldSpells(statuses), [{ from: '2026-11-28T06:00', to: '2026-11-28T10:00', minTemp: -1.2 }]);
+  // Sin temperatura (fuente antigua en caché), sin aviso
+  assert.equal(assess([h(6)])[0].cold, false);
+  assert.equal(assess([h(6)])[0].tempC, null);
+  assert.deepEqual([degrees(-1.2), degrees(-0.3), degrees(2.6)], ['-1 °C', '0 °C', '3 °C']);
 });

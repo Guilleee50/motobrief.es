@@ -1,7 +1,7 @@
 /** Pinta «Ida y vuelta» y «Franja» (la lógica está en commute.ts). */
-import { partRange, spanWindText, tripText, windText, type CommuteDay, type SpanDay, type Trip } from './commute.ts';
+import { coldTripText, partRange, spanColdText, spanWindText, tripText, windText, type CommuteDay, type SpanDay, type Trip } from './commute.ts';
 import type { Segment } from './rules.ts';
-import { el, windIcon } from './render.ts';
+import { coldIcon, el, windIcon } from './render.ts';
 import { dayLabel } from './time.ts';
 import { TOMORROW_NOTE } from './view.ts';
 
@@ -29,6 +29,12 @@ function trip(t: Trip): HTMLElement {
       const w = el('p', 'flex items-center gap-1.5 text-sm font-semibold');
       w.append(windIcon('size-4 flex-none text-wind'), wind);
       body.append(w);
+    }
+    const cold = coldTripText(s);
+    if (cold) {
+      const c = el('p', 'flex items-center gap-1.5 text-sm font-semibold');
+      c.append(coldIcon('size-4 flex-none'), cold);
+      body.append(c);
     }
   }
   li.append(body);
@@ -72,6 +78,11 @@ export function renderSpan(target: HTMLElement, days: SpanDay[]): void {
       for (const w of d.winds) {
         const li = el('li', 'flex items-center gap-3 border-t border-line py-2.5 text-sm font-semibold');
         li.append(windIcon('size-4 flex-none text-wind'), spanWindText(w));
+        items.push(li);
+      }
+      for (const c of d.colds) {
+        const li = el('li', 'flex items-center gap-3 border-t border-line py-2.5 text-sm font-semibold');
+        li.append(coldIcon('size-4 flex-none'), spanColdText(c));
         items.push(li);
       }
       const note = d.incomplete ? `${d.when} · la previsión aún no llega al final` : d.when;
