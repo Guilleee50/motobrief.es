@@ -4,6 +4,7 @@ import { assess, coldSpells, degrees, segments, windSpells, type HourStatus, typ
 import { dayLabel, hourOf } from './time.ts';
 import { coldText, endHour, gustText, range, verdict, type Verdict } from './verdict.ts';
 import { selectView, TOMORROW_NOTE } from './view.ts';
+import { hourCharts } from './charts.ts';
 
 // Clases completas (no generadas) para que Tailwind las encuentre al compilar
 const FILL = { dry: 'bg-dry', maybe: 'bg-maybe', rain: 'bg-rain', wet: 'bg-wet' };
@@ -167,6 +168,8 @@ function hourTable(day: string, hours: HourStatus[], open: boolean): HTMLElement
     body.append(tr);
   }
   table.append(thead, body);
+  const charts = hourCharts(hours);
+  if (charts) details.append(charts);
   details.append(table, el('p', 'mt-2 text-xs text-muted', 'Racha máxima en km/h. Temperatura: la más baja de la hora.'));
   return details;
 }
