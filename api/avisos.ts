@@ -4,9 +4,10 @@
  * mojado o hay rachas. Si está seco, nada.
  *
  * Cada TICK_MS mira qué trayectos empiezan dentro de LEAD_MINUTES y no se han mirado todavía
- * ese día (ida_dia / vuelta_dia en la base de datos). Si hay alguno, pide la previsión al nginx
- * de la web (la misma /api/lluvia con caché que ve todo el mundo, por la red interna) y la evalúa
- * con las mismas reglas que «Ida y vuelta» (src/lib/commute.ts). Si el proceso estuvo parado,
+ * ese día (ida_dia / vuelta_dia en la base de datos). Si hay alguno, pide la previsión de sus
+ * zonas (salida y llegada) al nginx de la web (la misma /api/lluvia[/<zona>] con caché que ve
+ * todo el mundo, por la red interna) y la evalúa con las mismas reglas que «Ida y vuelta»
+ * (src/lib/commute.ts): lo peor del trayecto en las dos zonas. Si el proceso estuvo parado,
  * avisa igual mientras el trayecto no haya empezado.
  *
  * Es el único contenedor de motobrief con salida a Internet, y solo envía a los servicios de
@@ -17,9 +18,9 @@ import type { DatabaseSync } from 'node:sqlite';
 import { clearTest, deleteEndpoint, listAlerts, markChecked, openDb, vapidKeys, type AlertRow } from './db.ts';
 import { sendPush, type PushResult } from './push.ts';
 import { assess, type HourStatus } from '../src/lib/rules.ts';
-import { nextDay, nowInZone, tripHours, tripStatus, windText, type TripStatus } from '../src/lib/commute.ts';
+import { nextDay, nowInZone, tripHours, tripStatusIn, tripZones, windText, type TripStatus } from '../src/lib/commute.ts';
 import { fromOpenMeteo } from '../src/lib/sources/open-meteo.ts';
-import { DEFAULT_ZONE as zone } from '../src/lib/zones.ts';
+import { DEFAULT_ZONE, zoneApiPath, zoneById } from '../src/lib/zones.ts';
 import { LEAD_MINUTES } from '../src/lib/avisos.ts';
 
 export { LEAD_MINUTES };
@@ -82,6 +83,8 @@ export function tripMessage(kind: Kind, time: string, s: TripStatus): Message | 
   const trip = `${kind === 'ida' ? 'Ida' : 'Vuelta'} ${at(time)}`;
   let what: string;
   let body: string;
+  // Con dos zonas, si lo peor está solo en una: «te mojas en Sabadell»
+  const where = s.where ? ` en ${s.where}` : '';
   if (s.level === 'rain') {
     what = 'te mojas';
     body = `${s.rainMm > 0 ? `Lluvia en el trayecto: ${mm.format(s.rainMm)} mm` : `Lluvia muy probable (${s.maxProb} %)`}. Traje de agua y más distancia de frenado.`;
@@ -100,13 +103,20 @@ export function tripMessage(kind: Kind, time: string, s: TripStatus): Message | 
     return null;
   }
   if (wind) body += ` ${wind}.`;
-  return { title: `${trip}: ${what}`, body };
+  return { title: `${trip}: ${what}${where}`, body };
 }
 
-export function testMessage(a: Pick<AlertRow, 'ida' | 'vuelta'>): Message {
+const zoneName = (id: string) => zoneById(id)?.name ?? id;
+
+/** "Sabadell ↔ Barcelona", o solo "Barcelona" si es la misma */
+export function routeText(a: Pick<AlertRow, 'origen' | 'destino'>): string {
+  return a.origen === a.destino ? zoneName(a.origen) : `${zoneName(a.origen)} ↔ ${zoneName(a.destino)}`;
+}
+
+export function testMessage(a: Pick<AlertRow, 'ida' | 'vuelta' | 'origen' | 'destino'>): Message {
   return {
     title: 'Avisos de motobrief activados',
-    body: `Así te llegará el aviso, ${LEAD_MINUTES} minutos antes de salir (${at(a.ida)} y ${at(a.vuelta)}), si va a llover, el suelo está mojado o hay rachas. Si está seco, nada.`,
+    body: `Así te llegará el aviso, ${LEAD_MINUTES} minutos antes de salir (${at(a.ida)} y ${at(a.vuelta)}, ${routeText(a)}), si va a llover, el suelo está mojado o hay rachas. Si está seco, nada.`,
   };
 }
 
@@ -118,7 +128,8 @@ const OPEN_URL = '/beta/ida-y-vuelta';
 interface Deps {
   db: DatabaseSync;
   privateJwk: string;
-  loadForecast: () => Promise<HourStatus[]>;
+  /** Previsión de una zona (id de zones.ts), ya evaluada con sus reglas */
+  loadForecast: (zone: string) => Promise<HourStatus[]>;
   send: (a: AlertRow, payload: unknown, ttlSeconds: number) => Promise<PushResult>;
   now: () => string;
   log: (msg: string) => void;
@@ -128,7 +139,12 @@ interface Deps {
 export async function tick(d: Deps): Promise<void> {
   const now = d.now();
   const alerts = listAlerts(d.db);
-  let statuses: HourStatus[] | null = null;
+  // Cada zona se pide una vez por vuelta, y solo si algún trayecto la necesita
+  const forecasts = new Map<string, Map<string, HourStatus>>();
+  const forecastFor = async (zone: string) => {
+    if (!forecasts.has(zone)) forecasts.set(zone, new Map((await d.loadForecast(zone)).map((h) => [h.time, h])));
+    return forecasts.get(zone)!;
+  };
   for (const a of alerts) {
     const short = `aviso …${a.endpoint.slice(-8)}`;
     if (a.prueba) {
@@ -142,8 +158,9 @@ export async function tick(d: Deps): Promise<void> {
     }
     for (const trip of dueTrips(a, now)) {
       // Sin previsión no se marca: se reintenta en la siguiente vuelta
-      statuses ??= await d.loadForecast();
-      const s = tripStatus(new Map(statuses.map((h) => [h.time, h])), tripHours(trip.day, trip.time, a.minutos));
+      const zones = tripZones({ from: a.origen, to: a.destino }, trip.kind);
+      const byZone = new Map(await Promise.all(zones.map(async (z) => [z, await forecastFor(z)] as const)));
+      const s = tripStatusIn(byZone, zones, tripHours(trip.day, trip.time, a.minutos));
       if (!s) {
         d.log(`${short}: sin previsión para ${trip.kind} del ${trip.day}`);
         continue;
@@ -167,14 +184,17 @@ export async function tick(d: Deps): Promise<void> {
 if (import.meta.main) {
   const db = openDb(process.env.MOTOBRIEF_DB ?? '/data/motobrief.db');
   const { privateJwk } = vapidKeys(db);
+  // La de Barcelona (/api/lluvia); las demás zonas cuelgan de ella (/api/lluvia/<zona>)
   const forecastUrl = process.env.FORECAST_URL ?? 'http://motobrief:8080/api/lluvia';
   const heartbeat = process.env.HEARTBEAT_FILE ?? '/tmp/latido';
   const deps: Deps = {
     db,
     privateJwk,
-    loadForecast: async () => {
-      const res = await fetch(forecastUrl, { signal: AbortSignal.timeout(10_000) });
-      if (!res.ok) throw new Error(`Previsión: HTTP ${res.status}`);
+    loadForecast: async (id) => {
+      const zone = zoneById(id) ?? DEFAULT_ZONE;
+      const url = forecastUrl + zoneApiPath(zone).slice(zoneApiPath(DEFAULT_ZONE).length);
+      const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) throw new Error(`Previsión de ${zone.id}: HTTP ${res.status}`);
       return assess(fromOpenMeteo(await res.json(), zone.id).hours, zone.gusts);
     },
     send: async (a, payload, ttl) => {
@@ -187,7 +207,7 @@ if (import.meta.main) {
         return 'error';
       }
     },
-    now: () => nowInZone(zone.timezone),
+    now: () => nowInZone(DEFAULT_ZONE.timezone),
     log: (msg) => console.log(msg),
   };
   console.log(`motobrief-avisos en marcha: ${LEAD_MINUTES} min antes de cada trayecto`);

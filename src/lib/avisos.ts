@@ -48,6 +48,8 @@ export interface AlertSettings {
   vuelta: string;
   minutos: number;
   dias: string;
+  origen: string;
+  destino: string;
 }
 
 const API = '/api/beta/avisos';
@@ -71,7 +73,7 @@ export async function getAlerts(): Promise<{ clave: string; aviso: AlertSettings
 }
 
 export async function saveAlerts(sub: PushSubscription, c: Commute, dias: string): Promise<void> {
-  await post(API, { suscripcion: sub.toJSON(), ida: c.ida, vuelta: c.vuelta, minutos: c.minutes, dias });
+  await post(API, { suscripcion: sub.toJSON(), ida: c.ida, vuelta: c.vuelta, minutos: c.minutes, dias, origen: c.from, destino: c.to });
 }
 
 export async function removeAlerts(): Promise<void> {
