@@ -233,7 +233,7 @@ test('frío en el trayecto: la más baja de sus horas y de sus zonas', () => {
   const s = tripStatusIn(zones, ['sabadell', 'barcelona'], ['2026-12-03T08:00', '2026-12-03T09:00']);
   assert.equal(s?.minTemp, 1.2);
   assert.equal(s?.cold, true);
-  assert.equal(coldTripText(s!), 'Frío, 1 °C: puede haber hielo');
+  assert.equal(coldTripText(s!), 'Frío (1 °C): puede haber hielo');
   const bcn = tripStatusIn(zones, ['barcelona'], ['2026-12-03T08:00']);
   assert.equal(bcn?.cold, false);
   assert.equal(coldTripText(bcn!), null);

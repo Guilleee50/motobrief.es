@@ -85,11 +85,11 @@ test('frío: ahora, con consejo; si viene luego, cuándo', () => {
   const cold = { tempC: 1.4 };
   const now = verdictAt('29T07', { '29T06': cold, '29T07': { tempC: 0.6 }, '29T08': cold });
   assert.equal(now.headline, 'Seco hoy y mañana', 'el frío no cambia la respuesta de lluvia');
-  assert.equal(now.cold, 'Frío, hasta 1 °C hasta las 9 h');
+  assert.equal(now.cold, 'Frío (1 °C) hasta las 9 h');
   assert.ok(now.coldAdvice?.includes('hielo'));
 
   const later = verdictAt('28T20', { '29T06': cold, '29T07': { tempC: -0.6 }, '29T08': cold });
-  assert.equal(later.cold, 'Frío, hasta -1 °C, mañana de 6 a 9 h: puede haber hielo');
+  assert.equal(later.cold, 'Frío (-1 °C) mañana de 6 a 9 h: puede haber hielo');
   assert.equal(later.coldAdvice, undefined);
 
   assert.equal(verdictAt('28T10').cold, undefined, 'sin frío, nada');

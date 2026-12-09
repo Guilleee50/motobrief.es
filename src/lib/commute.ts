@@ -241,10 +241,10 @@ export function windText(s: TripStatus): string | null {
   return `${s.wind === 'strong' ? 'Rachas fuertes' : 'Rachas'} de ${Math.round(s.maxGust)} km/h`;
 }
 
-/** Frío del trayecto si hay aviso: "Frío, 1 °C: puede haber hielo" */
+/** Frío del trayecto si hay aviso: "Frío (1 °C): puede haber hielo" */
 export function coldTripText(s: Pick<TripStatus, 'cold' | 'minTemp'>): string | null {
   if (!s.cold || s.minTemp === null) return null;
-  return `Frío, ${degrees(s.minTemp)}: puede haber hielo`;
+  return `Frío (${degrees(s.minTemp)}): puede haber hielo`;
 }
 
 const which = (kinds: Trip['kind'][]) =>
@@ -351,9 +351,9 @@ export function spanWindText(w: WindSpell): string {
   return `${w.level === 'strong' ? 'Rachas fuertes' : 'Rachas'} de hasta ${Math.round(w.maxGust)} km/h, de ${hourRange(w)}`;
 }
 
-/** "Frío, hasta 1 °C, de 6 a 9 h: puede haber hielo" */
+/** "Frío (1 °C) de 6 a 9 h: puede haber hielo" */
 export function spanColdText(c: ColdSpell): string {
-  return `Frío, hasta ${degrees(c.minTemp)}, de ${hourRange(c)}: puede haber hielo`;
+  return `Frío (${degrees(c.minTemp)}) de ${hourRange(c)}: puede haber hielo`;
 }
 
 /** "de 12 a 14 h" de un tramo */

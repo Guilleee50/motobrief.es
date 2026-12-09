@@ -31,9 +31,9 @@ export interface Verdict {
 
 export const COLD_ADVICE = 'Puede haber hielo en zonas de sombra, puentes y rotondas: frena y tumba con suavidad.';
 
-/** "Frío, hasta 1 °C" */
+/** "Frío (1 °C)", con la más baja del tramo */
 export function coldText(spell: Pick<ColdSpell, 'minTemp'>): string {
-  return `Frío, hasta ${degrees(spell.minTemp)}`;
+  return `Frío (${degrees(spell.minTemp)})`;
 }
 
 const WIND_TEXT: Record<Exclude<WindLevel, 'calm'>, string> = {
@@ -108,7 +108,7 @@ export function verdict(view: ForecastView): Verdict {
     result.coldAdvice = COLD_ADVICE;
   } else if (upcomingCold) {
     const day = dayOf(upcomingCold.from) === today ? '' : 'mañana ';
-    result.cold = `${coldText(upcomingCold)}, ${day}${range(upcomingCold)}: puede haber hielo`;
+    result.cold = `${coldText(upcomingCold)} ${day}${range(upcomingCold)}: puede haber hielo`;
   }
   return result;
 }

@@ -615,6 +615,6 @@ test('aviso de trayecto: frío solo, o añadido a la lluvia', () => {
   assert.equal(tripMessage('ida', '08:00', trip({ minTemp: -2, cold: true }))?.body.startsWith('Bajo cero en el trayecto.'), true);
   const both = tripMessage('ida', '08:00', trip({ level: 'rain', rainMm: 1, minTemp: 2, cold: true }));
   assert.equal(both?.title, 'Ida a las 8:00: te mojas');
-  assert.match(both!.body, /Frío, 2 °C: puede haber hielo\.$/);
+  assert.match(both!.body, /Frío \(2 °C\): puede haber hielo\.$/);
   assert.equal(tripMessage('ida', '08:00', trip({ minTemp: 5, cold: false })), null, 'sin frío ni lluvia, nada');
 });
