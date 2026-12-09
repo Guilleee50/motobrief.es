@@ -28,6 +28,14 @@ export const THRESHOLDS = {
   gustKmh: 50,
   /** Rachas fuertes (km/h): ~14 días al año; detecta el 80 % de las horas reales de 60 o más */
   strongGustKmh: 65,
+  /**
+   * Frío: puede haber hielo desde esta temperatura prevista (°C) o menos. En los valles (Sabadell,
+   * Mollet, Granollers, Martorell) la previsión da las mañanas frías 1,2-2 °C más templadas de lo
+   * que son; con 3 °C se cogen casi todas las mañanas con el aire a 1 °C o menos, y en las demás el
+   * aire está a 1-3 °C (el asfalto, con cielo despejado, 2-3 °C más frío). En Barcelona y la costa
+   * casi nunca llega. Dos inviernos, tools/comparar-hielo.py.
+   */
+  coldC: 3,
 };
 
 /** Umbrales de rachas (km/h). Cada zona puede tener los suyos (ver zones.ts) */
@@ -48,7 +56,13 @@ export interface HourStatus {
   rainProb: number | null;
   wind: WindLevel;
   gustKmh: number | null;
+  /** Temperatura más baja de la hora (°C), si se sabe */
+  tempC: number | null;
+  /** Frío: puede haber hielo (tempC <= THRESHOLDS.coldC) */
+  cold: boolean;
 }
+
+export const isCold = (tempC: number | null | undefined) => tempC != null && tempC <= THRESHOLDS.coldC;
 
 export function rainLevel(hour: HourData): RainLevel {
   const prob = hour.rainProb ?? 0;
@@ -81,6 +95,8 @@ export function assess(hours: HourData[], gusts: GustThresholds = THRESHOLDS): H
       rainProb: hour.rainProb,
       wind: windLevel(hour, gusts),
       gustKmh: hour.gustKmh,
+      tempC: hour.tempC ?? null,
+      cold: isCold(hour.tempC),
     };
   });
 }
@@ -163,6 +179,32 @@ export function windSpells(statuses: HourStatus[]): WindSpell[] {
   }
   return result;
 }
+
+/** Tramo seguido de horas con frío. `minTemp`: la temperatura más baja del tramo, en °C. */
+export interface ColdSpell {
+  from: string;
+  to: string;
+  minTemp: number;
+}
+
+/** Agrupa horas seguidas con frío: "hasta 1 °C de 5 a 9 h" */
+export function coldSpells(statuses: HourStatus[]): ColdSpell[] {
+  const result: ColdSpell[] = [];
+  for (const s of statuses) {
+    if (!s.cold || s.tempC === null) continue;
+    const last = result.at(-1);
+    if (last && last.to === s.time) {
+      last.to = nextHour(s.time);
+      last.minTemp = Math.min(last.minTemp, s.tempC);
+    } else {
+      result.push({ from: s.time, to: nextHour(s.time), minTemp: s.tempC });
+    }
+  }
+  return result;
+}
+
+/** "-1 °C", "2 °C" (sin decimales ni "-0") */
+export const degrees = (t: number) => `${Math.round(t) || 0} °C`;
 
 /** "2026-11-28T23:00" -> "2026-11-29T00:00" (sin depender de la zona horaria del navegador). */
 export function nextHour(time: string): string {

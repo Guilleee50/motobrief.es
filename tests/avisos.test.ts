@@ -605,3 +605,16 @@ test('HTTP: resumen solo con sesión, con datos válidos', async (t) => {
   assert.equal(listSummaries(db).length, 0);
   assert.equal((await post('/api/beta/resumen/prueba', {})).status, 404);
 });
+
+test('aviso de trayecto: frío solo, o añadido a la lluvia', () => {
+  const cold = trip({ minTemp: 0.6, cold: true });
+  assert.deepEqual(tripMessage('ida', '08:00', cold), {
+    title: 'Ida a las 8:00: frío, puede haber hielo',
+    body: 'Hasta 1 °C en el trayecto. Puede haber hielo en zonas de sombra, puentes y rotondas: frena y tumba con suavidad.',
+  });
+  assert.equal(tripMessage('ida', '08:00', trip({ minTemp: -2, cold: true }))?.body.startsWith('Bajo cero en el trayecto.'), true);
+  const both = tripMessage('ida', '08:00', trip({ level: 'rain', rainMm: 1, minTemp: 2, cold: true }));
+  assert.equal(both?.title, 'Ida a las 8:00: te mojas');
+  assert.match(both!.body, /Frío, 2 °C: puede haber hielo\.$/);
+  assert.equal(tripMessage('ida', '08:00', trip({ minTemp: 5, cold: false })), null, 'sin frío ni lluvia, nada');
+});

@@ -14,6 +14,8 @@ export interface HourData {
   rainProb: number | null;
   /** Racha máxima de viento entre `time` y una hora después, en km/h (null si la fuente no la da) */
   gustKmh: number | null;
+  /** Temperatura más baja entre `time` y una hora después, en °C (si la fuente la da) */
+  tempC?: number | null;
 }
 
 export interface Forecast {

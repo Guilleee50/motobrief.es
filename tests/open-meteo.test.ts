@@ -29,8 +29,8 @@ test('fromOpenMeteo: mm de AROME HD, probabilidad del modelo por defecto (la llu
   assert.deepEqual(fromOpenMeteo(raw, 'barcelona'), {
     zoneId: 'barcelona',
     hours: [
-      { time: '2026-11-28T08:00', rainMm: 0.4, rainProb: 70, gustKmh: 10 },
-      { time: '2026-11-28T09:00', rainMm: 0, rainProb: null, gustKmh: 10 },
+      { time: '2026-11-28T08:00', rainMm: 0.4, rainProb: 70, gustKmh: 10, tempC: null },
+      { time: '2026-11-28T09:00', rainMm: 0, rainProb: null, gustKmh: 10, tempC: null },
     ],
   });
 });
@@ -87,7 +87,7 @@ test('fromOpenMeteo: los datos de ejemplo son válidos', () => {
   const hours = fromOpenMeteo(sample, 'barcelona').hours;
   assert.ok(hours.length > 24);
   // En la muestra, Open-Meteo marca 1,2 mm a las 18:00: llueve de 17 a 18 h
-  assert.deepEqual(hours.find((h) => h.rainMm === 1.2), { time: '2026-11-28T17:00', rainMm: 1.2, rainProb: 80, gustKmh: 16 });
+  assert.deepEqual(hours.find((h) => h.rainMm === 1.2), { time: '2026-11-28T17:00', rainMm: 1.2, rainProb: 80, gustKmh: 16, tempC: null });
   // Y la racha de 68,4 km/h que marca a las 16:00 es de 15 a 16 h
   assert.equal(hours.find((h) => h.gustKmh === 68.4)?.time, '2026-11-29T15:00');
 });
@@ -97,9 +97,22 @@ test('openMeteoPath: consulta fija con lluvia, dos modelos, ayer y tres días', 
   const url = new URL(path, 'https://api.open-meteo.com');
   assert.equal(url.pathname, '/v1/forecast');
   assert.equal(url.searchParams.get('latitude'), '41.39');
-  assert.equal(url.searchParams.get('hourly'), 'precipitation,precipitation_probability,wind_gusts_10m');
+  assert.equal(url.searchParams.get('hourly'), 'precipitation,precipitation_probability,wind_gusts_10m,temperature_2m');
   assert.equal(url.searchParams.get('models'), 'best_match,meteofrance_arome_france_hd');
   assert.equal(url.searchParams.get('timezone'), 'Europe/Madrid');
   assert.equal(url.searchParams.get('past_days'), '1');
   assert.equal(url.searchParams.get('forecast_days'), '3');
+});
+
+test('fromOpenMeteo: temperatura de AROME HD (si no, best_match), la más baja de las dos marcas de la hora', () => {
+  const raw = response(['2026-12-10T06:00', '2026-12-10T07:00', '2026-12-10T08:00'], [0, 0, 0], [0, 0, 0], [0, 0, 0]) as {
+    hourly: Record<string, unknown>;
+  };
+  raw.hourly.temperature_2m_meteofrance_arome_france_hd = [2.4, 1.6, null];
+  raw.hourly.temperature_2m_best_match = [4, 3, 5.2];
+  // De 5 a 6 h solo se sabe la de las 6:00; de 6 a 7 h, min(2,4; 1,6); de 7 a 8 h, min(1,6; 5,2 de best_match)
+  assert.deepEqual(
+    fromOpenMeteo(raw, 'barcelona').hours.map((h) => [h.time, h.tempC]),
+    [['2026-12-10T05:00', 2.4], ['2026-12-10T06:00', 1.6], ['2026-12-10T07:00', 1.6]],
+  );
 });
