@@ -72,3 +72,13 @@ test('nginx: /beta solo con sesión de probador, y a la API solo le llegan sus r
 test('nginx: el service worker se sirve sin caché', () => {
   assert.ok(/location = \/sw\.js \{\s+add_header Cache-Control "no-cache";/.test(nginx));
 });
+
+test('nginx: los logs no guardan el código de los enlaces de invitación', () => {
+  assert.ok(/map \$request_uri \$log_peticion \{[^}]*"~\^\/i\/" "\/i\/\[oculto\]";/.test(nginx), 'falta ocultar /i/<código> en la URL');
+  assert.ok(/map \$http_referer \$log_referer \{[^}]*\/i\/\[oculto\]";/.test(nginx), 'falta ocultar /i/<código> en el referer');
+  // Todos los server usan ese formato (si no, nginx usa "main", con la URL completa)
+  const servers = nginx.split(/^server \{/m).length - 1;
+  const logs = nginx.match(/^\s+access_log \/var\/log\/nginx\/access\.log sin_invitaciones;$/gm) ?? [];
+  assert.equal(logs.length, servers, 'cada server tiene que llevar access_log ... sin_invitaciones');
+  assert.ok(!/\$request\b(?!_)/.test(nginx.match(/log_format sin_invitaciones[^;]*;/)?.[0] ?? '$request'), 'el formato no puede usar $request');
+});
