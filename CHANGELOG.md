@@ -7,6 +7,10 @@ motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.19.2 — 2026-12-11
+
+- Por dentro: Astro 7.5 y Vite 8 (antes Astro 6.4), que corrigen fallos de seguridad conocidos de Astro y de sus piezas. La web se ve exactamente igual: comparada píxel a píxel con la versión anterior en todas las páginas, en móvil y ordenador, modo claro y oscuro.
+
 ## 0.19.1 — 2026-12-10
 
 - Revisión de accesibilidad en todas las páginas (comprobación automática con axe en móvil y ordenador, modo claro y oscuro, y a mano con teclado, lector de pantalla y una pantalla de 320 px). Arreglos:
