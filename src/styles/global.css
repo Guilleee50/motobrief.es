@@ -30,6 +30,8 @@
   --color-dry: #a8e6c1;
   --color-maybe: #ffb02e;
   --color-rain: #1f4fd8;
+  /* Botones de acción (Activar avisos...): con texto blanco, contraste 4,5:1 o más también en oscuro */
+  --color-action: #1f4fd8;
   /* Aviso de viento (rachas) */
   --color-wind: #6d28d9;
   /* Línea de temperatura del gráfico hora a hora (validada con la de lluvia: distinta también con daltonismo) */
@@ -58,6 +60,8 @@ body[data-theme="probadores"] { --color-hero: #bddcf6; }
     --color-dry: #2f8a60;
     --color-maybe: #e0962a;
     --color-rain: #4c7bf5;
+    /* #4c7bf5 con blanco da 3,8:1; este, 5,2:1 (y 3,4:1 sobre la hoja) */
+    --color-action: #2f62ea;
     --color-wind: #b79cff;
     --color-temp: #e76624;
   }
@@ -80,6 +84,9 @@ body[data-theme="probadores"] { --color-hero: #bddcf6; }
   font-stretch: 112%;
   letter-spacing: -0.03em;
   text-wrap: balance;
+  /* Con 320 px (o 400 % de zoom), «Novedades» o «encontrada» no caben: se parten en vez de desbordar */
+  hyphens: auto;
+  overflow-wrap: break-word;
 }
 
 /*

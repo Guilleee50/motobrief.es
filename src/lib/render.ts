@@ -179,7 +179,8 @@ function daySection(title: string, day: string, hours: HourStatus[], open: boole
   const section = el('section', 'lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)_17.5rem] lg:items-start lg:gap-x-8');
   const head = el('div');
   const h2 = el('h2', 'text-xl font-extrabold lg:text-[26px] lg:leading-tight', title);
-  h2.append(el('span', 'ml-2 text-sm font-normal text-muted lg:mt-0.5 lg:ml-0 lg:block', dayLabel(day)));
+  // El espacio separa «Hoy» de la fecha también para el lector de pantalla (si no, lee «Hoyjueves»)
+  h2.append(' ', el('span', 'ml-1 text-sm font-normal text-muted lg:mt-0.5 lg:ml-0 lg:block', dayLabel(day)));
   head.append(h2);
   if (note) head.append(el('p', 'mt-1 text-sm text-muted', note));
   const segs = segments(hours);
