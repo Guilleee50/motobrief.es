@@ -1,0 +1,24 @@
+# Dependabot: avisa y abre PR cuando hay versiones nuevas de los paquetes de npm.
+# Nada se despliega solo: cada PR se revisa (tests y vista previa) y se fusiona a mano.
+#
+# - Actualizaciones pequeñas (minor y patch): todas juntas en una PR a la semana.
+# - Versiones mayores (p. ej. Astro 7): una PR por paquete, porque pueden romper cosas.
+# - Las de seguridad (si están activadas en Settings → Code security) llegan en cuanto se publican.
+#
+# Las imágenes de Docker no se vigilan aquí: los Dockerfile usan etiquetas que ya reciben los
+# parches (node:24-alpine, nginx-unprivileged:1.30-alpine) y los saltos de versión se eligen a mano.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Madrid
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: deps
+    groups:
+      menores:
+        update-types: [minor, patch]
