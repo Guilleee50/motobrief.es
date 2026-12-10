@@ -88,6 +88,10 @@ body[data-theme="probadores"] { --color-hero: #bddcf6; }
   hyphens: auto;
   overflow-wrap: break-word;
 }
+/* Menos de 360 px (móviles muy pequeños o mucho zoom): un poco más pequeño para que quepan las palabras */
+@media (max-width: 359px) {
+  .verdict { font-size: 2.6rem; }
+}
 
 /*
  * Ancho del contenido: columna de móvil; desde 1024 px (PC), 1200 px centrados. El fondo de
