@@ -44,8 +44,9 @@ function trip(t: Trip): HTMLElement {
 /** Tarjeta de un día: título, fecha, frase y la lista */
 function dayCard(title: string, day: string, headline: string, items: HTMLElement[], note?: string): HTMLElement {
   const card = el('article', 'rounded-2xl bg-hero/35 p-4 lg:p-5');
-  const h = el('h3', 'flex flex-wrap items-baseline gap-x-2');
-  h.append(el('span', 'text-xl font-extrabold', title), el('span', 'text-sm text-muted', dayLabel(day)));
+  const h = el('h2', 'flex flex-wrap items-baseline gap-x-2');
+  // El espacio separa el título de la fecha para el lector de pantalla (en flex no se ve)
+  h.append(el('span', 'text-xl font-extrabold', title), ' ', el('span', 'text-sm text-muted', dayLabel(day)));
   card.append(h, el('p', 'mt-1 text-lg font-bold', headline));
   if (title === 'Mañana') card.append(el('p', 'text-sm text-muted', TOMORROW_NOTE));
   if (note) card.append(el('p', 'text-sm text-muted', note));

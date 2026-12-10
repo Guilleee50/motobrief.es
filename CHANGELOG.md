@@ -7,6 +7,14 @@ motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.19.1 — 2026-12-10
+
+- Revisión de accesibilidad en todas las páginas (comprobación automática con axe en móvil y ordenador, modo claro y oscuro, y a mano con teclado, lector de pantalla y una pantalla de 320 px). Arreglos:
+- Los botones azules («Activar avisos», «Activar resumen», «Pedir código para la app») tenían poco contraste en modo oscuro: ahora el texto se lee bien.
+- El lector de pantalla leía «Hoyjueves»: ahora lee «Hoy jueves, 10 de diciembre». En «Ida y vuelta», los días son títulos del mismo nivel que «Avisos».
+- El campo del código de invitación marca mejor cuándo tiene el foco.
+- En pantallas muy estrechas (o con mucho zoom), los títulos grandes ya no se salen por el lado.
+
 ## 0.19.0 — 2026-12-10
 
 - Nueva página «Cómo funciona y privacidad», enlazada en el pie: de dónde sale la previsión, qué significa cada respuesta, cuánto acierta (medido con un año de datos de Meteocat), que no es una previsión oficial y qué datos se guardan, dónde y hasta cuándo.
