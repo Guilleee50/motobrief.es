@@ -44,7 +44,8 @@ Resultado de 2025-12-01 a 2026-11-30, 10 estaciones (--obs 0.2), 799 empieces y 
   pero 6 de cada 10 veces se equivoca en más de 30 min: no da para decir «empieza a las 18:30».
 - Detecta menos lluvia que la web (70 % frente a 82 %): no sirve para sustituir a la horaria.
 - Solo llega unas horas por delante (el 2026-12-10 a las 15:20 tenía datos hasta las 20:00).
-Decisión (2026-12-10): pendiente del usuario.
+Decisión (2026-12-10): no se usa en la web (el usuario prefiere detectar más lluvia y no da para
+horas exactas). Volver a medir si Open-Meteo añade otra fuente cada 15 min (p. ej. radar).
 """
 import argparse
 import json
