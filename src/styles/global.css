@@ -108,3 +108,66 @@ body[data-theme="probadores"] { --color-hero: #bddcf6; }
 .bg-wet {
   background: repeating-linear-gradient(135deg, var(--color-rain) 0 3px, var(--color-dry) 3px 9px);
 }
+
+/*
+ * Navidad (13 dic - 6 ene, src/lib/navidad.ts): todo depende de la clase "navidad" en <html>.
+ * Aquí y no en <style> de los componentes: la CSP no deja estilos incrustados (ni style="").
+ * La guirnalda va del color del texto (currentColor): nunca compite con el de la respuesta.
+ */
+.logo-navidad,
+.luces,
+.feliz-navidad {
+  display: none;
+}
+html.navidad .logo-normal {
+  display: none;
+}
+html.navidad .logo-navidad,
+html.navidad .feliz-navidad {
+  display: block;
+}
+html.navidad .luces {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -10px;
+  height: 12px;
+  display: flex;
+  gap: 18px;
+  padding: 0 6px;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* El cable del que cuelgan las bombillas: así se lee como guirnalda y no como una fila de puntos */
+html.navidad .luces::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2px;
+  border-top: 1px solid currentColor;
+  opacity: 0.3;
+}
+.luces span {
+  flex: none;
+  margin-top: 3px;
+  width: 5px;
+  height: 7px;
+  border-radius: 50% 50% 45% 45%;
+  background: currentColor;
+  opacity: 0.25;
+  animation: luz 3s ease-in-out infinite;
+}
+.luces span:nth-child(4n + 2) { animation-delay: -0.75s; }
+.luces span:nth-child(4n + 3) { animation-delay: -1.5s; }
+.luces span:nth-child(4n + 4) { animation-delay: -2.25s; }
+@keyframes luz {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.9; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .luces span {
+    animation: none;
+    opacity: 0.6;
+  }
+}
