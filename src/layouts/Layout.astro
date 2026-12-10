@@ -69,6 +69,12 @@ const ogImage = new URL('/og.png', Astro.site);
 </html>
 
 <script>
+  // Navidad (13 dic - 6 ene): gorro, guirnalda y felicitación. Ver src/lib/navidad.ts
+  import { decorarSiToca } from '../lib/navidad.ts';
+  decorarSiToca();
+</script>
+
+<script>
   // Service worker (public/sw.js): la portada y la última previsión, también sin conexión
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch((err) => console.error('Service worker:', err));

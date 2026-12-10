@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="7" fill="#0c4a6e"/>
+  <path d="M16 9c-4 5.2-6.5 8.9-6.5 12.2a6.5 6.5 0 0 0 13 0C22.5 17.9 20 14.2 16 9z" fill="#7dd3fc"/>
+  <!-- Gorro de Papá Noel inclinado sobre la gota -->
+  <path d="M10.5 10 Q14 1 24 3.5 L21.5 10 Z" fill="#ef4444"/>
+  <rect x="9.5" y="8.8" width="13" height="3.2" rx="1.6" fill="#f4f4f5"/>
+  <circle cx="24.3" cy="4" r="2.3" fill="#f4f4f5"/>
+</svg>

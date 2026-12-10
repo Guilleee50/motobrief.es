@@ -23,8 +23,8 @@ const API = '/api/lluvia';
 const API_RE = /^\/api\/lluvia(\/[a-z-]+)?$/;
 const SAVED_HEADER = 'X-Motobrief-Guardada';
 const NETWORK_TIMEOUT_MS = 5000;
-/** Archivos de public/ que usa la portada: sin ellos, el logo de la cabecera sale roto */
-const EXTRAS = ['/favicon.svg', '/manifest.webmanifest', '/icon-192.png'];
+/** Archivos de public/ que usa la portada: sin ellos, el logo de la cabecera sale roto (en Navidad, el del gorro) */
+const EXTRAS = ['/favicon.svg', '/favicon-navidad.svg', '/manifest.webmanifest', '/icon-192.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
