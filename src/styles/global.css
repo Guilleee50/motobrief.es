@@ -130,16 +130,27 @@ html.navidad .luces {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -6px;
-  height: 7px;
+  bottom: -10px;
+  height: 12px;
   display: flex;
   gap: 18px;
-  padding: 0 2px;
+  padding: 0 6px;
   overflow: hidden;
   pointer-events: none;
 }
+/* El cable del que cuelgan las bombillas: así se lee como guirnalda y no como una fila de puntos */
+html.navidad .luces::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2px;
+  border-top: 1px solid currentColor;
+  opacity: 0.3;
+}
 .luces span {
   flex: none;
+  margin-top: 3px;
   width: 5px;
   height: 7px;
   border-radius: 50% 50% 45% 45%;
