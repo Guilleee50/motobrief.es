@@ -1,0 +1,201 @@
+---
+// «Cómo funciona y privacidad»: de dónde salen los datos, qué significa cada respuesta, cuánto
+// acierta (medido) y qué se guarda. Las cifras salen de los scripts de tools/ y de THRESHOLDS
+// (src/lib/rules.ts) y de las zonas con rachas propias (src/lib/zones.ts): si cambian allí,
+// cambiarlas aquí.
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { THRESHOLDS } from '../lib/rules';
+import { ZONES } from '../lib/zones';
+
+const t = THRESHOLDS;
+const windy = ZONES.filter((z) => z.gusts);
+const windyNames = new Intl.ListFormat('es', { type: 'conjunction' }).format(windy.map((z) => z.name));
+const windyGusts = windy[0]?.gusts;
+const repo = 'https://github.com/Guilleee50/motobrief.es';
+const tool = (name: string) => `${repo}/blob/main/tools/${name}`;
+const link = 'underline underline-offset-2 hover:opacity-75';
+---
+<Layout
+  title="Cómo funciona y privacidad — motobrief"
+  description="De dónde sale la previsión de motobrief, qué significa cada respuesta, cuánto acierta y qué datos se guardan."
+  theme="marca"
+>
+  <main class="flex min-h-dvh flex-col">
+    <div class="px-6 pt-3 pb-7 lg:px-12 lg:pb-14">
+      <div class="wrap">
+        <Header />
+        <h1 class="verdict mt-16 lg:mt-20">Cómo funciona</h1>
+        <p class="mt-4 text-[19px] lg:max-w-3xl lg:text-[22px]">
+          motobrief mira si llueve, sopla fuerte o hace frío en las horas en que vas en moto, en
+          Barcelona y 16 municipios de alrededor. La hace una persona, en su propio servidor: sin
+          anuncios, sin cuentas y sin cookies.
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-1 flex-col rounded-t-[28px] bg-sheet px-6 pt-6 pb-6 text-fg lg:rounded-none lg:px-12 lg:pt-11 lg:pb-8">
+      <div class="wrap flex flex-1 flex-col gap-10 lg:gap-12">
+        <div class="space-y-10 lg:max-w-3xl lg:space-y-12 lg:text-[17px]">
+          <section aria-labelledby="datos" class="space-y-3">
+            <h2 id="datos" class="text-2xl font-extrabold">De dónde salen los datos</h2>
+            <p>
+              La previsión es de <a class={link} href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
+              (<a class={link} href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
+              que reúne los modelos de los servicios meteorológicos:
+            </p>
+            <ul class="list-disc space-y-1.5 pl-5">
+              <li>
+                <strong>Lluvia, rachas y temperatura</strong>: AROME HD, de Météo-France, el modelo con más
+                detalle que hay para Cataluña (1,5 km).
+              </li>
+              <li>
+                <strong>Probabilidad de lluvia</strong>: el modelo por defecto de Open-Meteo, porque AROME no
+                la da.
+              </li>
+              <li>
+                Para comprobar cuánto acierta: las estaciones de
+                <a class={link} href="https://www.meteo.cat/" rel="noopener">Meteocat</a>, con los datos
+                abiertos de la Generalitat.
+              </li>
+            </ul>
+            <p>
+              Se actualiza cada 15 minutos. Tu navegador le pide la previsión a motobrief, no a Open-Meteo:
+              Open-Meteo no sabe quién la mira.
+            </p>
+          </section>
+
+          <section aria-labelledby="respuestas" class="space-y-3">
+            <h2 id="respuestas" class="text-2xl font-extrabold">Qué significa cada respuesta</h2>
+            <p>Cada hora se mira por separado, con estas reglas:</p>
+            <dl class="space-y-3">
+              <div>
+                <dt class="font-bold">Lluvia</dt>
+                <dd>AROME prevé {String(t.rainMm).replace('.', ',')} mm o más en esa hora, o la probabilidad es del {t.rainProb} % o más.</dd>
+              </div>
+              <div>
+                <dt class="font-bold">Puede llover</dt>
+                <dd>La probabilidad está entre el {t.maybeProb} y el {t.rainProb - 1} %.</dd>
+              </div>
+              <div>
+                <dt class="font-bold">Suelo mojado</dt>
+                <dd>Ha llovido en las {t.wetRoadHours} horas anteriores, aunque ya no llueva.</dd>
+              </div>
+              <div>
+                <dt class="font-bold">Rachas</dt>
+                <dd>
+                  Rachas de {t.gustKmh} km/h o más, y fuertes desde {t.strongGustKmh}.
+                  {windyGusts && <>En {windyNames}, desde {windyGusts.gustKmh} y {windyGusts.strongGustKmh}: ahí el modelo se queda corto.</>}
+                </dd>
+              </div>
+              <div>
+                <dt class="font-bold">Frío</dt>
+                <dd>{t.coldC} °C o menos: puede haber hielo en zonas de sombra, puentes y rotondas.</dd>
+              </div>
+            </dl>
+            <p>
+              Los umbrales no se han elegido a ojo: cada uno se midió con un año de datos de Meteocat
+              antes de ponerlo.
+            </p>
+          </section>
+
+          <section aria-labelledby="acierto" class="space-y-3">
+            <h2 id="acierto" class="text-2xl font-extrabold">Cuánto acierta</h2>
+            <p>
+              Medido en Barcelona de diciembre de 2025 a noviembre de 2026, con los pluviómetros de Meteocat
+              en el Raval y en Zona Universitària. Cuenta como acierto que la lluvia llegue como mucho una
+              hora antes o después de lo avisado.
+            </p>
+            <ul class="list-disc space-y-1.5 pl-5">
+              <li>«Lluvia» avisó del <strong>86 %</strong> de las horas en que llovió. En el 28 % de las horas con «Lluvia», no llovió.</li>
+              <li>Con «Puede llover», llovió una de cada tres veces.</li>
+              <li>De 63 días con lluvia, <strong>4 no tuvieron ningún aviso</strong>.</li>
+              <li>
+                <strong>La previsión de mañana falla más</strong> que la de hoy: deja sin avisar unos 15 días
+                de lluvia al año, frente a 9. Vuelve a mirarla por la mañana.
+              </li>
+              <li>
+                En los valles (Sabadell, Mollet, Granollers, Martorell), la previsión da las mañanas frías entre
+                1 y 2 °C más templadas de lo que son. Por eso el aviso de frío empieza en {t.coldC} °C y no en 0.
+              </li>
+            </ul>
+            <p>
+              Desde diciembre de 2026, motobrief guarda cada día lo que enseñó y lo compara con lo que
+              midió Meteocat en 11 zonas, para ver si sigue acertando. Los scripts con los que se midió
+              todo son públicos, en
+              <a class={link} href={`${repo}/tree/main/tools`} rel="noopener">GitHub</a>
+              (por ejemplo, <a class={link} href={tool('umbrales-probabilidad.py')} rel="noopener">el de la lluvia</a>).
+            </p>
+          </section>
+
+          <section aria-labelledby="oficial" class="space-y-3">
+            <h2 id="oficial" class="text-2xl font-extrabold">No es una previsión oficial</h2>
+            <p>
+              Es una previsión, y a veces falla. Para los avisos oficiales de lluvia intensa, viento o nieve,
+              mira <a class={link} href="https://www.meteo.cat/" rel="noopener">Meteocat</a> y
+              <a class={link} href="https://www.aemet.es/" rel="noopener">AEMET</a>. motobrief no valora el
+              estado de las carreteras ni el tráfico. Antes de salir, mira el cielo.
+            </p>
+          </section>
+
+          <section aria-labelledby="privacidad" class="space-y-3">
+            <h2 id="privacidad" class="text-2xl font-extrabold">Privacidad</h2>
+            <p>
+              motobrief no tiene anuncios, ni analítica, ni cookies, y no vende ni comparte ningún dato.
+              Quien la hace y responde de los datos es Guillermo Jaume (contacto al final de la página).
+            </p>
+
+            <h3 class="pt-2 text-lg font-bold">En tu navegador</h3>
+            <p>
+              Se guarda la zona que eliges, si dijiste «Ahora no» al aviso de instalar, y la última
+              previsión, para poder enseñarla sin conexión. No sale de tu navegador: lo borras borrando los
+              datos del sitio.
+            </p>
+
+            <h3 class="pt-2 text-lg font-bold">En el servidor, para todo el mundo</h3>
+            <p>
+              Como cualquier web, el servidor anota cada visita: la dirección IP, la página, el navegador y
+              desde dónde llegaste. Se usa para la seguridad del servidor y para saber cuántas personas
+              vuelven, y se borra a los 30 días. La web pasa por
+              <a class={link} href="https://www.cloudflare.com/es-es/privacypolicy/" rel="noopener">Cloudflare</a>,
+              que protege y entrega la conexión.
+            </p>
+
+            <h3 class="pt-2 text-lg font-bold">Si eres probador</h3>
+            <p>Para que la zona de probadores funcione, también se guarda:</p>
+            <ul class="list-disc space-y-1.5 pl-5">
+              <li>Tu nombre de pila (el de la invitación) y el último día que entraste. Una cookie mantiene la sesión: es la única, y solo la tienen los probadores.</li>
+              <li>
+                Si activas los avisos o el resumen de la mañana: tus horas, lo que tardas, los días, las zonas
+                y la suscripción de avisos de tu navegador. Las horas de «Ida y vuelta» sin avisos se quedan
+                solo en tu navegador.
+              </li>
+              <li>
+                Los avisos llegan a través del servicio de tu móvil o navegador (Apple, Google, Mozilla o
+                Microsoft), cifrados: ellos los entregan, pero no pueden leerlos.
+              </li>
+            </ul>
+            <p>
+              Los avisos y el resumen se borran al desactivarlos, y todo lo demás al retirar la invitación.
+            </p>
+
+            <h3 class="pt-2 text-lg font-bold">Copias de seguridad</h3>
+            <p>
+              El servidor hace copias de seguridad cifradas cada noche, una en casa y otra en la nube
+              (Backblaze, en la Unión Europea). Lo borrado puede seguir en ellas como mucho 12 meses, hasta
+              que caducan.
+            </p>
+
+            <h3 class="pt-2 text-lg font-bold">Tus derechos</h3>
+            <p>
+              Puedes pedir ver, corregir o borrar tus datos escribiendo por cualquiera de los contactos de
+              abajo.
+            </p>
+          </section>
+        </div>
+        <div class="lg:border-t lg:border-line lg:pt-5"><Footer /></div>
+      </div>
+    </div>
+  </main>
+</Layout>
