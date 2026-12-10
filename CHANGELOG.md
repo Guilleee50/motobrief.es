@@ -7,6 +7,10 @@ motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.19.0 — 2026-12-10
+
+- Nueva página «Cómo funciona y privacidad», enlazada en el pie: de dónde sale la previsión, qué significa cada respuesta, cuánto acierta (medido con un año de datos de Meteocat), que no es una previsión oficial y qué datos se guardan, dónde y hasta cuándo.
+
 ## 0.18.0 — 2026-12-10
 
 - Decoración de Navidad del 13 de diciembre al 6 de enero: gorro en el logo, una guirnalda bajo la cabecera y una felicitación en el pie. Se quita sola el 7 de enero. El color de la respuesta y la previsión no cambian, y con «reducir movimiento» las luces no parpadean.

@@ -25,6 +25,7 @@ Dockerfile                     Imagen: build (con tests) + nginx sin privilegios
 tests/                         Tests de reglas y adaptador (node --test), con datos de ejemplo en tests/fixtures/
 CHANGELOG.md                   Qué cambia en cada versión (ver «Versiones»); de aquí sale /logs
 src/lib/changelog.ts           Lee CHANGELOG.md para la página /logs (src/pages/logs.astro)
+src/pages/como-funciona.astro  «Cómo funciona y privacidad»: fuentes, reglas, acierto medido y datos guardados. Actualizarla si cambian THRESHOLDS, las zonas, lo que se guarda o las cifras de tools/
 assets/                        SVG fuente de los iconos y de la imagen al compartir (los PNG van en public/)
 tools/generar-imagenes.sh      Genera los PNG de public/ a partir de assets/ (Chromium en Docker)
 tools/comparar-modelos.py      Compara modelos de Open-Meteo con la lluvia observada por Meteocat (no entra en la web)
