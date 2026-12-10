@@ -35,7 +35,9 @@ Resultado (mañanas de 6 a 10 h con niebla < 1000 m; avisadas / en falso):
 - Ningún candidato la prevé: el que más avisa la pierde menos pero da 10 mañanas falsas por cada
   una buena; el más fino se deja más de la mitad. El buen año de ICON (6 de 9) fue suerte:
   los dos anteriores cogió 1 de 10.
-Decisión (2026-12-10): pendiente del usuario.
+Decisión (2026-12-10): no se avisa de niebla, ni prevista ni la medida «ahora» en los aeropuertos
+(unas 6 mañanas al año no compensan otra fuente con salida a Internet). Volver a medir si
+Open-Meteo añade visibilidad de AROME.
 """
 import argparse
 import csv
