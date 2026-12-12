@@ -134,6 +134,7 @@ const tab =
   import { installHint } from '../../lib/install';
   import { DEFAULT_ZONE, zoneById } from '../../lib/zones';
   import { ZONE_KEY } from '../../lib/zone-choice';
+  import { deCommute, guardarTrayecto, leerTrayecto, aCommute } from '../../lib/trayecto';
 
   const KEYS = { trayectos: 'mb-ida-vuelta', franja: 'mb-franja', modo: 'mb-ida-vuelta-modo', dias: 'mb-avisos-dias' };
   const REFRESH_MS = 15 * 60 * 1000;
@@ -221,9 +222,18 @@ const tab =
     }
   }
 
-  // Lo guardado. Sin nada guardado, la zona de la portada (la «tuya»), si la hay
+  // Lo guardado: «Tu trayecto» (src/lib/trayecto.ts; la primera vez sale de lo que guardaba esta
+  // página). Sin nada guardado, la zona de la lluvia (la «tuya»), si la hay
   const home = zoneById(localStorage.getItem(ZONE_KEY))?.id ?? DEFAULT_ZONE.id;
-  const c = load(KEYS.trayectos, parseCommute, { ...DEFAULT_COMMUTE, from: home, to: home });
+  const leido = leerTrayecto((k) => localStorage.getItem(k));
+  if (leido.trayecto && leido.migrado) guardarTrayecto((k, v) => localStorage.setItem(k, v), leido.trayecto);
+  const c = leido.trayecto ? aCommute(leido.trayecto) : { ...DEFAULT_COMMUTE, from: home, to: home };
+  /** Guarda las horas y zonas del formulario y los días de los avisos como «Tu trayecto» */
+  function saveTrip() {
+    const now = commute();
+    const dias = validDays(alertDays()) ? alertDays() : (leerTrayecto((k) => localStorage.getItem(k)).trayecto?.dias ?? DEFAULT_DAYS);
+    if (now) guardarTrayecto((k, v) => localStorage.setItem(k, v), { ...deCommute(now), dias });
+  }
   const s = load(KEYS.franja, parseSpan, { ...DEFAULT_SPAN, zone: home });
   input('ida').value = c.ida;
   input('vuelta').value = c.vuelta;
@@ -240,8 +250,11 @@ const tab =
   form.addEventListener('input', () => {
     const m = modo();
     localStorage.setItem(KEYS.modo, m);
-    const value = m === 'trayectos' ? commute() : span();
-    if (value) localStorage.setItem(KEYS[m], JSON.stringify(value));
+    if (m === 'trayectos') saveTrip();
+    else {
+      const value = span();
+      if (value) localStorage.setItem(KEYS.franja, JSON.stringify(value));
+    }
     loadForecasts(); // pinta, y pide antes la previsión de una zona nueva si hace falta
     if (m === 'trayectos') syncAlertsSoon();
   });
@@ -288,7 +301,10 @@ const tab =
       hasPush: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
       iosBrowser: installHint({ userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, standalone }) === 'ios',
     });
-    setDays(load(KEYS.dias, (raw) => (validDays(raw) ? raw : null), DEFAULT_DAYS));
+    // Los días de «Tu trayecto». (Antes se leían con JSON.parse, que convertía "1111110" en un número:
+    // sin avisos activos siempre salía L-V)
+    const guardados = localStorage.getItem(KEYS.dias);
+    setDays(leerTrayecto((k) => localStorage.getItem(k)).trayecto?.dias ?? (validDays(guardados) ? guardados : DEFAULT_DAYS));
     if (support === 'ios-instalar') {
       return noAlerts(
         'En iPhone y iPad, los avisos solo llegan con diademoto instalada: en Safari, Compartir → «Añadir a pantalla de inicio», ábrela desde allí, entra con tu código para la app (en Probadores) y actívalos en esta página.',
@@ -343,7 +359,10 @@ const tab =
   }
 
   alertsBox.querySelector('[data-avisos-dias]')!.addEventListener('change', () => {
-    if (validDays(alertDays())) localStorage.setItem(KEYS.dias, alertDays());
+    if (validDays(alertDays())) {
+      localStorage.setItem(KEYS.dias, alertDays());
+      saveTrip();
+    }
     syncAlertsSoon();
   });
 
