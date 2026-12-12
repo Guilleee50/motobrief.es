@@ -1,4 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#0c4a6e"/>
-  <path d="M16 6c-4 5.2-6.5 8.9-6.5 12.2a6.5 6.5 0 0 0 13 0C22.5 14.9 20 11.2 16 6z" fill="#7dd3fc"/>
+<!-- Logo de diademoto: «d» con el punto naranja (el naranja de la marca solo va aquí y en lo que pide atención) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34">
+  <rect width="34" height="34" rx="10" fill="#17181b"/>
+  <circle cx="14.5" cy="20" r="6" fill="none" stroke="#f3f1ec" stroke-width="3.4"/>
+  <path d="M20.5 26V9" stroke="#f3f1ec" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="20.5" cy="7.5" r="3.4" fill="#ec6a1f"/>
 </svg>

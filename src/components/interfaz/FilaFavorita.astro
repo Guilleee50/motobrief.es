@@ -1,0 +1,28 @@
+---
+// La fila de una herramienta que ya está en «Tus favoritas»: corta y sin respuesta (no se repite),
+// con la ★ encendida para poder quitarla desde aquí.
+import Icono, { type NombreIcono } from './Icono.astro';
+import BotonEstrella from './BotonEstrella.astro';
+import { FONDO_GRUPO, type NumGrupo } from './grupo';
+
+interface Props {
+  id: string;
+  nombre: string;
+  grupo: NumGrupo;
+  icono: NombreIcono;
+  ruta: string;
+}
+const { id, nombre, grupo, icono, ruta } = Astro.props;
+---
+<div data-fila-favorita={id} class="fila-favorita flex items-stretch border-b border-raya last:border-b-0">
+  <a href={ruta} class="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 py-1.5 pr-2 pl-[18px] text-tinta max-[239px]:pl-3">
+    <span class:list={['flex size-8 flex-none items-center justify-center rounded-[9px] text-ink max-[239px]:hidden', FONDO_GRUPO[grupo]]}>
+      <Icono nombre={icono} tam={18} />
+    </span>
+    <span class="flex min-w-0 flex-1 flex-col gap-px">
+      <span class="text-[15px] font-bold">{nombre}</span>
+      <span class="text-[13px] text-gris">En tus favoritas, arriba</span>
+    </span>
+  </a>
+  <BotonEstrella id={id} nombre={nombre} pulsada />
+</div>

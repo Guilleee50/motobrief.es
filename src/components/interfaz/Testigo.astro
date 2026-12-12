@@ -1,0 +1,14 @@
+---
+// Luz de estado de una casilla: encendida (naranja con halo) = algo pide atención. Decorativa:
+// el texto de al lado dice lo mismo («Atención: Lluvia»). La apagada no informa sola.
+// Con data-testigo el script de la portada la enciende o apaga (clase "encendido").
+interface Props {
+  encendido?: boolean;
+}
+const { encendido = false } = Astro.props;
+---
+<span
+  aria-hidden="true"
+  data-testigo
+  class:list={['testigo size-3.5 flex-none rounded-full', { encendido }]}
+></span>

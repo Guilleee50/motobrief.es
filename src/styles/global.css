@@ -38,6 +38,32 @@
   --color-temp: #e2571a;
   /* Texto oscuro fijo (sobre naranja también en modo oscuro) */
   --color-ink: #14181a;
+
+  /*
+   * Interfaz de la 0.21.0 (lienzo «III1 pulida»): portada índice y plantilla de herramienta.
+   * fondo: la página; tarjeta: grupos y favoritas; tinta/gris: texto (gris 7,3:1 o más en
+   * claro y oscuro); raya: separadores; apagado: testigo sin atención (no informa solo);
+   * pastilla: botones secundarios (Cambiar). atencion: el naranja, SOLO para lo que pide
+   * atención (y el punto del logo), con texto en tinta fija encima (--color-ink).
+   * g1-g4: un color de rotulador por grupo (Antes de salir, Por el camino, El finde, Tu
+   * moto), en el cuadro del icono y la marca del título; nunca de borde ni como única pista.
+   */
+  --color-fondo: #f3f1ec;
+  --color-tarjeta: #ffffff;
+  --color-tinta: #17181b;
+  --color-gris: #50535a;
+  --color-raya: #e6e3dc;
+  --color-apagado: #c9c6bf;
+  --color-pastilla: #f3f1ec;
+  --color-atencion: #ec6a1f;
+  --color-g1: #ffd23f;
+  --color-g2: #6fd08c;
+  --color-g3: #ff8fb8;
+  --color-g4: #7cc0ff;
+
+  /* Esquinas: 12 px en piezas pequeñas (iconos, casillas de la respuesta), 20 en tarjetas */
+  --radius-pieza: 12px;
+  --radius-tarjeta: 20px;
 }
 
 body[data-state="dry"] { --color-hero: #a8e6c1; }
@@ -64,6 +90,15 @@ body[data-theme="probadores"] { --color-hero: #bddcf6; }
     --color-action: #2f62ea;
     --color-wind: #b79cff;
     --color-temp: #e76624;
+
+    /* Interfaz 0.21.0 en oscuro (lienzo «III1 pulida», oscuro). Grupos y naranja, iguales */
+    --color-fondo: #121316;
+    --color-tarjeta: #1d1f23;
+    --color-tinta: #f2f1ee;
+    --color-gris: #a9adb4;
+    --color-raya: #2c2f35;
+    --color-apagado: #4a4e56;
+    --color-pastilla: #26292e;
   }
   body[data-state="dry"] { --color-hero: #0f4a30; --color-hero-fg: #d9f7e6; }
   body[data-state="maybe"] { --color-hero: #5c3b05; --color-hero-fg: #ffe2b0; }
@@ -180,5 +215,66 @@ html.navidad .luces::before {
   .luces span {
     animation: none;
     opacity: 0.6;
+  }
+}
+
+/* Gorro del logo nuevo (Logo.astro): solo en Navidad */
+.gorro {
+  display: none;
+}
+html.navidad .gorro {
+  display: inline;
+}
+
+/*
+ * Piezas de la interfaz 0.21.0 (src/components/interfaz/). En @layer components para que las
+ * clases de Tailwind de cada sitio (ml-1...) puedan cambiarlas.
+ */
+@layer components {
+  /* Título de grupo y de «Tus favoritas»: las únicas mayúsculas espaciadas */
+  .titulo-grupo {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-stretch: 125%;
+  }
+
+  /* Testigo de la casilla: apagado (aro gris) o encendido (naranja con halo, se distingue por relleno) */
+  .testigo {
+    border: 2.5px solid var(--color-apagado);
+  }
+  .testigo.encendido {
+    border: 0;
+    background: var(--color-atencion);
+    box-shadow: 0 0 0 4px rgb(236 106 31 / 0.25);
+  }
+
+  /* Hueco gris mientras carga la respuesta: fijo, sin animación (el lector oye «Cargando…» aparte) */
+  .hueco {
+    display: inline-block;
+    width: 11em;
+    max-width: 100%;
+    height: 1em;
+    vertical-align: middle;
+    border-radius: 6px;
+    background: var(--color-raya);
+  }
+
+  /* Aviso de la ★: invisible y sin recibir toques hasta que el script le pone "visible" */
+  .aviso {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  .aviso.visible {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .aviso {
+      transition: opacity 0.15s, transform 0.15s;
+    }
   }
 }

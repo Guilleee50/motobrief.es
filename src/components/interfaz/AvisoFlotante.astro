@@ -1,0 +1,13 @@
+---
+// Aviso abajo de la pantalla al tocar una ★ (5 s): «Añadida a tus favoritas» o «Quitada de tus
+// favoritas · Deshacer». El texto va en un role="status" que está siempre en la página (vacío
+// no se oye): así el lector de pantalla lo anuncia al cambiar. La caja solo se ve con la clase
+// "visible" (la pone el script); invisible, no recibe toques.
+---
+<div class="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center px-3.5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+  <div data-aviso class="aviso flex min-h-14 w-full max-w-[26rem] items-center gap-2.5 rounded-tarjeta bg-tinta py-1.5 pr-1.5 pl-4 text-[15px] font-bold text-fondo">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-none"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.5 6.6-.8z" /></svg>
+    <span data-aviso-texto role="status" class="flex-1"></span>
+    <button type="button" data-aviso-deshacer hidden class="min-h-11 flex-none cursor-pointer rounded-full bg-fondo/15 px-3.5 font-extrabold">Deshacer</button>
+  </div>
+</div>

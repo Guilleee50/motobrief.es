@@ -1,0 +1,21 @@
+---
+// Logo de la cabecera: la «d» con el punto naranja y «diademoto» en Archivo ancha. Mismo dibujo
+// que public/favicon.svg, pero en línea para que en oscuro se invierta (cuadro claro, trazo
+// oscuro) con las variables de global.css. En Navidad (clase "navidad" en <html>,
+// src/lib/navidad.ts) se ve el gorro, igual que en public/favicon-navidad.svg.
+// Por debajo de 240 px de ancho (zoom al 200 % en un móvil pequeño) el logo baja a 18 px.
+---
+<a href="/" class="flex min-h-11 items-center gap-2.5 text-[22px] leading-none font-black tracking-[-0.01em] text-tinta [font-stretch:125%] max-[239px]:gap-1.5 max-[239px]:text-[18px]">
+  <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" class="flex-none max-[239px]:size-[18px]">
+    <rect width="34" height="34" rx="10" class="fill-tinta" />
+    <circle cx="14.5" cy="20" r="6" fill="none" stroke-width="3.4" class="stroke-fondo" />
+    <path d="M20.5 26V9" stroke-width="3.4" stroke-linecap="round" class="stroke-fondo" />
+    <circle cx="20.5" cy="7.5" r="3.4" class="fill-atencion" />
+    <g class="gorro">
+      <path d="M8.4 11.8 Q9 5.4 4.6 4.6 Q12.2 2.8 16.6 11.8 Z" fill="#e0352b" />
+      <rect x="7" y="10.8" width="10.6" height="3" rx="1.5" fill="#f3f1ec" stroke="#17181b" stroke-width="0.8" />
+      <circle cx="4.6" cy="4.6" r="2" fill="#f3f1ec" stroke="#17181b" stroke-width="0.8" />
+    </g>
+  </svg>
+  diademoto
+</a>
