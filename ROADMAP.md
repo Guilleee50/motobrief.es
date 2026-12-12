@@ -12,7 +12,8 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 - **[¿Llueve para ir en moto?](/lluvia)**: Lluvia, rachas de viento y frío hora a hora en Barcelona y 16 municipios de alrededor, hoy y mañana, con aviso de suelo mojado.
 - **[Acierto medido](/como-funciona)**: Cada día comparamos lo que dijimos con lo que midió Meteocat.
 - **App y sin conexión**: Se instala en el móvil y enseña la última previsión aunque no haya cobertura.
-- **Ida y vuelta** (probadores): ¿Te mojas en el trayecto de ida o en el de vuelta?, con zona de salida y de llegada.
+- **Interfaz renovada**: Una portada con todas las herramientas, tus favoritas y tu trayecto, más clara en el móvil.
+- **[Ida y vuelta](/ida-y-vuelta)** (probadores): ¿Te mojas en el trayecto de ida o en el de vuelta?, con zona de salida y de llegada.
 - **Avisos en el móvil** (probadores): 45 minutos antes de cada trayecto, si va a llover, sopla fuerte o hace frío.
 - **Resumen de la mañana** (probadores): La previsión de tu zona en una notificación, a la hora que elijas.
 
@@ -22,7 +23,6 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 
 ## Siguiente
 
-- **Interfaz renovada**: Una portada pensada para varias herramientas, más clara en el móvil.
 - **Ida y vuelta para todos y versión 1.0**: «Ida y vuelta» abierta a todo el mundo y fin de las pruebas.
 
 ## Ideas

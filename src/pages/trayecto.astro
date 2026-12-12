@@ -20,13 +20,13 @@ const etiqueta = 'flex flex-col gap-1.5 text-[13px] font-bold text-gris';
       </a>
     </div>
     <div class="flex items-center gap-3">
-      <span class="flex size-[52px] flex-none items-center justify-center rounded-pieza bg-tinta text-fondo"><Icono nombre="trayecto" tam={26} /></span>
-      <h1 class="text-[26px] leading-none font-black [font-stretch:125%]">Tu trayecto</h1>
+      <span class="flex size-[52px] flex-none items-center justify-center rounded-pieza bg-tinta text-fondo max-[239px]:hidden"><Icono nombre="trayecto" tam={26} /></span>
+      <h1 class="text-[26px] leading-none font-black [font-stretch:125%] max-[239px]:text-[22px]">Tu trayecto</h1>
     </div>
     <p class="text-[15px] leading-[1.4]">Por dónde vas y a qué hora. Lo usan todas las herramientas y se guarda solo en este móvil.</p>
 
     <form id="trayecto" class="flex flex-col gap-4 rounded-tarjeta bg-tarjeta p-4">
-      <div class="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
         <label class={etiqueta}>Salida
           <select name="salida" class={campo}>{zonesForPicker().map((z) => <option value={z.id}>{z.name}</option>)}</select>
         </label>

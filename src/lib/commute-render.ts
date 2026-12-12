@@ -61,12 +61,12 @@ export function renderCommute(target: HTMLElement, days: CommuteDay[]): void {
 }
 
 function part(p: Segment): HTMLElement {
-  const li = el('li', 'flex items-baseline gap-3 border-t border-raya py-2.5 first:border-t-0');
+  const li = el('li', 'flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-t border-raya py-2.5 first:border-t-0');
   const fill = p.level === 'dry' && p.wetRoad ? FILL.wet : FILL[p.level];
   li.append(el('span', `size-4 flex-none translate-y-0.5 self-start rounded ${fill}`));
   li.append(el('b', 'w-24 flex-none', partRange(p)));
   const { label, detail } = tripText(p);
-  const text = el('span', '', label);
+  const text = el('span', 'min-w-[5em] flex-1', label);
   if (detail) text.append(el('span', 'ml-2 text-sm text-gris', detail));
   li.append(text);
   return li;

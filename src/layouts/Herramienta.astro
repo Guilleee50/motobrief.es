@@ -40,6 +40,7 @@ const llegan = pronto(h.grupo);
       {!sinFavorita && <BotonEstrella id={id} nombre={h.nombre} variante="barra" />}
     </nav>
 
+    <main class="flex flex-col gap-4 lg:gap-5">
     <div class="flex items-center gap-3">
       <span class:list={['flex size-[52px] flex-none items-center justify-center rounded-pieza text-ink max-[239px]:hidden', FONDO_GRUPO[h.grupo]]}>
         <Icono nombre={h.icono} tam={26} />
@@ -89,6 +90,8 @@ const llegan = pronto(h.grupo);
         {llegan.length > 0 && <p class="mx-1 text-sm text-gris"><b class="font-bold">Pronto:</b> {enumerar(llegan)}</p>}
       </nav>
     )}
+
+    </main>
 
     <Pie><slot name="fuentes" /></Pie>
   </div>
