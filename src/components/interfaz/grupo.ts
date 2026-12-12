@@ -1,5 +1,6 @@
 // Clases de color de cada grupo (1-4). Escritas enteras para que Tailwind las encuentre.
-export type NumGrupo = 1 | 2 | 3 | 4;
+import type { NumGrupo } from "../../lib/herramientas.ts";
+export type { NumGrupo };
 export const FONDO_GRUPO: Record<NumGrupo, string> = { 1: 'bg-g1', 2: 'bg-g2', 3: 'bg-g3', 4: 'bg-g4' };
 
 /** «A», «A y B», «A, B y C» */
