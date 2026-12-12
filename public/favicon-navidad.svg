@@ -1,8 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#0c4a6e"/>
-  <path d="M16 9c-4 5.2-6.5 8.9-6.5 12.2a6.5 6.5 0 0 0 13 0C22.5 17.9 20 14.2 16 9z" fill="#7dd3fc"/>
-  <!-- Gorro de Papá Noel inclinado sobre la gota -->
-  <path d="M10.5 10 Q14 1 24 3.5 L21.5 10 Z" fill="#ef4444"/>
-  <rect x="9.5" y="8.8" width="13" height="3.2" rx="1.6" fill="#f4f4f5"/>
-  <circle cx="24.3" cy="4" r="2.3" fill="#f4f4f5"/>
+<!-- El logo con gorro de Papá Noel sobre la panza de la «d» (13 dic - 6 ene, src/lib/navidad.ts).
+     El punto naranja sigue a la vista: el gorro no tapa el palo. Mismo dibujo que Logo.astro -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34">
+  <rect width="34" height="34" rx="10" fill="#17181b"/>
+  <circle cx="14.5" cy="20" r="6" fill="none" stroke="#f3f1ec" stroke-width="3.4"/>
+  <path d="M20.5 26V9" stroke="#f3f1ec" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="20.5" cy="7.5" r="3.4" fill="#ec6a1f"/>
+  <path d="M8.4 11.8 Q9 5.4 4.6 4.6 Q12.2 2.8 16.6 11.8 Z" fill="#e0352b"/>
+  <rect x="7" y="10.8" width="10.6" height="3" rx="1.5" fill="#f3f1ec"/>
+  <circle cx="4.6" cy="4.6" r="2" fill="#f3f1ec"/>
 </svg>

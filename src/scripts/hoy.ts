@@ -1,0 +1,47 @@
+// Lo que portada y herramientas necesitan para decir «cómo está hoy»: tu trayecto (migrado la
+// primera vez desde lo que guardaba Ida y vuelta), la zona de la lluvia, la previsión de las
+// zonas que hacen falta y si quien mira es probador.
+import { fetchForecast } from '../lib/api';
+import { assess } from '../lib/rules';
+import { DEFAULT_ZONE, zoneById, type Zone } from '../lib/zones';
+import { ZONE_KEY } from '../lib/zone-choice';
+import { guardarTrayecto, leerTrayecto, type Trayecto } from '../lib/trayecto';
+import type { PorZona } from '../lib/portada';
+
+export function contextoGuardado(): { trayecto: Trayecto | null; zonaLluvia: Zone } {
+  let ls: Storage | null = null;
+  try {
+    ls = localStorage;
+  } catch {
+    // bloqueado: sin trayecto y Barcelona
+  }
+  const get = (k: string) => ls?.getItem(k) ?? null;
+  const leido = leerTrayecto(get);
+  if (leido.trayecto && leido.migrado && ls) guardarTrayecto((k, v) => ls.setItem(k, v), leido.trayecto);
+  return { trayecto: leido.trayecto, zonaLluvia: zoneById(get(ZONE_KEY)) ?? DEFAULT_ZONE };
+}
+
+/** Previsión evaluada de cada zona y, si alguna es la copia guardada, la hora de la más vieja */
+export async function cargarPrevision(zonas: string[]): Promise<{ porZona: PorZona; guardadaEl: number | null }> {
+  const resultados = await Promise.all(
+    zonas.map(async (id) => {
+      const z = zoneById(id) ?? DEFAULT_ZONE;
+      const { forecast, savedAt } = await fetchForecast(z);
+      return { id, horas: assess(forecast.hours, z.gusts), savedAt };
+    }),
+  );
+  const guardadas = resultados.map((r) => r.savedAt).filter((s): s is number => s !== null);
+  return {
+    porZona: new Map(resultados.map((r) => [r.id, r.horas])),
+    guardadaEl: guardadas.length ? Math.min(...guardadas) : null,
+  };
+}
+
+/** ¿Tiene invitación? (nginx deja pasar /api/beta/ solo con ella; sin red, como si no) */
+export async function esProbador(): Promise<boolean> {
+  try {
+    return (await fetch('/api/beta/yo', { cache: 'no-store' })).ok;
+  } catch {
+    return false;
+  }
+}

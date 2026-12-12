@@ -1,96 +1,81 @@
 ---
-// La previsión de una zona: la portada (Barcelona, o la zona guardada en este navegador) y
-// la página de cada zona (/sabadell...). Ver src/lib/zones.ts y src/lib/zone-choice.ts.
-import Layout from '../layouts/Layout.astro';
-import Header from './Header.astro';
-import Footer from './Footer.astro';
+// Lluvia (la herramienta de siempre) con la plantilla común (layouts/Herramienta.astro): /lluvia
+// (Barcelona, o la zona guardada en este navegador) y la página de cada zona (/sabadell...). La
+// respuesta va en la tarjeta de arriba; la barra, los tramos y «Ver hora a hora» de hoy y mañana,
+// en «Por qué» (src/lib/render.ts). Ver src/lib/zones.ts y src/lib/zone-choice.ts.
+import Herramienta from '../layouts/Herramienta.astro';
 import { zonePath, zonesForPicker, type Zone } from '../lib/zones';
 
 interface Props {
   zone: Zone;
-  /** La portada: enseña la zona guardada, si la hay, en lugar de `zone` */
+  /** /lluvia: enseña la zona guardada, si la hay, en lugar de `zone` */
   home?: boolean;
   title?: string;
   description?: string;
 }
 
-const { zone, home = false, title, description } = Astro.props;
+const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, description } = Astro.props;
 ---
-<Layout title={title} description={description}>
-  {/*
-    Móvil: la respuesta llena la pantalla y los días van en una hoja que sube desde abajo.
-    PC (desde 1024 px): cartel. Banda de color arriba con la respuesta enorme y, debajo, en
-    blanco a todo lo ancho, una fila por día (nombre | barra | leyenda; ver render.ts).
-  */}
-  <main class="flex min-h-dvh flex-col" data-zone={zone.id} data-home={home ? '' : undefined}>
-    <div class="flex flex-1 flex-col px-6 pt-3 pb-7 lg:flex-none lg:px-12 lg:pb-14">
-      <div class="wrap flex flex-1 flex-col">
-        <Header>
-          <p data-status class="hidden text-right lg:block" aria-live="polite"></p>
-        </Header>
-        <div class="flex flex-1 flex-col justify-end gap-4 pt-16 lg:gap-5 lg:pt-20">
-          <div class="flex flex-col gap-1">
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 class="text-[15px] font-semibold lg:text-base">¿Llueve en <span data-zone-name>{zone.name}</span>?</h1>
-              <button
-                data-zone-toggle
-                type="button"
-                aria-expanded="false"
-                aria-controls="zonas"
-                class="rounded-full border border-current px-2.5 py-0.5 text-xs font-bold opacity-80 hover:opacity-100"
-              >Cambiar de zona</button>
-            </div>
-            {/* Enlaces de verdad: los buscadores encuentran la página de cada zona */}
-            <nav id="zonas" data-zone-list aria-label="Zonas" class="hidden flex-wrap gap-2 pt-2 pb-1">
-              {zonesForPicker().map((z) => (
-                <a href={zonePath(z)} data-zone-id={z.id} class="min-h-9 rounded-full bg-hero-fg/10 px-3 py-1.5 text-sm font-semibold hover:bg-hero-fg/20 aria-[current=page]:bg-hero-fg aria-[current=page]:text-hero">{z.name}</a>
-              ))}
-            </nav>
-            {/* En móvil, la hora de consulta va aquí (en la cabecera no cabe junto a Probadores) */}
-            <p data-status class="text-[13px] opacity-80 empty:hidden lg:hidden"></p>
-          </div>
-          <div id="verdict" class="flex flex-col gap-4 lg:gap-5">
-            <p class="text-[19px]">Cargando previsión…</p>
-            <noscript><p>Hace falta JavaScript para ver la previsión.</p></noscript>
-          </div>
-        </div>
-      </div>
-    </div>
+<Herramienta id="lluvia" title={title} description={description}>
+  <Fragment slot="titulo">Lluvia en <span data-zone-name>{zone.name}</span></Fragment>
 
-    <div class="rounded-t-[28px] bg-sheet px-6 pt-6 pb-6 text-fg lg:flex-1 lg:rounded-none lg:px-12 lg:pt-11 lg:pb-8">
-      <div class="wrap flex flex-col gap-6 lg:gap-9">
-        {/* Aviso de instalar: lo enseña el script si este navegador puede (ver lib/install.ts) */}
-        <section id="install" class="hidden rounded-2xl border border-line p-4 lg:max-w-2xl lg:p-5" aria-label="Instalar diademoto">
-          <p class="font-bold">Tenla a mano</p>
-          <p data-install-text class="mt-1 text-sm text-muted"></p>
-          <div class="mt-3 flex flex-wrap gap-2">
-            <button data-install-go type="button" class="hidden min-h-11 rounded-xl bg-fg px-4 font-bold text-sheet hover:opacity-85">Instalar</button>
-            <button data-install-no type="button" class="min-h-11 rounded-xl px-3 font-bold text-muted hover:text-fg">Ahora no</button>
-          </div>
-        </section>
-        <div id="days" class="space-y-6 empty:hidden lg:space-y-9"></div>
-        <div id="share" class="hidden items-center gap-3">
-          <button data-share type="button" class="min-h-11 rounded-xl border-2 border-current px-4 font-bold hover:opacity-75">Compartir la previsión</button>
-          <p data-share-status class="text-sm text-muted" aria-live="polite"></p>
-        </div>
-        <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10 lg:border-t lg:border-line lg:pt-5">
-          <p class="text-xs text-muted lg:max-w-xl">
-            Previsión de
-            <a class="underline underline-offset-2 hover:text-fg" href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
-            (<a class="underline underline-offset-2 hover:text-fg" href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
-            con el modelo AROME de Météo-France,
-            interpretada por diademoto para ir en moto. Es una previsión: mira el cielo antes de salir.
-          </p>
-          <Footer />
-        </div>
-      </div>
+  <div slot="respuesta" id="verdict" data-zone={zone.id} data-home={home ? '' : undefined} class="flex flex-col gap-2 pb-2.5">
+    <p class="flex flex-col gap-2" aria-hidden="true"><span class="hueco"></span><span class="hueco w-[16em]!"></span></p>
+    <p data-cargando role="status" class="text-sm text-gris">Cargando la previsión…</p>
+    <noscript><p class="text-base">Hace falta JavaScript para ver la previsión.</p></noscript>
+  </div>
+
+  <section aria-labelledby="porque" class="flex flex-col gap-2">
+    <h2 id="porque" class="titulo-grupo ml-1">Por qué</h2>
+    <div id="days" class="flex flex-col gap-2 empty:hidden"></div>
+    <div class="flex flex-col gap-2">
+      <button
+        data-zone-toggle
+        type="button"
+        aria-expanded="false"
+        aria-controls="zonas"
+        class="min-h-11 cursor-pointer self-start py-3 text-left text-sm font-bold underline underline-offset-2"
+      ><span data-zone-name>{zone.name}</span> · Cambiar de zona</button>
+      {/* Enlaces de verdad: los buscadores encuentran la página de cada zona */}
+      <nav id="zonas" data-zone-list aria-label="Zonas" class="hidden flex-wrap gap-2">
+        {zonesForPicker().map((z) => (
+          <a href={zonePath(z)} data-zone-id={z.id} class="flex min-h-11 items-center rounded-full bg-tarjeta px-3.5 text-sm font-semibold aria-[current=page]:bg-tinta aria-[current=page]:text-fondo">{z.name}</a>
+        ))}
+      </nav>
     </div>
-  </main>
-</Layout>
+  </section>
+
+  {/* Aviso de instalar: lo enseña el script si este navegador puede (ver lib/install.ts) */}
+  <section id="install" class="hidden flex-col gap-1 rounded-tarjeta bg-tarjeta p-4" aria-label="Instalar diademoto">
+    <p class="text-base font-extrabold">Tenla a mano</p>
+    <p data-install-text class="text-sm leading-[1.35] text-gris"></p>
+    <div class="mt-2 flex flex-wrap gap-2">
+      <button data-install-go type="button" class="hidden min-h-11 cursor-pointer rounded-full bg-tinta px-4 font-bold text-fondo">Instalar</button>
+      <button data-install-no type="button" class="min-h-11 cursor-pointer rounded-full px-3 font-bold text-gris">Ahora no</button>
+    </div>
+  </section>
+  <div id="share" class="hidden flex-wrap items-center gap-3">
+    <button data-share type="button" class="min-h-11 cursor-pointer rounded-full bg-tarjeta px-4 font-bold">Compartir la previsión</button>
+    <p data-share-status class="text-sm text-gris" aria-live="polite"></p>
+  </div>
+
+  <Fragment slot="fuentes">
+    Previsión de <a class="underline underline-offset-2" href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
+    (<a class="underline underline-offset-2" href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
+    con el modelo AROME de Météo-France, interpretada por diademoto para ir en moto. Es una previsión: mira el cielo antes de
+    salir. Las reglas, en <a class="underline underline-offset-2" href="/como-funciona">Cómo funciona</a>.
+  </Fragment>
+</Herramienta>
 
 <script>
   import { fetchForecast } from '../lib/api';
-  import { atClock, offlineStatus, theClock } from '../lib/offline';
+  import { offlineStatus, theClock } from '../lib/offline';
+  import { assess } from '../lib/rules';
+  import { selectView } from '../lib/view';
+  import { pideAtencion } from '../lib/portada';
+  import { ponerRespuesta } from '../scripts/herramienta';
+  /** "07:45" → "7:45" */
+  const reloj = (hhmm: string) => hhmm.replace(/^0(\d)/, '$1');
   import type { Forecast } from '../lib/forecast';
   import { renderForecast } from '../lib/render';
   import { shareText } from '../lib/share';
@@ -114,7 +99,7 @@ const { zone, home = false, title, description } = Astro.props;
   })();
 
   // ── Zona: la de la página o, en la portada, la guardada (ver lib/zone-choice.ts) ──
-  const main = document.querySelector<HTMLElement>('main[data-zone]')!;
+  const main = document.querySelector<HTMLElement>('#verdict[data-zone]')!;
   const { zone, save } = chooseZone(main.dataset.zone!, main.dataset.home !== undefined, storage?.getItem(ZONE_KEY) ?? null);
   if (save) storage?.setItem(ZONE_KEY, zone.id);
   document.querySelectorAll('[data-zone-name]').forEach((el) => (el.textContent = zone.name));
@@ -136,9 +121,9 @@ const { zone, home = false, title, description } = Astro.props;
 
   const hero = document.getElementById('verdict')!;
   const days = document.getElementById('days')!;
-  // La hora de consulta sale en dos sitios: cabecera (PC) y bajo la pregunta (móvil)
-  const statuses = document.querySelectorAll<HTMLElement>('[data-status]');
-  const setStatus = (text: string) => statuses.forEach((s) => (s.textContent = text));
+  // La hora de la previsión, arriba a la derecha de la tarjeta («Previsión de las 7:45»)
+  const statusEl = document.querySelector<HTMLElement>('[data-respuesta-hora]')!;
+  const setStatus = (text: string) => (statusEl.textContent = text);
   const clock = new Intl.DateTimeFormat('es-ES', { timeZone: zone.timezone, hour: '2-digit', minute: '2-digit' });
 
   let forecast: Forecast | null = null;
@@ -154,19 +139,14 @@ const { zone, home = false, title, description } = Astro.props;
   let loading = false;
   let shown: Verdict | null = null;
 
-  /** La barra del sistema (móvil) del mismo color que la pantalla */
-  function syncThemeColor() {
-    const color = getComputedStyle(document.body).getPropertyValue('--color-hero').trim();
-    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', color));
-  }
-
   function showError(message: string) {
     const p = document.createElement('p');
-    p.className = 'max-w-md text-[19px]';
+    p.id = 'respuesta';
+    p.className = 'text-[19px] leading-snug font-bold';
     p.textContent = message;
     const retry = document.createElement('button');
     retry.type = 'button';
-    retry.className = 'min-h-11 self-start rounded-xl border-2 border-current px-4 font-bold hover:opacity-75';
+    retry.className = 'min-h-11 cursor-pointer self-start rounded-full bg-pastilla px-4 font-bold';
     retry.textContent = 'Reintentar';
     retry.addEventListener('click', () => load());
     delete document.body.dataset.state;
@@ -174,7 +154,7 @@ const { zone, home = false, title, description } = Astro.props;
     shown = null;
     shareBox.classList.replace('flex', 'hidden');
     hero.replaceChildren(p, retry);
-    syncThemeColor();
+    ponerRespuesta({ atencion: false, hora: statusEl.textContent ?? '' });
   }
 
   function draw() {
@@ -183,7 +163,8 @@ const { zone, home = false, title, description } = Astro.props;
     try {
       shown = renderForecast(hero, days, forecast, now);
       shareBox.classList.replace('hidden', 'flex');
-      syncThemeColor();
+      const hoy = selectView(assess(forecast.hours, zone.gusts), now).today.hours;
+      ponerRespuesta({ atencion: pideAtencion(hoy), hora: statusEl.textContent ?? '' });
       shownHour = now;
     } catch (err) {
       console.error(err);
@@ -207,7 +188,7 @@ const { zone, home = false, title, description } = Astro.props;
       offline = result.savedAt !== null;
       fetchedAt = result.savedAt ?? Date.now();
       nextMs = offline ? RETRY_MS : REFRESH_MS;
-      setStatus(offline ? offlineStatus(fetchedAt, Date.now(), zone.timezone) : `Consultada ${atClock(clock.format(fetchedAt))}`);
+      setStatus(offline ? offlineStatus(fetchedAt, Date.now(), zone.timezone) : `Previsión de ${theClock(reloj(clock.format(fetchedAt)))}`);
     } catch (err) {
       console.error(err);
       nextMs = RETRY_MS;
@@ -271,7 +252,7 @@ const { zone, home = false, title, description } = Astro.props;
   function showInstall(text: string) {
     if (snoozed || standalone) return;
     installText.textContent = text;
-    installBox.classList.remove('hidden');
+    installBox.classList.replace('hidden', 'flex');
   }
 
   if (installHint({ userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, standalone }) === 'ios') {
@@ -293,15 +274,14 @@ const { zone, home = false, title, description } = Astro.props;
     await installEvent.userChoice;
     // Instalada o rechazada en el diálogo del navegador: el evento ya no sirve otra vez
     installEvent = null;
-    installBox.classList.add('hidden');
+    installBox.classList.replace('flex', 'hidden');
   });
   installBox.querySelector('[data-install-no]')!.addEventListener('click', () => {
     storage?.setItem(SNOOZE_KEY, String(Date.now()));
-    installBox.classList.add('hidden');
+    installBox.classList.replace('flex', 'hidden');
   });
-  window.addEventListener('appinstalled', () => installBox.classList.add('hidden'));
+  window.addEventListener('appinstalled', () => installBox.classList.replace('flex', 'hidden'));
 
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeColor);
   setInterval(tick, 60_000);
   document.addEventListener('visibilitychange', tick);
   window.addEventListener('online', () => load());

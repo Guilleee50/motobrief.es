@@ -1,0 +1,38 @@
+---
+// Tarjeta de «Tus favoritas»: la respuesta en grande (Archivo 17 px al 110 % de ancho, como
+// mucho 40 caracteres). Sin borde de color: el color del grupo va en el cuadro del icono.
+// Se reparten solas (flex 1 1 150px): con un número impar, la última va a todo el ancho.
+import Icono, { type NombreIcono } from './Icono.astro';
+import Atencion from './Atencion.astro';
+import Candado from './Candado.astro';
+import BotonEstrella from './BotonEstrella.astro';
+import { FONDO_GRUPO, type NumGrupo } from './grupo';
+
+interface Props {
+  id: string;
+  nombre: string;
+  grupo: NumGrupo;
+  icono: NombreIcono;
+  ruta: string;
+  candado?: boolean;
+  respuesta?: string;
+  atencion?: boolean;
+}
+const { id, nombre, grupo, icono, ruta, candado = false, respuesta, atencion = false } = Astro.props;
+---
+<div data-tarjeta={id} class="tarjeta-favorita relative flex min-h-[132px] min-w-0 flex-[1_1_150px] rounded-tarjeta bg-tarjeta">
+  <a href={ruta} class="flex min-w-0 flex-1 flex-col gap-2 px-3.5 pt-3 pb-3.5 text-tinta">
+    <span class:list={['flex size-10 flex-none items-center justify-center rounded-pieza text-ink', FONDO_GRUPO[grupo]]}>
+      <Icono nombre={icono} />
+    </span>
+    <span class="flex flex-wrap items-center gap-1.5 pr-10 text-[13px] font-bold text-gris">
+      {nombre}
+      {candado && <Candado />}
+      <Atencion hidden={!atencion} data-atencion />
+    </span>
+    <span data-respuesta class="text-[17px] leading-tight font-extrabold [font-stretch:110%]">
+      {respuesta ?? <span class="hueco" aria-hidden="true"></span>}
+    </span>
+  </a>
+  <BotonEstrella id={id} nombre={nombre} variante="tarjeta" pulsada />
+</div>

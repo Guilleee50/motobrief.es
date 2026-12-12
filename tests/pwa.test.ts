@@ -33,3 +33,18 @@ test('imágenes del <head>: icono de iPhone e imagen al compartir', () => {
     assert.ok(existsSync(pub(ref)), `falta public${ref}`);
   }
 });
+
+test('service worker: guarda la portada y la lluvia (0.21.0) en una caché nueva', () => {
+  const sw = readFileSync(pub('/sw.js'), 'utf8');
+  assert.ok(sw.includes("const SHELLS = [SHELL, '/lluvia'];"), 'la portada y /lluvia, para usarlas sin conexión');
+  assert.ok(sw.includes("const SHELL = '/';"));
+  // Caché nueva: al activarse borra la de la portada vieja (motobrief-1)
+  assert.ok(sw.includes("const CACHE = 'motobrief-2';"));
+  assert.ok(sw.includes('keys.filter((k) => k !== CACHE)'), 'borra las cachés anteriores');
+  assert.ok(existsSync(new URL('../src/pages/lluvia.astro', import.meta.url)), 'falta la página /lluvia');
+});
+
+test('sitemap: la portada y la lluvia en /lluvia', () => {
+  const sitemap = readFileSync(new URL('../src/pages/sitemap.xml.ts', import.meta.url), 'utf8');
+  assert.ok(sitemap.includes("'/', ...ZONES.map(zonePath)"));
+});

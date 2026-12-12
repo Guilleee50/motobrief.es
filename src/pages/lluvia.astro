@@ -1,0 +1,12 @@
+---
+// La previsión de lluvia (antes en la portada; desde la 0.21.0 la portada es el índice de
+// herramientas). Enseña la zona guardada en este navegador o, si no hay, Barcelona: así lo que
+// abría la portada (la app, los avisos del resumen de Barcelona) sigue yendo a tu zona.
+import Prevision from '../components/Prevision.astro';
+import { DEFAULT_ZONE } from '../lib/zones';
+---
+<Prevision
+  zone={DEFAULT_ZONE}
+  home
+  title="¿Llueve para ir en moto? Lluvia hora a hora en Barcelona — diademoto"
+/>

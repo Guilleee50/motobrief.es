@@ -24,7 +24,7 @@ test('zonas: su página no pisa ninguna otra página de la web', () => {
 });
 
 test('zonas: direcciones de la página y de la previsión', () => {
-  assert.equal(zonePath(DEFAULT_ZONE), '/');
+  assert.equal(zonePath(DEFAULT_ZONE), '/lluvia');
   assert.equal(zoneApiPath(DEFAULT_ZONE), '/api/lluvia');
   const sabadell = zoneById('sabadell')!;
   assert.equal(zonePath(sabadell), '/sabadell');

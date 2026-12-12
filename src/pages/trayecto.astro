@@ -1,0 +1,152 @@
+---
+// «Tu trayecto» (0.21.0): salida, llegada, horas, lo que tardas y qué días. Lo usan todas las
+// herramientas; se guarda solo en este navegador (src/lib/trayecto.ts). Si este dispositivo tiene
+// los avisos de Ida y vuelta, al guardar se actualizan también (misma llamada de siempre a la API).
+// ?volver=/ruta: al guardar, vuelve ahí (solo rutas de esta web).
+import Layout from '../layouts/Layout.astro';
+import Icono from '../components/interfaz/Icono.astro';
+import { zonesForPicker } from '../lib/zones';
+import { MINUTES_OPTIONS } from '../lib/commute';
+import { DAY_LABELS } from '../lib/avisos';
+
+const campo = 'min-h-12 w-full rounded-pieza bg-pastilla px-3 text-base font-bold text-tinta';
+const etiqueta = 'flex flex-col gap-1.5 text-[13px] font-bold text-gris';
+---
+<Layout title="Tu trayecto — diademoto" description="Tu salida, tu llegada y tus horas, para todas las herramientas de diademoto." noindex interfaz>
+  <main class="mx-auto flex max-w-[30rem] flex-col gap-4 px-3.5 pt-3 pb-8">
+    <div class="flex min-h-11 items-center">
+      <a href="/" class="flex min-h-11 items-center gap-1.5 pr-2 text-base font-bold text-tinta">
+        <Icono nombre="atras" />Inicio
+      </a>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="flex size-[52px] flex-none items-center justify-center rounded-pieza bg-tinta text-fondo max-[239px]:hidden"><Icono nombre="trayecto" tam={26} /></span>
+      <h1 class="text-[26px] leading-none font-black [font-stretch:125%] max-[239px]:text-[22px]">Tu trayecto</h1>
+    </div>
+    <p class="text-[15px] leading-[1.4]">Por dónde vas y a qué hora. Lo usan todas las herramientas y se guarda solo en este móvil.</p>
+
+    <form id="trayecto" class="flex flex-col gap-4 rounded-tarjeta bg-tarjeta p-4">
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
+        <label class={etiqueta}>Salida
+          <select name="salida" class={campo}>{zonesForPicker().map((z) => <option value={z.id}>{z.name}</option>)}</select>
+        </label>
+        <label class={etiqueta}>Llegada
+          <select name="llegada" class={campo}>{zonesForPicker().map((z) => <option value={z.id}>{z.name}</option>)}</select>
+        </label>
+        <label class={etiqueta}>Sales a las
+          <input name="ida" type="time" required class={campo} />
+        </label>
+        <label class={etiqueta}>Vuelves a las
+          <input name="vuelta" type="time" required class={campo} />
+        </label>
+        <label class={etiqueta}>Lo que tardas
+          <select name="minutos" class={campo}>{MINUTES_OPTIONS.map((m) => <option value={m}>{m} min</option>)}</select>
+        </label>
+      </div>
+      <fieldset class="flex flex-col gap-1.5">
+        <legend class="mb-1.5 text-[13px] font-bold text-gris">Qué días</legend>
+        <div class="flex flex-wrap gap-1" data-dias>
+          {DAY_LABELS.map(([letra, nombre]) => (
+            <label class="flex size-10 cursor-pointer items-center justify-center rounded-full bg-pastilla text-[15px] font-extrabold text-tinta has-checked:bg-tinta has-checked:text-fondo has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-tinta">
+              <input type="checkbox" class="sr-only" aria-label={nombre} />
+              <span aria-hidden="true">{letra}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="submit" class="min-h-12 cursor-pointer rounded-full bg-tinta px-6 text-[15px] font-extrabold text-fondo">Guardar</button>
+        <button type="button" data-quitar hidden class="min-h-11 cursor-pointer rounded-full px-3 text-sm font-bold text-tinta underline underline-offset-2">Quitar mi trayecto</button>
+      </div>
+      <p data-estado role="status" class="text-sm leading-[1.35] empty:hidden"></p>
+    </form>
+
+    <p class="text-[13px] leading-normal text-gris">
+      Si tienes activados los avisos de Ida y vuelta, el servidor ya guarda sus horas, zonas y días para enviártelos:
+      al guardar aquí se actualizan. Lo demás no sale de este móvil.
+    </p>
+  </main>
+</Layout>
+
+<script>
+  import { aCommute, guardarTrayecto, leerTrayecto, parseTrayecto, quitarTrayecto, trayectoInicial, type Trayecto } from '../lib/trayecto';
+  import { getAlerts, saveAlerts } from '../lib/avisos';
+  import { ZONE_KEY } from '../lib/zone-choice';
+
+  const form = document.getElementById('trayecto') as HTMLFormElement;
+  const estado = form.querySelector<HTMLElement>('[data-estado]')!;
+  const quitar = form.querySelector<HTMLButtonElement>('[data-quitar]')!;
+  const dias = [...form.querySelectorAll<HTMLInputElement>('[data-dias] input')];
+  const campo = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement;
+  const get = (k: string) => localStorage.getItem(k);
+  const set = (k: string, v: string) => localStorage.setItem(k, v);
+
+  // Solo rutas de esta web (nada de //otra.web)
+  const volverA = new URLSearchParams(location.search).get('volver');
+  const volver = volverA && /^\/(?!\/)[\w\-/#]*$/.test(volverA) ? volverA : null;
+
+  function rellenar(t: Trayecto) {
+    campo('salida').value = t.salida;
+    campo('llegada').value = t.llegada;
+    campo('ida').value = t.ida;
+    campo('vuelta').value = t.vuelta;
+    campo('minutos').value = String(t.minutos);
+    dias.forEach((d, i) => (d.checked = t.dias[i] === '1'));
+  }
+
+  const leido = leerTrayecto(get);
+  if (leido.trayecto && leido.migrado) guardarTrayecto(set, leido.trayecto);
+  rellenar(leido.trayecto ?? trayectoInicial(get(ZONE_KEY)));
+  quitar.hidden = !leido.trayecto;
+
+  /** Si este dispositivo tiene avisos de Ida y vuelta, que sigan el trayecto nuevo */
+  async function actualizarAvisos(t: Trayecto): Promise<'sin-avisos' | 'ok' | 'error'> {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return 'sin-avisos';
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = await reg?.pushManager.getSubscription();
+      if (!sub) return 'sin-avisos';
+      const { aviso } = await getAlerts();
+      if (!aviso) return 'sin-avisos';
+      await saveAlerts(sub, aCommute(t), t.dias);
+      return 'ok';
+    } catch (err) {
+      // 401: no es probador (puede tener la suscripción por otra cosa); sin red, lo mismo
+      console.error(err);
+      return (err as Error).message === 'HTTP 401' ? 'sin-avisos' : 'error';
+    }
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const t = parseTrayecto({
+      salida: campo('salida').value,
+      llegada: campo('llegada').value,
+      ida: campo('ida').value,
+      vuelta: campo('vuelta').value,
+      minutos: Number(campo('minutos').value),
+      dias: dias.map((d) => (d.checked ? '1' : '0')).join(''),
+    });
+    if (!t) {
+      estado.textContent = dias.some((d) => d.checked) ? 'Pon la hora de salida y la de vuelta.' : 'Marca al menos un día.';
+      return;
+    }
+    guardarTrayecto(set, t);
+    quitar.hidden = false;
+    estado.textContent = 'Guardado.';
+    const avisos = await actualizarAvisos(t);
+    if (avisos === 'ok') estado.textContent = 'Guardado. Tus avisos ya siguen este trayecto.';
+    if (avisos === 'error') {
+      estado.textContent = 'Guardado en este móvil, pero ahora no se han podido actualizar tus avisos: abre Ida y vuelta en un rato.';
+      return;
+    }
+    if (volver) location.href = volver;
+  });
+
+  quitar.addEventListener('click', () => {
+    quitarTrayecto(set);
+    quitar.hidden = true;
+    rellenar(trayectoInicial(get(ZONE_KEY)));
+    estado.textContent = 'Trayecto quitado. Las herramientas usarán tu zona de lluvia.';
+  });
+</script>

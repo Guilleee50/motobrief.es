@@ -47,5 +47,10 @@ test('service worker: los extras que guarda existen en public/', () => {
   const sw = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
   const extras = JSON.parse(sw.match(/const EXTRAS = (\[[^\]]*\]);/)![1].replaceAll("'", '"')) as string[];
   assert.ok(extras.includes('/favicon.svg'), 'el logo de la cabecera');
-  for (const path of extras) assert.ok(existsSync(new URL(`../public${path}`, import.meta.url)), `falta public${path}`);
+  assert.ok(extras.includes('/favoritas.js') && extras.includes('/favoritas.css'), 'lo que la portada lee antes de pintar');
+  // En public/ o generado por una página de src/pages (favoritas.css.ts)
+  for (const path of extras) {
+    const existe = existsSync(new URL(`../public${path}`, import.meta.url)) || existsSync(new URL(`../src/pages${path}.ts`, import.meta.url));
+    assert.ok(existe, `falta public${path}`);
+  }
 });

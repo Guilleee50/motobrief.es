@@ -12,12 +12,18 @@ interface Props {
    * "marca" menta, "probadores" azul pastel (/beta). Colores en global.css
    */
   theme?: 'marca' | 'probadores';
+  /** Páginas de la interfaz 0.21.0 (portada índice, herramientas, Tu trayecto): fondo crema / casi negro */
+  interfaz?: boolean;
+  /** La portada índice: clases de favoritas, trayecto y noche antes de pintar (public/favoritas.js) */
+  portada?: boolean;
 }
 
 const {
   title = 'diademoto — ¿Llueve para ir en moto?',
   noindex = false,
   theme,
+  interfaz = false,
+  portada = false,
   description = 'Lluvia y rachas de viento hora a hora en Barcelona y alrededores pensadas para ir en moto: si llueve, si puede llover, si el suelo sigue mojado, si sopla fuerte y si puede haber hielo.',
 } = Astro.props;
 
@@ -27,8 +33,10 @@ const THEME_COLORS = {
   default: { light: '#e9eceb', dark: '#22262a' },
   marca: { light: '#a8e6c1', dark: '#0f4a30' },
   probadores: { light: '#bddcf6', dark: '#163a5e' },
+  // --color-fondo de global.css
+  interfaz: { light: '#f3f1ec', dark: '#121316' },
 };
-const themeColor = THEME_COLORS[theme ?? 'default'];
+const themeColor = THEME_COLORS[interfaz ? 'interfaz' : (theme ?? 'default')];
 
 // Cuerpo: el color de la respuesta (o el de la página) es el fondo. Cada página pone su
 // contenido en .wrap (columna de móvil; en PC, 1200 px: banda de color arriba y hoja abajo)
@@ -48,6 +56,8 @@ const ogImage = new URL('/og.png', Astro.site);
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    {portada && <link rel="stylesheet" href="/favoritas.css" />}
+    {portada && <script is:inline src="/favoritas.js"></script>}
     <!-- Barra del sistema del color de la pantalla (--color-hero en global.css). Al llegar la previsión, index.astro la cambia -->
     <meta name="theme-color" media="(prefers-color-scheme: light)" content={themeColor.light} />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content={themeColor.dark} />
@@ -64,7 +74,7 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta property="og:image:alt" content="diademoto: ¿Llueve para ir en moto? Lluvia hora a hora en Barcelona" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body class="min-h-dvh bg-hero text-hero-fg font-sans antialiased" data-theme={theme}>
+  <body class:list={['min-h-dvh font-sans antialiased', interfaz ? 'bg-fondo text-tinta' : 'bg-hero text-hero-fg']} data-theme={theme}>
     <Mudanza />
     <slot />
   </body>

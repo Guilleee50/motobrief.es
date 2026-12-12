@@ -1,0 +1,26 @@
+---
+// Un grupo de la portada (Antes de salir, Por el camino, El finde, Tu moto): título con la marca
+// de su color (mayúsculas espaciadas: solo aquí y en «Tus favoritas») y una tarjeta con sus filas.
+// Las herramientas que aún no existen van en una sola línea al final: «Pronto: A, B y C».
+import { FONDO_GRUPO, enumerar, type NumGrupo } from './grupo';
+
+interface Props {
+  grupo: NumGrupo;
+  nombre: string;
+  pronto?: string[];
+}
+const { grupo, nombre, pronto = [] } = Astro.props;
+---
+<section id={`g${grupo}`} aria-labelledby={`hg${grupo}`} class="flex scroll-mt-4 flex-col gap-2 break-inside-avoid">
+  <h2 id={`hg${grupo}`} class="titulo-grupo ml-1 flex items-center gap-2">
+    <span aria-hidden="true" class:list={['h-1.5 w-3.5 flex-none rounded-[3px]', FONDO_GRUPO[grupo]]}></span>{nombre}
+  </h2>
+  <div class="overflow-hidden rounded-tarjeta bg-tarjeta">
+    <slot />
+    {pronto.length > 0 && (
+      <div class="flex min-h-12 items-center px-3.5 py-2.5 text-sm leading-[1.35] text-gris">
+        <span><b class="font-extrabold">Pronto:</b> {enumerar(pronto)}</span>
+      </div>
+    )}
+  </div>
+</section>

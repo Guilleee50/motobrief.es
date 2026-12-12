@@ -7,6 +7,16 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.21.0 — 2026-12-12
+
+- **Portada nueva**: ahora es el índice de todas las herramientas, en cuatro grupos (antes de salir, por el camino, el finde y tu moto). Arriba, una casilla por grupo con lo que pide atención y, en grande, tus favoritas: toca la ★ de cualquier herramienta para tenerla ahí. Las que llegan después salen como «Pronto».
+- **Tu trayecto**: salida, llegada, horas y días en un solo sitio (`/trayecto`). Con él, Lluvia te dice si llueve a la ida o a la vuelta; sin él, ves tu zona. Se guarda solo en tu móvil y aprovecha lo que ya tenías en «Ida y vuelta».
+- De noche, cuando ya has vuelto (o desde las 20:00 si no tienes trayecto), todo pasa a mañana; con «Ver hoy» vuelves a lo de hoy.
+- La previsión de lluvia está en **`/lluvia`** (las zonas siguen en `/sabadell`…). Cada herramienta tiene la misma forma: la respuesta arriba, el «Por qué» debajo (la barra, los tramos y la hora a hora) y las demás herramientas del grupo al final.
+- Si no hay cobertura, o la previsión que ves tiene más de una hora, la portada lo dice con su hora. Si la fuente no responde, solo esa herramienta sale en gris.
+- «Ida y vuelta» sigue siendo para probadores; quien no lo es ve qué hace en `/ida-y-vuelta` y va a Lluvia.
+- Logo nuevo, la «d» con el punto naranja (con gorro en Navidad), modo oscuro, y naranja solo para lo que pide atención. Comprobado con axe, contraste, zoom de 200 % y lector de pantalla.
+
 ## 0.20.0 — 2026-12-12
 
 - motobrief ahora se llama **diademoto** y vive en `diademoto.com`: un nombre que da para más herramientas que la lluvia. La previsión, las zonas y las funciones de probadores son las mismas.

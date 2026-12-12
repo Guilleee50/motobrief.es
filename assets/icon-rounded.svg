@@ -1,5 +1,7 @@
 <!-- Icono con esquinas redondeadas y fondo transparente (purpose "any"), mismo dibujo que favicon.svg -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0c4a6e"/>
-  <path d="M256 96c-64 83.2-104 142.4-104 195.2a104 104 0 0 0 208 0C360 238.4 320 179.2 256 96z" fill="#7dd3fc"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34">
+  <rect width="34" height="34" rx="10" fill="#17181b"/>
+  <circle cx="14.5" cy="20" r="6" fill="none" stroke="#f3f1ec" stroke-width="3.4"/>
+  <path d="M20.5 26V9" stroke="#f3f1ec" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="20.5" cy="7.5" r="3.4" fill="#ec6a1f"/>
 </svg>

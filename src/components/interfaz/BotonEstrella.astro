@@ -1,0 +1,33 @@
+---
+// La ★ de favorita: botón con nombre fijo «Favorita: X» y aria-pressed (lo pone el script de la
+// portada al leer localStorage; sin JavaScript se queda sin marcar). Marcada, en tinta: el
+// naranja es solo para atención.
+// - fila: zona propia de 56 px de ancho tras una raya, a toda la altura de la fila.
+// - tarjeta: 48×48 en la esquina de la tarjeta de favorita.
+// - barra: pastilla «★ Favorita» arriba de cada herramienta.
+interface Props {
+  id: string;
+  nombre: string;
+  variante?: 'fila' | 'tarjeta' | 'barra';
+  pulsada?: boolean;
+}
+const { id, nombre, variante = 'fila', pulsada = false } = Astro.props;
+---
+{variante === 'fila' && <span aria-hidden="true" class="raya-estrella h-8 w-px flex-none self-center bg-raya"></span>}
+<button
+  type="button"
+  data-favorita={id}
+  aria-pressed={pulsada ? 'true' : 'false'}
+  aria-label={`Favorita: ${nombre}`}
+  class:list={[
+    'group flex cursor-pointer items-center justify-center text-gris aria-pressed:text-tinta',
+    variante === 'fila' && 'w-14 flex-none self-stretch max-[239px]:w-11',
+    variante === 'tarjeta' && 'absolute top-1 right-0.5 size-12',
+    variante === 'barra' && 'min-h-11 gap-1.5 rounded-full bg-tarjeta px-3.5 text-sm font-bold',
+  ]}
+>
+  <svg width={variante === 'barra' ? 18 : 22} height={variante === 'barra' ? 18 : 22} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" class="group-aria-pressed:fill-current">
+    <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.5 6.6-.8z" />
+  </svg>
+  {variante === 'barra' && <span class="text-tinta">Favorita</span>}
+</button>
