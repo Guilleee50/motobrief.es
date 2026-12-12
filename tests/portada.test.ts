@@ -4,6 +4,8 @@ import {
   conHora,
   enumerar,
   esNoche,
+  estadoHerramienta,
+  zonasNecesarias,
   fechaCorta,
   fechaLarga,
   manana,
@@ -139,4 +141,32 @@ test('portada: ?hora= para probar otra hora del día', () => {
   assert.equal(conHora('2026-12-14T07:50', '?hora=25:00'), '2026-12-14T07:50');
   assert.equal(conHora('2026-12-14T07:50', ''), '2026-12-14T07:50');
   assert.ok(zoneById('badalona'));
+});
+
+test('portada: estado de cada herramienta (candado, falta el trayecto, cargando, sin datos)', () => {
+  const lluvia = { id: 'lluvia', estado: 'lista' as const };
+  const iv = { id: 'ida-y-vuelta', estado: 'probadores' as const };
+  const c = { ahora: '2026-12-14T07:50', porZona: zonas(horas()), falla: false, probador: true, trayecto: T, zonaLluvia: BCN, manana: false };
+  assert.deepEqual(estadoHerramienta(lluvia, c), { tipo: 'ok', respuesta: { texto: 'Seco a la ida y a la vuelta', atencion: false } });
+  assert.equal(estadoHerramienta(iv, c).tipo, 'ok');
+  assert.equal(estadoHerramienta(iv, { ...c, probador: false }).tipo, 'bloqueada', 'sin invitación, candado aunque haya datos');
+  assert.equal(estadoHerramienta(iv, { ...c, probador: null }).tipo, 'cargando', 'aún no se sabe si es probador');
+  assert.equal(estadoHerramienta(iv, { ...c, trayecto: null }).tipo, 'necesita-trayecto');
+  assert.equal(estadoHerramienta(lluvia, { ...c, porZona: null }).tipo, 'cargando');
+  assert.equal(estadoHerramienta(lluvia, { ...c, porZona: null, falla: true }).tipo, 'sin-datos');
+  assert.equal(estadoHerramienta(lluvia, { ...c, trayecto: null, ahora: '2026-12-20T07:50' }).tipo, 'sin-datos', 'previsión que no llega a hoy');
+  assert.deepEqual(estadoHerramienta(lluvia, { ...c, ahora: '2026-12-20T07:50' }), { tipo: 'ok', respuesta: { texto: 'Sin previsión todavía', atencion: false } });
+  assert.equal(estadoHerramienta(lluvia, { ...c, porZona: new Map([['barcelona', horas()]]) }).tipo, 'sin-datos', 'falta una zona del trayecto');
+});
+
+test('portada: zonas que hay que pedir', () => {
+  assert.deepEqual(zonasNecesarias(T, BCN), ['badalona', 'barcelona']);
+  assert.deepEqual(zonasNecesarias({ ...T, salida: 'barcelona' }, BCN), ['barcelona']);
+  assert.deepEqual(zonasNecesarias(null, zoneById('sabadell')!), ['sabadell']);
+});
+
+test('portada: texto de tu trayecto', async () => {
+  const { textoTrayecto, rutaTrayecto } = await import('../src/lib/portada.ts');
+  assert.equal(textoTrayecto(T), 'Badalona → Barcelona · 8:00 y 18:30');
+  assert.equal(rutaTrayecto({ salida: 'sabadell', llegada: 'sabadell' }), 'Sabadell');
 });

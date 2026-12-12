@@ -62,24 +62,24 @@ function label(s: Pick<HourStatus, 'level' | 'wetRoad'>): string {
   return s.wetRoad ? 'Suelo mojado' : 'Seco';
 }
 
+/** Fila de la tarjeta de respuesta: icono en su cuadrado, frase y consejo (rachas, frío) */
+function noteRow(icon: SVGSVGElement, title: string, advice?: string): HTMLElement {
+  const row = el('div', 'grid min-h-14 grid-cols-[28px_minmax(0,1fr)] items-center gap-x-3 border-t border-raya py-2');
+  const box = el('span', 'flex size-7 items-center justify-center rounded-[9px] bg-pastilla');
+  box.append(icon);
+  const text = el('div', 'flex flex-col gap-px');
+  text.append(el('p', 'text-base font-bold', title));
+  if (advice) text.append(el('p', 'text-sm leading-[1.35] text-gris', advice));
+  row.append(box, text);
+  return row;
+}
+
 function heroParts(v: Verdict): HTMLElement[] {
-  const parts: HTMLElement[] = [el('p', 'verdict', v.headline), el('p', 'max-w-md text-[19px] leading-snug lg:max-w-2xl lg:text-[22px]', v.detail)];
-  if (v.wind) {
-    const wind = el('div', 'flex max-w-md gap-2.5');
-    const text = el('div');
-    text.append(el('p', 'font-bold', v.wind));
-    if (v.windAdvice) text.append(el('p', 'mt-1', v.windAdvice));
-    wind.append(windIcon('mt-px size-[22px] flex-none'), text);
-    parts.push(wind);
-  }
-  if (v.cold) {
-    const cold = el('div', 'flex max-w-md gap-2.5');
-    const text = el('div');
-    text.append(el('p', 'font-bold', v.cold));
-    if (v.coldAdvice) text.append(el('p', 'mt-1', v.coldAdvice));
-    cold.append(coldIcon('mt-px size-[22px] flex-none'), text);
-    parts.push(cold);
-  }
+  const headline = el('h2', 'titular', v.headline);
+  headline.id = 'respuesta';
+  const parts: HTMLElement[] = [headline, el('p', 'mb-1.5 text-base leading-[1.35] text-gris', v.detail)];
+  if (v.wind) parts.push(noteRow(windIcon('size-4 text-wind'), v.wind, v.windAdvice));
+  if (v.cold) parts.push(noteRow(coldIcon('size-4'), v.cold, v.coldAdvice));
   return parts;
 }
 
@@ -95,7 +95,7 @@ function bar(segs: Segment[], hours: HourStatus[]): HTMLElement {
   }
 
   const first = hourOf(hours[0].time);
-  const ticks = el('div', 'relative mt-2 h-4 text-[13px] leading-4 text-muted tabular-nums');
+  const ticks = el('div', 'relative mt-2 h-4 text-[13px] leading-4 text-gris tabular-nums');
   for (const hour of [first, 12, 18, 24]) {
     if (hour !== first && hour !== 24 && (hour < first + 3 || hour > 21)) continue;
     const shift = hour === first ? '' : hour === 24 ? '-translate-x-full' : '-translate-x-1/2';
@@ -108,12 +108,12 @@ function bar(segs: Segment[], hours: HourStatus[]): HTMLElement {
 }
 
 function row(mark: Element, when: string, text: string, extra = ''): HTMLElement {
-  const li = el('li', 'flex items-center gap-2.5');
+  const li = el('li', 'flex flex-wrap items-center gap-x-2.5 gap-y-0.5');
   li.append(
     mark,
     el('span', 'w-[84px] flex-none font-bold tabular-nums', when),
-    el('span', 'flex-1', text),
-    el('span', 'flex-none text-muted tabular-nums', extra),
+    el('span', 'min-w-[5em] flex-1', text),
+    el('span', 'flex-none text-gris tabular-nums', extra),
   );
   return li;
 }
@@ -143,10 +143,10 @@ function hourTable(day: string, hours: HourStatus[], open: boolean): HTMLElement
   const details = el('details', 'mt-2 text-sm lg:col-start-2 lg:mt-0');
   details.dataset.day = day;
   details.open = open;
-  details.append(el('summary', 'cursor-pointer py-2.5 text-muted hover:text-fg', 'Ver hora a hora'));
+  details.append(el('summary', 'cursor-pointer py-2.5 text-gris hover:text-tinta', 'Ver hora a hora'));
 
   const table = el('table', 'w-full text-left tabular-nums');
-  const head = el('tr', 'text-muted');
+  const head = el('tr', 'text-gris');
   for (const [i, text] of ['Hora', 'Estado', 'mm', 'Prob.', 'Racha', 'Temp.'].entries()) {
     const th = el('th', `py-1.5 font-medium ${i > 1 ? 'pl-2 text-right' : ''}`, text);
     th.scope = 'col';
@@ -156,7 +156,7 @@ function hourTable(day: string, hours: HourStatus[], open: boolean): HTMLElement
   thead.append(head);
   const body = el('tbody');
   for (const s of hours) {
-    const tr = el('tr', 'border-t border-line');
+    const tr = el('tr', 'border-t border-raya');
     const hour = el('th', 'py-1.5 pr-2 font-bold whitespace-nowrap', `${hourOf(s.time)} h`);
     hour.scope = 'row';
     tr.append(hour, el('td', 'py-1.5', label(s)));
@@ -170,19 +170,23 @@ function hourTable(day: string, hours: HourStatus[], open: boolean): HTMLElement
   table.append(thead, body);
   const charts = hourCharts(hours);
   if (charts) details.append(charts);
-  details.append(table, el('p', 'mt-2 text-xs text-muted', 'Racha máxima en km/h. Temperatura: la más baja de la hora.'));
+  // Con zoom (o pantallas muy estrechas) las 6 columnas no caben: la tabla se desplaza sola, no la página
+  const scroll = el('div', 'overflow-x-auto');
+  scroll.append(table);
+  details.append(scroll, el('p', 'mt-2 text-xs text-gris', 'Racha máxima en km/h. Temperatura: la más baja de la hora.'));
   return details;
 }
 
 function daySection(title: string, day: string, hours: HourStatus[], open: boolean, note?: string): HTMLElement {
   // En PC, una fila: nombre y fecha | barra | leyenda (y la tabla plegada bajo la barra)
-  const section = el('section', 'lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)_17.5rem] lg:items-start lg:gap-x-8');
+  const section = el('section', 'rounded-tarjeta bg-tarjeta p-4 lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)_17.5rem] lg:items-start lg:gap-x-8 lg:p-5');
   const head = el('div');
-  const h2 = el('h2', 'text-xl font-extrabold lg:text-[26px] lg:leading-tight', title);
+  // h3: van bajo «Por qué» (h2)
+  const h2 = el('h3', 'text-xl font-extrabold [font-stretch:125%] lg:text-[26px] lg:leading-tight', title);
   // El espacio separa «Hoy» de la fecha también para el lector de pantalla (si no, lee «Hoyjueves»)
-  h2.append(' ', el('span', 'ml-1 text-sm font-normal text-muted lg:mt-0.5 lg:ml-0 lg:block', dayLabel(day)));
+  h2.append(' ', el('span', 'ml-1 text-sm font-normal text-gris lg:mt-0.5 lg:ml-0 lg:block', dayLabel(day)));
   head.append(h2);
-  if (note) head.append(el('p', 'mt-1 text-sm text-muted', note));
+  if (note) head.append(el('p', 'mt-1 text-sm text-gris', note));
   const segs = segments(hours);
   section.append(head, bar(segs, hours), list(segs, hours), hourTable(day, hours, open));
   return section;

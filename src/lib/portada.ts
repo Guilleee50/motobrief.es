@@ -39,7 +39,7 @@ const primeraMinuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const primeraMayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** ¿Algo de estas horas pide atención? */
-function pideAtencion(horas: HourStatus[]): boolean {
+export function pideAtencion(horas: HourStatus[]): boolean {
   return horas.some((h) => h.level !== 'dry' || h.wetRoad || h.wind !== 'calm' || h.cold);
 }
 
@@ -211,3 +211,69 @@ export function conHora(ahora: string, search: string): string {
   return h && /^([01]\d|2[0-3]):[0-5]\d$/.test(h) ? `${ahora.slice(0, 11)}${h}` : ahora;
 }
 
+
+/** Lo que enseña una herramienta abierta en la portada y en las vecinas de la plantilla */
+export type Estado =
+  | { tipo: 'ok'; respuesta: Respuesta }
+  | { tipo: 'cargando' }
+  | { tipo: 'sin-datos' }
+  | { tipo: 'bloqueada' }
+  | { tipo: 'necesita-trayecto' };
+
+export const TEXTO_ESTADO = {
+  bloqueada: 'Solo para probadores por ahora · para todos en la 1.0',
+  'sin-datos': 'Open-Meteo no responde. Lo volvemos a probar en un minuto.',
+  'necesita-trayecto': 'Necesita tu trayecto',
+} as const;
+
+/**
+ * Estado de una herramienta. `porZona` null: aún no ha llegado la previsión (`falla`: y no
+ * llegará); `probador` null: aún no se sabe. Las de probadores, sin serlo, van con candado.
+ */
+export function estadoHerramienta(
+  h: { id: string; estado: 'lista' | 'probadores' | 'pronto' },
+  c: {
+    ahora: string;
+    porZona: PorZona | null;
+    falla: boolean;
+    probador: boolean | null;
+    trayecto: Trayecto | null;
+    zonaLluvia: Zone;
+    manana: boolean;
+  },
+): Estado {
+  if (h.estado === 'probadores') {
+    if (c.probador === null) return { tipo: 'cargando' };
+    if (!c.probador) return { tipo: 'bloqueada' };
+    if (!c.trayecto) return { tipo: 'necesita-trayecto' };
+  }
+  if (!c.porZona) return { tipo: c.falla ? 'sin-datos' : 'cargando' };
+  if (!zonasNecesarias(c.trayecto, c.zonaLluvia).every((z) => c.porZona!.has(z))) return { tipo: 'sin-datos' };
+  try {
+    const comun = { ahora: c.ahora, porZona: c.porZona, manana: c.manana };
+    if (h.id === 'lluvia') return { tipo: 'ok', respuesta: respuestaLluvia({ ...comun, zonaLluvia: c.zonaLluvia, trayecto: c.trayecto }) };
+    if (h.id === 'ida-y-vuelta' && c.trayecto) return { tipo: 'ok', respuesta: respuestaIdaVuelta({ ...comun, trayecto: c.trayecto }) };
+  } catch {
+    // La previsión no llega a la hora actual (vieja de más) o le falta una zona: como si no hubiera
+    return { tipo: 'sin-datos' };
+  }
+  return { tipo: 'cargando' };
+}
+
+/** Zonas cuya previsión hace falta: las de tu trayecto o, sin él, la de la lluvia */
+export function zonasNecesarias(trayecto: Trayecto | null, zonaLluvia: Zone): string[] {
+  return [...new Set(trayecto ? [trayecto.salida, trayecto.llegada] : [zonaLluvia.id])];
+}
+
+const sinCero = (hhmm: string) => hhmm.replace(/^0(\d)/, '$1');
+
+/** "Badalona → Barcelona" (o solo la zona si sales y llegas a la misma) */
+export function rutaTrayecto(t: Pick<Trayecto, 'salida' | 'llegada'>): string {
+  const nombre = (id: string) => zoneById(id)?.name ?? id;
+  return t.salida === t.llegada ? nombre(t.salida) : `${nombre(t.salida)} → ${nombre(t.llegada)}`;
+}
+
+/** "Badalona → Barcelona · 8:00 y 18:30" */
+export function textoTrayecto(t: Trayecto): string {
+  return `${rutaTrayecto(t)} · ${sinCero(t.ida)} y ${sinCero(t.vuelta)}`;
+}

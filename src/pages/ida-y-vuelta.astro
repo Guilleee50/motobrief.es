@@ -1,0 +1,43 @@
+---
+// Ida y vuelta para quien no es probador: qué hace, que llega a todos con la 1.0 y, mientras,
+// Lluvia. La de verdad está en /beta/ida-y-vuelta (nginx solo la sirve con invitación); la
+// portada y las vecinas traen aquí a quien no la tiene (rutaPublica en src/lib/herramientas.ts).
+import Herramienta from '../layouts/Herramienta.astro';
+import Candado from '../components/interfaz/Candado.astro';
+import { LEAD_MINUTES } from '../lib/avisos.ts';
+---
+<Herramienta
+  id="ida-y-vuelta"
+  title="Ida y vuelta: ¿te mojas al ir y al volver en moto? — diademoto"
+  description="Para tu trayecto de cada día en moto: si llueve, si el suelo está mojado, si hay rachas o hielo a la hora de la ida y a la de la vuelta. Ahora para probadores; para todos en la 1.0."
+  sinFavorita
+>
+  <div slot="respuesta" class="flex flex-col gap-2 pb-3">
+    <h2 id="respuesta" class="titular">Para probadores, por ahora <span class="inline-block align-middle"><Candado /></span></h2>
+    <p class="text-base leading-[1.35] text-gris">Llegará a todo el mundo en la 1.0. Mientras, Lluvia te dice cómo está tu zona hora a hora.</p>
+    <a href="/lluvia" class="mt-1 flex min-h-11 items-center self-start rounded-full bg-tinta px-4 font-bold text-fondo">Ver Lluvia</a>
+  </div>
+
+  <section aria-labelledby="que-hace" class="flex flex-col gap-2">
+    <h2 id="que-hace" class="titulo-grupo ml-1">Qué hace</h2>
+    <ul class="flex flex-col rounded-tarjeta bg-tarjeta px-4 text-base leading-[1.35]">
+      <li class="border-t border-raya py-3 first:border-t-0">
+        <b class="font-bold">Tu ida y tu vuelta, no el día entero.</b>
+        <span class="text-gris">Mira las horas en que vas en moto, en la zona de salida y en la de llegada, y se queda con lo peor.</span>
+      </li>
+      <li class="border-t border-raya py-3">
+        <b class="font-bold">Lluvia, suelo mojado, rachas y hielo.</b>
+        <span class="text-gris">Las mismas reglas que Lluvia, para hoy y mañana. O, si no vas y vuelves, una franja de horas.</span>
+      </li>
+      <li class="border-t border-raya py-3">
+        <b class="font-bold">Avisos en el móvil.</b>
+        <span class="text-gris">{LEAD_MINUTES} minutos antes de salir, solo si hace falta.</span>
+      </li>
+    </ul>
+    <p class="mx-1 text-sm leading-[1.35] text-gris">
+      ¿Tienes invitación? Ábrela una vez en este navegador y entra desde
+      <a href="/beta" class="font-bold text-tinta underline underline-offset-2">Probadores</a>.
+      Cuándo llega a todos, en la <a href="/hoja-de-ruta" class="font-bold text-tinta underline underline-offset-2">hoja de ruta</a>.
+    </p>
+  </section>
+</Herramienta>

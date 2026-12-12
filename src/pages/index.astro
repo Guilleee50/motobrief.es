@@ -14,8 +14,8 @@ import Fila from '../components/interfaz/Fila.astro';
 import FilaFavorita from '../components/interfaz/FilaFavorita.astro';
 import TarjetaFavorita from '../components/interfaz/TarjetaFavorita.astro';
 import AvisoFlotante from '../components/interfaz/AvisoFlotante.astro';
+import Pie from '../components/interfaz/Pie.astro';
 import { GRUPOS, abiertas, pronto } from '../lib/herramientas';
-import { version } from '../../package.json';
 
 const todas = abiertas();
 ---
@@ -120,21 +120,7 @@ const todas = abiertas();
         ))}
       </div>
 
-      <footer class="flex flex-col gap-1 pt-2">
-        <nav aria-label="Sobre diademoto" class="flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
-          <a href="/como-funciona" class="flex min-h-11 items-center underline underline-offset-2">Cómo funciona y privacidad</a>
-          <a href="/hoja-de-ruta" class="flex min-h-11 items-center underline underline-offset-2">Hoja de ruta</a>
-          <a href="/logs" class="flex min-h-11 items-center underline underline-offset-2">Novedades</a>
-          <a href="/beta" class="flex min-h-11 items-center underline underline-offset-2">Probadores</a>
-        </nav>
-        <p class="feliz-navidad text-[13px] text-gris">🎄 Feliz Navidad. Por las mañanas, ojo con el hielo.</p>
-        <p class="text-[13px] leading-normal text-gris">
-          Previsión de <a class="underline underline-offset-2" href="https://open-meteo.com/">Open-Meteo.com</a>
-          (<a class="underline underline-offset-2" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), con el modelo AROME de
-          Météo-France. v{version} · en pruebas · Contacto:
-          <a class="underline underline-offset-2" href="https://x.com/Guilleee50" rel="noopener">X @Guilleee50</a>
-        </p>
-      </footer>
+      <Pie />
     </main>
   </div>
   <AvisoFlotante />

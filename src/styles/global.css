@@ -231,6 +231,23 @@ html.navidad .gorro {
  * clases de Tailwind de cada sitio (ml-1...) puedan cambiarlas.
  */
 @layer components {
+  /* Respuesta grande de una herramienta (tarjeta de arriba de la plantilla) */
+  .titular {
+    font-size: 31px;
+    line-height: 1.04;
+    font-weight: 900;
+    font-stretch: 125%;
+    letter-spacing: -0.01em;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  @media (min-width: 1024px) {
+    .titular { font-size: 40px; }
+  }
+  /* Zoom de 200 % en un móvil (195 px): que las palabras largas quepan */
+  @media (max-width: 239px) {
+    .titular { font-size: 24px; }
+  }
   /* Título de grupo y de «Tus favoritas»: las únicas mayúsculas espaciadas */
   .titulo-grupo {
     margin: 0;

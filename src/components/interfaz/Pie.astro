@@ -1,0 +1,24 @@
+---
+// Pie de la portada y de las herramientas: enlaces de la web y, en gris, de dónde salen los datos
+// (cada página puede poner su frase en el slot), versión y contacto. «Feliz Navidad» solo con la
+// clase navidad en <html> (src/lib/navidad.ts).
+import { version } from '../../../package.json';
+---
+<footer class="flex flex-col gap-1 pt-2">
+  <nav aria-label="Sobre diademoto" class="flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
+    <a href="/como-funciona" class="flex min-h-11 items-center underline underline-offset-2">Cómo funciona y privacidad</a>
+    <a href="/hoja-de-ruta" class="flex min-h-11 items-center underline underline-offset-2">Hoja de ruta</a>
+    <a href="/logs" class="flex min-h-11 items-center underline underline-offset-2">Novedades</a>
+    <a href="/beta" class="flex min-h-11 items-center underline underline-offset-2">Probadores</a>
+  </nav>
+  <p class="feliz-navidad text-[13px] text-gris">🎄 Feliz Navidad. Por las mañanas, ojo con el hielo.</p>
+  <p class="text-[13px] leading-normal text-gris">
+    <slot>
+      Previsión de <a class="underline underline-offset-2" href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
+      (<a class="underline underline-offset-2" href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
+      con el modelo AROME de Météo-France.
+    </slot>
+    v{version} · en pruebas · Contacto:
+    <a class="underline underline-offset-2" href="https://x.com/Guilleee50" rel="noopener">X @Guilleee50</a>
+  </p>
+</footer>
