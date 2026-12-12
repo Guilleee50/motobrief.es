@@ -278,3 +278,36 @@ html.navidad .gorro {
     }
   }
 }
+
+/*
+ * Portada (0.21.0): qué se ve según las clases que pone public/favoritas.js en <html> antes de
+ * pintar (primera-visita, sin-trayecto, noche, con-favoritas) y el script de la portada (ver-hoy).
+ * Solo esconden: así cada pieza conserva su display de Tailwind cuando se ve.
+ */
+html:not(.primera-visita) .solo-primera,
+html:not(.sin-trayecto) .solo-sin-trayecto,
+html.sin-trayecto .solo-con-trayecto,
+html:not(.noche) .solo-noche,
+html:not(.ver-hoy) .solo-ver-hoy,
+html:not(.con-favoritas) .solo-con-favoritas,
+html.con-favoritas .solo-sin-favoritas {
+  display: none;
+}
+/* El título de la portada se ve en la primera visita; después, solo para el lector de pantalla */
+html:not(.primera-visita) .titulo-portada {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Ida y vuelta para quien no es probador: sin ★ y la respuesta en gris (la pone el script) */
+.bloqueada [data-favorita],
+.bloqueada .raya-estrella {
+  display: none;
+}
+.bloqueada [data-respuesta],
+.sin-datos [data-respuesta] {
+  color: var(--color-gris);
+}

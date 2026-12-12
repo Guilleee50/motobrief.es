@@ -14,6 +14,8 @@ interface Props {
   theme?: 'marca' | 'probadores';
   /** Páginas de la interfaz 0.21.0 (portada índice, herramientas, Tu trayecto): fondo crema / casi negro */
   interfaz?: boolean;
+  /** La portada índice: clases de favoritas, trayecto y noche antes de pintar (public/favoritas.js) */
+  portada?: boolean;
 }
 
 const {
@@ -21,6 +23,7 @@ const {
   noindex = false,
   theme,
   interfaz = false,
+  portada = false,
   description = 'Lluvia y rachas de viento hora a hora en Barcelona y alrededores pensadas para ir en moto: si llueve, si puede llover, si el suelo sigue mojado, si sopla fuerte y si puede haber hielo.',
 } = Astro.props;
 
@@ -53,6 +56,8 @@ const ogImage = new URL('/og.png', Astro.site);
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    {portada && <link rel="stylesheet" href="/favoritas.css" />}
+    {portada && <script is:inline src="/favoritas.js"></script>}
     <!-- Barra del sistema del color de la pantalla (--color-hero en global.css). Al llegar la previsión, index.astro la cambia -->
     <meta name="theme-color" media="(prefers-color-scheme: light)" content={themeColor.light} />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content={themeColor.dark} />

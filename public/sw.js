@@ -27,8 +27,8 @@ const API = '/api/lluvia';
 const API_RE = /^\/api\/lluvia(\/[a-z-]+)?$/;
 const SAVED_HEADER = 'X-Motobrief-Guardada';
 const NETWORK_TIMEOUT_MS = 5000;
-/** Archivos de public/ que usan las páginas guardadas: sin ellos, el logo de la cabecera sale roto (en Navidad, el del gorro) */
-const EXTRAS = ['/favicon.svg', '/favicon-navidad.svg', '/manifest.webmanifest', '/icon-192.png'];
+/** Archivos fuera de /_astro/ que usan las páginas guardadas (favoritas.css sale de src/pages/favoritas.css.ts): sin ellos, el logo de la cabecera sale roto (en Navidad, el del gorro) */
+const EXTRAS = ['/favicon.svg', '/favicon-navidad.svg', '/manifest.webmanifest', '/icon-192.png', '/favoritas.js', '/favoritas.css'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

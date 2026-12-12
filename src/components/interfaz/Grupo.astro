@@ -18,7 +18,7 @@ const { grupo, nombre, pronto = [] } = Astro.props;
   <div class="overflow-hidden rounded-tarjeta bg-tarjeta">
     <slot />
     {pronto.length > 0 && (
-      <div class="flex min-h-12 items-center border-t border-raya px-3.5 py-2.5 text-sm leading-[1.35] text-gris first:border-t-0">
+      <div class="flex min-h-12 items-center px-3.5 py-2.5 text-sm leading-[1.35] text-gris">
         <span><b class="font-extrabold">Pronto:</b> {enumerar(pronto)}</span>
       </div>
     )}

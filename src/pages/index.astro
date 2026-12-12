@@ -1,5 +1,146 @@
 ---
-import Prevision from '../components/Prevision.astro';
-import { DEFAULT_ZONE } from '../lib/zones';
+// Portada (0.21.0): índice de herramientas. Arriba, «Tu trayecto», el estado de cada grupo y «Tus
+// favoritas»; debajo, los 4 grupos fijos con todas las herramientas. Se genera estática con todas
+// las filas y tarjetas: public/favoritas.js (en <head>) pone clases en <html> antes de pintar y el
+// CSS enseña lo que toca (global.css y /favoritas.css), así nada salta. Las respuestas las pone
+// src/scripts/portada.ts (lógica en src/lib/portada.ts); mientras, huecos grises.
+// Diseño: lienzo «III1 pulida» (portada móvil y PC) y «III1 revisada» (estados).
+import Layout from '../layouts/Layout.astro';
+import Logo from '../components/interfaz/Logo.astro';
+import Icono from '../components/interfaz/Icono.astro';
+import Casilla from '../components/interfaz/Casilla.astro';
+import Grupo from '../components/interfaz/Grupo.astro';
+import Fila from '../components/interfaz/Fila.astro';
+import FilaFavorita from '../components/interfaz/FilaFavorita.astro';
+import TarjetaFavorita from '../components/interfaz/TarjetaFavorita.astro';
+import AvisoFlotante from '../components/interfaz/AvisoFlotante.astro';
+import { GRUPOS, abiertas, pronto } from '../lib/herramientas';
+import { version } from '../../package.json';
+
+const todas = abiertas();
 ---
-<Prevision zone={DEFAULT_ZONE} home />
+<Layout
+  title="diademoto — Herramientas para decidir si sales hoy en moto"
+  description="Herramientas gratis para decidir si sales hoy en moto, y cómo: lluvia hora a hora en Barcelona y alrededores, tu ida y vuelta y más. Sin anuncios ni cuentas."
+  interfaz
+  portada
+>
+  <div class="flex flex-col gap-4 pt-3 pb-24 lg:gap-6 lg:pt-5">
+    <header class="mx-auto flex w-full max-w-[80rem] flex-wrap items-center justify-between gap-x-4 gap-y-3 px-3.5 lg:px-8">
+      <Logo />
+      <span class="text-sm font-bold lg:order-last lg:text-[15px]">
+        <span data-fecha-corta class="lg:hidden"></span><span data-fecha-larga class="hidden lg:inline"></span>
+      </span>
+      {/* En la primera visita se ve y dice qué es la web; después, solo para el lector de pantalla */}
+      <h1 class="titulo-portada mx-0.5 w-full text-2xl leading-[1.1] font-black [font-stretch:125%] lg:order-last">Herramientas gratis para decidir si sales hoy en moto, y cómo.</h1>
+      {/* Tu trayecto: en el móvil, debajo a todo el ancho; en PC, en la cabecera */}
+      <div class="w-full lg:order-none lg:w-auto lg:flex-[0_1_30rem]">
+        <a href="/trayecto?volver=/" class="solo-con-trayecto flex min-h-[54px] flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-[28px] bg-tarjeta py-1.5 pr-2 pl-3.5 text-tinta">
+          <Icono nombre="trayecto" />
+          <span data-trayecto-texto class="min-w-0 flex-[1_1_140px] text-[15px] leading-tight font-bold"><span class="hueco" aria-hidden="true"></span></span>
+          <span class="rounded-full bg-pastilla px-3.5 py-2.5 text-sm font-bold">Cambiar<span class="sr-only"> tu trayecto</span></span>
+        </a>
+        <a href="/trayecto?volver=/" class="solo-sin-trayecto flex min-h-[60px] items-center gap-3 rounded-tarjeta bg-tinta px-3.5 py-2.5 text-fondo">
+          <Icono nombre="trayecto" />
+          <span class="flex flex-1 flex-col gap-px">
+            <span class="text-base font-extrabold">Pon tu trayecto</span>
+            <span class="text-sm leading-[1.3] font-medium">Salida, llegada y horas. Mientras, ves <span data-zona-lluvia>Barcelona</span>.</span>
+          </span>
+          <Icono nombre="adelante" />
+        </a>
+      </div>
+    </header>
+
+    <main class="mx-auto flex w-full max-w-[80rem] flex-col gap-4 px-3.5 lg:gap-6 lg:px-8">
+      <p data-cargando role="status" class="mx-1 text-sm font-bold text-gris empty:hidden">Cargando la previsión…</p>
+
+      {/* Sin conexión o datos viejos (más de 1 h): sin naranja, no es un aviso sobre tu viaje */}
+      <div data-franja-datos hidden class="flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-tarjeta py-3 pr-2 pl-3.5">
+        <Icono nombre="sin-conexion" class="flex-none" />
+        <span class="flex flex-[1_1_170px] flex-col gap-0.5">
+          <span data-franja-titulo class="text-base font-extrabold"></span>
+          <span data-franja-texto class="text-sm leading-[1.3]"></span>
+        </span>
+        <button type="button" data-actualizar hidden class="min-h-11 cursor-pointer rounded-full bg-tarjeta px-4 text-sm font-extrabold text-tinta">Actualizar</button>
+      </div>
+
+      {/* Modo noche: tras el último trayecto (sin trayecto, desde las 20:00) todo es para mañana */}
+      <div class="solo-noche flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-tarjeta border-2 border-tinta py-3 pr-2 pl-3.5">
+        <Icono nombre="luna" class="flex-none" />
+        <span class="flex flex-[1_1_180px] flex-col gap-0.5">
+          <span class="text-[17px] font-black [font-stretch:125%]">Para mañana, <span data-manana></span></span>
+          <span class="solo-con-trayecto text-sm leading-[1.3] text-gris">Ya has vuelto: todo lo de abajo es para mañana.</span>
+          <span class="solo-sin-trayecto text-sm leading-[1.3] text-gris">Ya es tarde: todo lo de abajo es para mañana.</span>
+        </span>
+        <button type="button" data-ver="hoy" class="min-h-11 cursor-pointer rounded-full bg-tarjeta px-4 text-sm font-extrabold text-tinta">Ver hoy</button>
+      </div>
+      <div class="solo-ver-hoy flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-tarjeta border-2 border-tinta py-3 pr-2 pl-3.5">
+        <span class="flex flex-[1_1_180px] flex-col gap-0.5">
+          <span class="text-[17px] font-black [font-stretch:125%]">Lo de hoy</span>
+          <span class="text-sm leading-[1.3] text-gris">Lo que queda de hoy, aunque ya sea tarde.</span>
+        </span>
+        <button type="button" data-ver="manana" class="min-h-11 cursor-pointer rounded-full bg-tarjeta px-4 text-sm font-extrabold text-tinta">Ver mañana</button>
+      </div>
+
+      <nav aria-label="Estado de hoy por grupo" class="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2 lg:grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
+        {GRUPOS.map((g) => <Casilla grupo={g.num} nombre={g.nombre} pronto={abiertas(g.num).length === 0} />)}
+      </nav>
+
+      <section aria-labelledby="favs" class="solo-con-favoritas flex flex-col gap-2">
+        <h2 id="favs" class="titulo-grupo ml-1">Tus favoritas</h2>
+        <div class="flex flex-wrap gap-2 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
+          {todas.map((h) => (
+            <TarjetaFavorita id={h.id} nombre={h.nombre} grupo={h.grupo} icono={h.icono} ruta={h.ruta!} candado={h.estado === 'probadores'} />
+          ))}
+          <div class="pista-favorita hidden min-h-[132px] items-center gap-2.5 rounded-tarjeta bg-tarjeta px-4 text-sm leading-[1.35] text-gris lg:flex">
+            <Icono nombre="estrella" tam={20} class="flex-none" />
+            <span>Añade otra: toca la ★ de cualquier herramienta.</span>
+          </div>
+        </div>
+      </section>
+      <section aria-labelledby="favs-elige" class="solo-sin-favoritas flex items-center gap-3.5 rounded-tarjeta bg-tarjeta px-4 py-3.5">
+        <Icono nombre="estrella" tam={26} class="flex-none" />
+        <div class="flex flex-col gap-0.5">
+          <h2 id="favs-elige" class="text-base font-extrabold">Elige tus favoritas</h2>
+          <p class="text-sm leading-[1.35] text-gris">Toca la ★ de las que más uses y saldrán aquí, en grande. Se guardan solo en este móvil.</p>
+        </div>
+      </section>
+
+      {/* En PC, los grupos en columnas de 340 px como mínimo, con el mismo orden que en el móvil */}
+      <div class="flex flex-col gap-4 lg:block lg:columns-[3_340px] lg:gap-6 lg:[&>section]:mb-6">
+        {GRUPOS.map((g) => (
+          <Grupo grupo={g.num} nombre={g.nombre} pronto={pronto(g.num)}>
+            {abiertas(g.num).map((h) => (
+              <>
+                <FilaFavorita id={h.id} nombre={h.nombre} grupo={h.grupo} icono={h.icono} ruta={h.ruta!} />
+                <Fila id={h.id} nombre={h.nombre} grupo={h.grupo} icono={h.icono} ruta={h.ruta!} candado={h.estado === 'probadores'} />
+              </>
+            ))}
+          </Grupo>
+        ))}
+      </div>
+
+      <footer class="flex flex-col gap-1 pt-2">
+        <nav aria-label="Sobre diademoto" class="flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
+          <a href="/como-funciona" class="flex min-h-11 items-center underline underline-offset-2">Cómo funciona y privacidad</a>
+          <a href="/hoja-de-ruta" class="flex min-h-11 items-center underline underline-offset-2">Hoja de ruta</a>
+          <a href="/logs" class="flex min-h-11 items-center underline underline-offset-2">Novedades</a>
+          <a href="/beta" class="flex min-h-11 items-center underline underline-offset-2">Probadores</a>
+        </nav>
+        <p class="feliz-navidad text-[13px] text-gris">🎄 Feliz Navidad. Por las mañanas, ojo con el hielo.</p>
+        <p class="text-[13px] leading-normal text-gris">
+          Previsión de <a class="underline underline-offset-2" href="https://open-meteo.com/">Open-Meteo.com</a>
+          (<a class="underline underline-offset-2" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), con el modelo AROME de
+          Météo-France. v{version} · en pruebas · Contacto:
+          <a class="underline underline-offset-2" href="https://x.com/Guilleee50" rel="noopener">X @Guilleee50</a>
+        </p>
+      </footer>
+    </main>
+  </div>
+  <AvisoFlotante />
+</Layout>
+
+<script>
+  import { iniciarPortada } from '../scripts/portada';
+  iniciarPortada();
+</script>

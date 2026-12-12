@@ -12,7 +12,7 @@ interface Props {
 }
 const { id, nombre, variante = 'fila', pulsada = false } = Astro.props;
 ---
-{variante === 'fila' && <span aria-hidden="true" class="h-8 w-px flex-none self-center bg-raya"></span>}
+{variante === 'fila' && <span aria-hidden="true" class="raya-estrella h-8 w-px flex-none self-center bg-raya"></span>}
 <button
   type="button"
   data-favorita={id}
