@@ -19,7 +19,7 @@ const button = 'min-h-11 rounded-xl px-4 font-bold hover:opacity-85 disabled:opa
 const tab =
   'flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-3 font-bold has-checked:bg-hero-fg has-checked:text-hero has-focus-visible:outline-2';
 ---
-<Layout title="Ida y vuelta — motobrief" noindex theme="probadores">
+<Layout title="Ida y vuelta — diademoto" noindex theme="probadores">
   <main class="flex min-h-dvh flex-col">
     <div class="px-6 pt-3 pb-8 lg:px-12 lg:pb-14">
       <div class="wrap">
@@ -98,7 +98,7 @@ const tab =
           </div>
           <p data-avisos-estado class="mt-3 text-sm empty:hidden" aria-live="polite">Comprobando…</p>
           <p class="mt-3 text-xs text-muted">
-            Para avisarte, motobrief guarda en el servidor las horas, lo que tardas, las zonas y los días de este dispositivo. Al
+            Para avisarte, diademoto guarda en el servidor las horas, lo que tardas, las zonas y los días de este dispositivo. Al
             desactivarlos se borran. Cada dispositivo va por separado: si los activas en dos, te llegan a los dos.
           </p>
         </section>
@@ -291,7 +291,7 @@ const tab =
     setDays(load(KEYS.dias, (raw) => (validDays(raw) ? raw : null), DEFAULT_DAYS));
     if (support === 'ios-instalar') {
       return noAlerts(
-        'En iPhone y iPad, los avisos solo llegan con motobrief instalada: en Safari, Compartir → «Añadir a pantalla de inicio», ábrela desde allí, entra con tu código para la app (en Probadores) y actívalos en esta página.',
+        'En iPhone y iPad, los avisos solo llegan con diademoto instalada: en Safari, Compartir → «Añadir a pantalla de inicio», ábrela desde allí, entra con tu código para la app (en Probadores) y actívalos en esta página.',
       );
     }
     if (support === 'no') return noAlerts('Este navegador no puede recibir avisos.');
@@ -312,7 +312,7 @@ const tab =
   }
 
   const blockedText =
-    'Las notificaciones de motobrief están bloqueadas en este navegador: permítelas en sus ajustes y vuelve a probar.';
+    'Las notificaciones de diademoto están bloqueadas en este navegador: permítelas en sus ajustes y vuelve a probar.';
 
   /** Guarda en el servidor las horas y los días actuales */
   async function syncAlerts(): Promise<boolean> {

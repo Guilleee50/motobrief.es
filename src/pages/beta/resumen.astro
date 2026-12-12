@@ -1,7 +1,7 @@
 ---
 // «Resumen de la mañana» (probadores). Está bajo /beta, así que nginx solo la sirve con invitación.
 // A la hora elegida, una notificación con la respuesta de la portada para una zona. Lo envía
-// motobrief-avisos (api/avisos.ts); aquí se activa y se elige hora, zona y días.
+// diademoto-avisos (api/avisos.ts); aquí se activa y se elige hora, zona y días.
 import Layout from '../../layouts/Layout.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
@@ -15,7 +15,7 @@ const dayBox =
   'flex size-11 cursor-pointer items-center justify-center rounded-lg border-2 border-line font-bold has-checked:border-transparent has-checked:bg-fg has-checked:text-sheet has-focus-visible:outline-2';
 const button = 'min-h-11 rounded-xl px-4 font-bold hover:opacity-85 disabled:opacity-60';
 ---
-<Layout title="Resumen de la mañana — motobrief" noindex theme="probadores">
+<Layout title="Resumen de la mañana — diademoto" noindex theme="probadores">
   <main class="flex min-h-dvh flex-col">
     <div class="px-6 pt-3 pb-8 lg:px-12 lg:pb-14">
       <div class="wrap">
@@ -24,7 +24,7 @@ const button = 'min-h-11 rounded-xl px-4 font-bold hover:opacity-85 disabled:opa
         <h1 class="verdict mt-3">Resumen de la mañana</h1>
         <p class="mt-4 max-w-2xl text-lg">
           Cada mañana, a la hora que elijas, una notificación con la previsión de tu zona: lo mismo que verías al abrir
-          motobrief, sin abrirla. Aunque esté seco.
+          diademoto, sin abrirla. Aunque esté seco.
         </p>
       </div>
     </div>
@@ -58,7 +58,7 @@ const button = 'min-h-11 rounded-xl px-4 font-bold hover:opacity-85 disabled:opa
           <p data-estado class="mt-3 text-sm empty:hidden" aria-live="polite">Comprobando…</p>
           <p class="mt-3 text-xs text-muted">
             Si tienes avisos en «Ida y vuelta» en este dispositivo, el resumen añade cómo pintan tus trayectos de hoy.
-            Para enviártelo, motobrief guarda en el servidor la hora, la zona y los días de este dispositivo. Al
+            Para enviártelo, diademoto guarda en el servidor la hora, la zona y los días de este dispositivo. Al
             desactivarlo se borran.
           </p>
         </section>
@@ -96,7 +96,7 @@ const button = 'min-h-11 rounded-xl px-4 font-bold hover:opacity-85 disabled:opa
   };
   const status = box.querySelector<HTMLElement>('[data-estado]')!;
   const blockedText =
-    'Las notificaciones de motobrief están bloqueadas en este navegador: permítelas en sus ajustes y vuelve a probar.';
+    'Las notificaciones de diademoto están bloqueadas en este navegador: permítelas en sus ajustes y vuelve a probar.';
   let vapidKey = '';
   let subscription: PushSubscription | null = null;
   let active = false;
@@ -212,7 +212,7 @@ const button = 'min-h-11 rounded-xl px-4 font-bold hover:opacity-85 disabled:opa
     });
     if (support === 'ios-instalar') {
       return unavailable(
-        'En iPhone y iPad, las notificaciones solo llegan con motobrief instalada: en Safari, Compartir → «Añadir a pantalla de inicio», ábrela desde allí, entra con tu código para la app (en Probadores) y actívalo en esta página.',
+        'En iPhone y iPad, las notificaciones solo llegan con diademoto instalada: en Safari, Compartir → «Añadir a pantalla de inicio», ábrela desde allí, entra con tu código para la app (en Probadores) y actívalo en esta página.',
       );
     }
     if (support === 'no') return unavailable('Este navegador no puede recibir notificaciones.');

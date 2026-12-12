@@ -24,7 +24,7 @@ export const validDays = (d: unknown): d is string => typeof d === 'string' && /
 /**
  * Si este navegador puede recibir avisos:
  * - "ok": tiene push (Chrome, Firefox, Edge, Safari en Mac, la app instalada en iPhone)
- * - "ios-instalar": iPhone o iPad en Safari: solo con motobrief en la pantalla de inicio
+ * - "ios-instalar": iPhone o iPad en Safari: solo con diademoto en la pantalla de inicio
  * - "no": no puede
  */
 export type PushSupport = 'ok' | 'ios-instalar' | 'no';

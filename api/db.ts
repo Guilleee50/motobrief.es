@@ -17,6 +17,10 @@
  *   el servicio de push dice que la suscripción ya no existe. Los envía api/avisos.ts.
  * - Resumen de la mañana (desde la 0.14.0): igual, con la hora, la zona y los días (tabla
  *   resumenes, aparte: se puede tener uno sin el otro; el mismo navegador usa la misma suscripción).
+ * - Mudanza (0.20.0, de motobrief.es a diademoto.com): desde una sesión del dominio viejo se
+ *   pide un código (MOVE_MINUTES minutos, un solo uso) que el dominio nuevo canjea. La sesión
+ *   cambia de token y se lleva sus avisos y su resumen: no gasta dispositivo y la cookie vieja
+ *   deja de valer. Libera la app (invitaciones.app) para poder instalar la nueva.
  * - Nada más: ni IP, ni navegador, ni email.
  *
  * La usan dos procesos (api/server.ts y api/avisos.ts, en contenedores distintos con el
@@ -89,6 +93,13 @@ export function openDb(path: string): DatabaseSync {
       numero     INTEGER NOT NULL REFERENCES invitaciones(numero) ON DELETE CASCADE,
       creada     TEXT NOT NULL,
       vista      TEXT NOT NULL  -- último día (AAAA-MM-DD) que entró en /beta
+    );
+    -- Mudanza a diademoto.com (0.20.0): código de un solo uso para llevarse una sesión de
+    -- motobrief.es al dominio nuevo (las cookies son de cada dominio)
+    CREATE TABLE IF NOT EXISTS mudanzas (
+      codigo_hash TEXT PRIMARY KEY,
+      token_hash  TEXT NOT NULL REFERENCES sesiones(token_hash) ON DELETE CASCADE,
+      caduca      TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS avisos (
       token_hash TEXT PRIMARY KEY REFERENCES sesiones(token_hash) ON DELETE CASCADE,
@@ -253,6 +264,61 @@ export function redeem(db: DatabaseSync, input: string, currentToken: string | u
   if (parsed.kind === 'app') {
     db.prepare('DELETE FROM vinculos WHERE numero = ?').run(inv.numero);
     db.prepare('UPDATE invitaciones SET app = ? WHERE numero = ?').run(nowIso(), inv.numero);
+  }
+  return { ok: true, token, tester };
+}
+
+export const MOVE_MINUTES = 15;
+
+/** Código para llevarse esta sesión a diademoto.com (anula el anterior de la misma sesión) */
+export function createMove(db: DatabaseSync, token: string): { codigo: string; caduca: string } | null {
+  if (!testerForSession(db, token)) return null;
+  const hash = sha256(token);
+  db.prepare('DELETE FROM mudanzas WHERE token_hash = ? OR caduca <= ?').run(hash, nowIso());
+  const codigo = randomBytes(16).toString('base64url');
+  const caduca = new Date(Date.now() + MOVE_MINUTES * 60_000).toISOString();
+  db.prepare('INSERT INTO mudanzas (codigo_hash, token_hash, caduca) VALUES (?, ?, ?)').run(sha256(codigo), hash, caduca);
+  return { codigo, caduca };
+}
+
+/**
+ * Canjear un código de mudanza en el dominio nuevo. La sesión vieja pasa a un token nuevo con
+ * sus avisos y su resumen (el mismo dispositivo para la invitación). Si este navegador ya tiene
+ * sesión de la misma invitación, se queda la suya (token null) y la vieja sigue como estaba.
+ */
+export function acceptMove(db: DatabaseSync, codigo: string, currentToken: string | undefined): Redeem {
+  if (!CODE_RE.test(codigo)) return { ok: false };
+  const row = db
+    .prepare(
+      `SELECT m.token_hash, s.numero, s.creada, i.nombre FROM mudanzas m
+       JOIN sesiones s USING (token_hash) JOIN invitaciones i USING (numero)
+       WHERE m.codigo_hash = ? AND m.caduca > ? AND i.revocada IS NULL`,
+    )
+    .get(sha256(codigo), nowIso()) as { token_hash: string; numero: number; creada: string; nombre: string } | undefined;
+  if (!row) return { ok: false };
+  const tester = { numero: row.numero, nombre: row.nombre };
+  db.prepare('DELETE FROM mudanzas WHERE codigo_hash = ?').run(sha256(codigo));
+
+  if (testerForSession(db, currentToken)?.numero === row.numero) return { ok: true, token: null, tester };
+
+  const token = randomBytes(32).toString('base64url');
+  const hash = sha256(token);
+  db.exec('BEGIN');
+  try {
+    db.prepare('INSERT INTO sesiones (token_hash, numero, creada, vista) VALUES (?, ?, ?, ?)').run(
+      hash,
+      row.numero,
+      row.creada,
+      today(),
+    );
+    db.prepare('UPDATE avisos SET token_hash = ? WHERE token_hash = ?').run(hash, row.token_hash);
+    db.prepare('UPDATE resumenes SET token_hash = ? WHERE token_hash = ?').run(hash, row.token_hash);
+    db.prepare('DELETE FROM sesiones WHERE token_hash = ?').run(row.token_hash);
+    db.prepare('UPDATE invitaciones SET app = NULL WHERE numero = ?').run(row.numero);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
   }
   return { ok: true, token, tester };
 }

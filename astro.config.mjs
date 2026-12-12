@@ -6,7 +6,7 @@ import { DEFAULT_ZONE, zoneById } from './src/lib/zones.ts';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://motobrief.es',
+  site: 'https://diademoto.com',
   // Astro 7 quita por defecto los espacios entre elementos seguidos («<b>a</b> <i>b</i>» → «ab»):
   // con true se comprime como en Astro 6, sin juntar palabras
   compressHTML: true,

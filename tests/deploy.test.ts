@@ -26,8 +26,11 @@ test('nginx: cada zona hace la misma consulta a Open-Meteo que el código, y sol
   for (const z of ZONES) assert.match(zoneApiPath(z), /^\/api\/lluvia(\/[a-z-]+)?$/, `${z.id}: la location no la cubriría`);
 });
 
-test('nginx: www.motobrief.es redirige al dominio principal', () => {
-  assert.ok(/server_name www\.motobrief\.es;\s+server_tokens off;\s+return 301 https:\/\/motobrief\.es\$request_uri;/.test(nginx));
+test('nginx: www.diademoto.com y www.motobrief.es redirigen al dominio principal', () => {
+  assert.ok(
+    /server_name www\.diademoto\.com www\.motobrief\.es;\s+server_tokens off;\s+return 301 https:\/\/diademoto\.com\$request_uri;/.test(nginx),
+  );
+  assert.ok(nginx.includes('proxy_set_header User-Agent "diademoto.com";'), 'Open-Meteo ve el nombre nuevo');
   assert.ok(nginx.includes('listen 8080 default_server;'), 'el server principal debe ser el default_server');
 });
 
@@ -56,6 +59,8 @@ test('nginx: /beta solo con sesión de probador, y a la API solo le llegan sus r
   assert.deepEqual(toApi, [
     '= /api/beta/aceptar',
     '= /api/beta/app',
+    '= /api/beta/mudanza',
+    '= /api/beta/mudanza/aceptar',
     '= /api/beta/yo',
     '= /api/beta/avisos',
     '= /api/beta/avisos/quitar',

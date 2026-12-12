@@ -1,5 +1,5 @@
 /**
- * Avisos de motobrief (contenedor motobrief-avisos): LEAD_MINUTES antes de cada trayecto de
+ * Avisos de diademoto (contenedor motobrief-avisos): LEAD_MINUTES antes de cada trayecto de
  * los probadores que los han activado, si en ese trayecto llueve, puede llover, el suelo está
  * mojado, hay rachas o hace frío para que haya hielo. Si está seco, nada.
  *
@@ -14,7 +14,7 @@
  * días marcados, la respuesta de la portada para su zona (verdict, src/lib/verdict.ts), y una
  * línea con sus trayectos de hoy si ese dispositivo tiene avisos de «Ida y vuelta».
  *
- * Es el único contenedor de motobrief con salida a Internet, y solo envía a los servicios de
+ * Es el único contenedor de motobrief (nombre interno) con salida a Internet, y solo envía a los servicios de
  * push conocidos (allowedEndpoint en push.ts).
  */
 import { writeFileSync } from 'node:fs';
@@ -139,7 +139,7 @@ export function routeText(a: Pick<AlertRow, 'origen' | 'destino'>): string {
 
 export function testMessage(a: Pick<AlertRow, 'ida' | 'vuelta' | 'origen' | 'destino'>): Message {
   return {
-    title: 'Avisos de motobrief activados',
+    title: 'Avisos de diademoto activados',
     body: `Así te llegará el aviso, ${LEAD_MINUTES} minutos antes de salir (${at(a.ida)} y ${at(a.vuelta)}, ${routeText(a)}), si va a llover, el suelo está mojado, hay rachas o puede haber hielo. Si está seco, nada.`,
   };
 }

@@ -4,7 +4,7 @@ import type { GustThresholds } from './rules.ts';
  * Zonas disponibles. Añadir una zona = añadir una entrada aquí y su línea en el `map` de
  * deploy/nginx.conf (un test comprueba que coinciden).
  *
- * - `id`: su dirección (motobrief.es/<id>) y la de su previsión (/api/lluvia/<id>). Barcelona
+ * - `id`: su dirección (diademoto.com/<id>) y la de su previsión (/api/lluvia/<id>). Barcelona
  *   está en la portada y en /api/lluvia, como antes de que hubiera zonas.
  * - `lat`/`lon`: el centro del municipio, con dos decimales (~1 km; AROME HD tiene 1,5 km).
  * - `gusts`: umbrales de rachas propios, si los de THRESHOLDS no le sirven. Medido con

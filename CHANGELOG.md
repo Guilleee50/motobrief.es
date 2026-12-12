@@ -1,11 +1,17 @@
 # Cambios
 
-motobrief está en pruebas: versiones `0.X.Y` hasta la 1.0.
+diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 - **0.X.0**: algo nuevo que se nota (una función, un cambio de diseño, otra fuente de datos).
 - **0.X.Y**: arreglos y ajustes.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
+
+## 0.20.0 — 2026-12-12
+
+- motobrief ahora se llama **diademoto** y vive en `diademoto.com`: un nombre que da para más herramientas que la lluvia. La previsión, las zonas y las funciones de probadores son las mismas.
+- Mientras dura la mudanza, `motobrief.es` sigue funcionando con un aviso arriba. Su botón te lleva a diademoto.com con tu zona y tus horas de «Ida y vuelta» y, si eres probador, con tu invitación: no gasta otro dispositivo y tus avisos y tu resumen siguen llegando.
+- Nueva página «Hoja de ruta», enlazada en el pie: lo que ya está hecho, en qué estamos y las herramientas que vienen después (qué me pongo hoy, la ruta del finde, quedadas, mantenimiento…).
 
 ## 0.19.2 — 2026-12-11
 
