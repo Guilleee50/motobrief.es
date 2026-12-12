@@ -1,4 +1,4 @@
-// Service worker de motobrief: la portada y la última previsión, también sin conexión.
+// Service worker de diademoto: la portada y la última previsión, también sin conexión.
 //
 // - Portada (/) y previsión (/api/lluvia y /api/lluvia/<zona>, cada una aparte): primero la red.
 //   Si no hay conexión, falla o tarda más de NETWORK_TIMEOUT_MS, lo último guardado. Con red,
@@ -147,7 +147,7 @@ self.addEventListener('push', (event) => {
   }
   const text = (v, fallback) => (typeof v === 'string' && v ? v : fallback);
   event.waitUntil(
-    self.registration.showNotification(text(data.title, 'motobrief'), {
+    self.registration.showNotification(text(data.title, 'diademoto'), {
       body: text(data.body, ''),
       icon: '/icon-192.png',
       lang: 'es',

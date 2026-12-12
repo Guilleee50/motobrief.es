@@ -1,0 +1,67 @@
+---
+// Llegada desde motobrief.es (src/lib/sitio.ts y Mudanza.astro): guarda los ajustes que trae
+// el fragmento y, si trae código, se lleva la invitación de probador. Fuera de los buscadores.
+import Message from '../components/Message.astro';
+---
+<Message title="Bienvenido a diademoto" heading="Ahora somos diademoto">
+  <p>
+    motobrief se llama ahora <strong>diademoto</strong>. Es la misma web, con un nombre que da para más
+    herramientas para ir en moto.
+  </p>
+  <div class="space-y-3 rounded-2xl bg-sheet p-5 text-base text-fg">
+    <p id="m-ajustes" class="hidden font-semibold">✓ Tu zona y tus horas ya están aquí.</p>
+    <p id="m-invitacion" class="hidden font-semibold" aria-live="polite"></p>
+    <ul class="list-disc space-y-2 pl-5">
+      <li>
+        <strong>¿Tenías la app en el móvil?</strong> Instala esta: en iPhone, Compartir → «Añadir a pantalla de
+        inicio»; en Android, el menú del navegador → «Instalar». Después puedes borrar la de motobrief.
+      </li>
+      <li id="m-avisos" class="hidden">
+        <strong>Tus avisos siguen activados</strong> y llegan como hasta ahora. Para recibirlos en la app nueva,
+        ábrela, entra en Probadores (en iPhone, con el código que te da Probadores en el navegador) y vuelve a
+        pulsar «Activar» en «Ida y vuelta» o «Resumen de la mañana».
+      </li>
+    </ul>
+  </div>
+  <p><a id="m-seguir" class="font-bold underline underline-offset-4" href="/">Seguir →</a></p>
+</Message>
+
+<script>
+  import { readMoveData } from '../lib/sitio';
+
+  const { ruta, datos, codigo } = readMoveData(location.hash);
+  // Fuera el fragmento: que no quede en el historial ni se comparta sin querer
+  history.replaceState(null, '', location.pathname);
+  (document.getElementById('m-seguir') as HTMLAnchorElement).href = ruta;
+
+  const keys = Object.keys(datos);
+  for (const key of keys) {
+    // Si ya había algo en este navegador, manda lo de aquí
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, datos[key]);
+  }
+  if (keys.length) document.getElementById('m-ajustes')!.classList.remove('hidden');
+
+  async function traerInvitacion(codigo: string) {
+    const status = document.getElementById('m-invitacion')!;
+    status.classList.remove('hidden');
+    status.textContent = 'Trayendo tu invitación…';
+    try {
+      const res = await fetch('/api/beta/mudanza/aceptar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ codigo }),
+      });
+      if (res.ok) {
+        const { numero } = (await res.json()) as { numero: number };
+        status.textContent = `✓ Tu invitación de probador (nº ${numero}) ya está aquí.`;
+        document.getElementById('m-avisos')!.classList.remove('hidden');
+      } else {
+        status.textContent =
+          'No hemos podido traer tu invitación: el enlace caduca a los 15 minutos y solo vale una vez. Vuelve a motobrief.es y pulsa otra vez el botón de arriba.';
+      }
+    } catch {
+      status.textContent = 'Sin conexión: vuelve a motobrief.es y pulsa otra vez el botón de arriba cuando tengas cobertura.';
+    }
+  }
+  if (codigo) traerInvitacion(codigo);
+</script>

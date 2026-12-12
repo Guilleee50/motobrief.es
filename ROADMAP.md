@@ -1,0 +1,37 @@
+# Hoja de ruta
+
+Se publica en `/hoja-de-ruta` (src/lib/roadmap.ts). Solo entiende: un párrafo de objetivo tras
+«Objetivo:», secciones `## Hecho`, `## En marcha`, `## Siguiente` y `## Ideas`, y debajo líneas
+`- **Nombre**: descripción` (el nombre puede ser un enlace: `- **[Nombre](/ruta)**: ...`). Sin
+fechas, a propósito. Al terminar una herramienta, pasarla a «Hecho» en la misma PR.
+
+Objetivo: herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin anuncios, sin cuentas y con datos medidos, no inventados.
+
+## Hecho
+
+- **[¿Llueve para ir en moto?](/)**: lluvia, rachas de viento y frío hora a hora en Barcelona y 16 municipios de alrededor, hoy y mañana, con aviso de suelo mojado.
+- **[Acierto medido](/como-funciona)**: cada día comparamos lo que dijimos con lo que midió Meteocat.
+- **App y sin conexión**: se instala en el móvil y enseña la última previsión aunque no haya cobertura.
+- **Ida y vuelta** (probadores): ¿te mojas en el trayecto de ida o en el de vuelta?, con zona de salida y de llegada.
+- **Avisos en el móvil** (probadores): 45 minutos antes de cada trayecto, si va a llover, sopla fuerte o hace frío.
+- **Resumen de la mañana** (probadores): la previsión de tu zona en una notificación, a la hora que elijas.
+
+## En marcha
+
+- **Nuevo nombre: diademoto**: motobrief pasa a diademoto.com, un nombre que da para más que la lluvia.
+
+## Siguiente
+
+- **Interfaz renovada**: una portada pensada para varias herramientas, más clara en el móvil.
+- **Ida y vuelta para todos y versión 1.0**: «Ida y vuelta» abierta a todo el mundo y fin de las pruebas.
+
+## Ideas
+
+- **Qué me pongo hoy**: chaqueta de invierno, guantes gordos, cubrepiernas o traje de agua, según la temperatura, la lluvia y el viento de tu trayecto.
+- **El mejor día para la ruta del finde**: elige una zona de curvas (Montseny, Garraf, Collserola, el Montsec) y te decimos qué día y franja son mejores, con lluvia, frío en los puertos, viento y la hora de la puesta de sol.
+- **Quedadas**: comparte una ruta con hora de salida y cada uno ve la previsión de ese trayecto.
+- **Mantenimiento**: recordatorios de ITV, aceite, revisión y presión de neumáticos, guardados solo en tu móvil.
+- **Restricciones y ZBE**: si tu moto puede entrar en la Zona de Bajas Emisiones de Barcelona según su etiqueta, y aviso cuando hay episodio de contaminación.
+- **Tráfico en tu trayecto**: cortes y accidentes del Servei Català de Trànsit en tu ida y vuelta.
+- **Gasolineras baratas en tu ruta**: con los precios oficiales del Ministerio.
+- **Aparcamiento de motos**: plazas para moto cerca de tu destino, con los datos abiertos del Ayuntamiento de Barcelona.

@@ -91,7 +91,7 @@ test('VAPID: JWT firmado con la clave, para el origen del endpoint', () => {
   assert.ok(m, header);
   assert.equal(m[4], publicKey);
   const claims = JSON.parse(Buffer.from(m[2], 'base64url').toString());
-  assert.deepEqual(claims, { aud: 'https://fcm.googleapis.com', exp: now / 1000 + 12 * 3600, sub: 'https://motobrief.es' });
+  assert.deepEqual(claims, { aud: 'https://fcm.googleapis.com', exp: now / 1000 + 12 * 3600, sub: 'https://diademoto.com' });
   const { x, y } = JSON.parse(privateJwk);
   const pub = createPublicKey({ key: { kty: 'EC', crv: 'P-256', x, y }, format: 'jwk' });
   assert.ok(
@@ -294,7 +294,7 @@ test('proceso: aviso de prueba, y la suscripción que ya no existe se borra', as
   };
   assert.ok(requestTest(db, token));
   await tick(deps);
-  assert.equal(sent[0].title, 'Avisos de motobrief activados');
+  assert.equal(sent[0].title, 'Avisos de diademoto activados');
   await tick(deps);
   assert.equal(sent.length, 1, 'la prueba se envía una vez');
 

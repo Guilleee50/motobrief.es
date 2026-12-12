@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import Mudanza from '../components/Mudanza.astro';
 
 interface Props {
   title?: string;
@@ -14,7 +15,7 @@ interface Props {
 }
 
 const {
-  title = 'motobrief — ¿Llueve para ir en moto?',
+  title = 'diademoto — ¿Llueve para ir en moto?',
   noindex = false,
   theme,
   description = 'Lluvia y rachas de viento hora a hora en Barcelona y alrededores pensadas para ir en moto: si llueve, si puede llover, si el suelo sigue mojado, si sopla fuerte y si puede haber hielo.',
@@ -50,20 +51,21 @@ const ogImage = new URL('/og.png', Astro.site);
     <!-- Barra del sistema del color de la pantalla (--color-hero en global.css). Al llegar la previsión, index.astro la cambia -->
     <meta name="theme-color" media="(prefers-color-scheme: light)" content={themeColor.light} />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content={themeColor.dark} />
-    <meta name="apple-mobile-web-app-title" content="motobrief" />
+    <meta name="apple-mobile-web-app-title" content="diademoto" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:locale" content="es_ES" />
-    <meta property="og:site_name" content="motobrief" />
+    <meta property="og:site_name" content="diademoto" />
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="motobrief: ¿Llueve para ir en moto? Lluvia hora a hora en Barcelona" />
+    <meta property="og:image:alt" content="diademoto: ¿Llueve para ir en moto? Lluvia hora a hora en Barcelona" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body class="min-h-dvh bg-hero text-hero-fg font-sans antialiased" data-theme={theme}>
+    <Mudanza />
     <slot />
   </body>
 </html>

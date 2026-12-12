@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://motobrief.es/sitemap.xml
+Sitemap: https://diademoto.com/sitemap.xml

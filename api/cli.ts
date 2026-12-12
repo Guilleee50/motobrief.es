@@ -10,7 +10,7 @@
  */
 import { MAX_DEVICES, alertCounts, createInvitation, freeApp, listInvitations, openDb, revoke, summaryCounts } from './db.ts';
 
-const SITE = 'https://motobrief.es';
+const SITE = 'https://diademoto.com';
 const db = openDb(process.env.MOTOBRIEF_DB ?? '/data/motobrief.db');
 const [cmd, ...args] = process.argv.slice(2);
 

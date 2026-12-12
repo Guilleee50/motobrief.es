@@ -1,0 +1,40 @@
+---
+// Aviso de la mudanza (0.20.0): solo se ve en motobrief.es (src/lib/sitio.ts). El botón lleva a
+// diademoto.com/mudanza con los ajustes de este navegador y, si es probador, su invitación.
+---
+<div id="mudanza" class="hidden bg-ink px-6 py-3 text-sm text-white lg:px-12" role="region" aria-label="Cambio de nombre">
+  <div class="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+    <p><strong>motobrief ahora se llama diademoto.</strong> La misma web, en diademoto.com.</p>
+    <button
+      id="mudanza-ir"
+      type="button"
+      class="min-h-10 rounded-full bg-white px-4 font-bold text-ink hover:opacity-85 disabled:opacity-60"
+    >Ir a diademoto.com y llevarme mis ajustes</button>
+  </div>
+</div>
+
+<script>
+  import { isOldDomain, moveData, moveUrl } from '../lib/sitio';
+
+  if (isOldDomain(location.hostname)) {
+    const box = document.getElementById('mudanza')!;
+    const button = document.getElementById('mudanza-ir') as HTMLButtonElement;
+    box.classList.remove('hidden');
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      let codigo: string | undefined;
+      try {
+        // Solo responde con código si este navegador es probador (si no, 401 y seguimos)
+        const res = await fetch('/api/beta/mudanza', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+        if (res.ok) codigo = ((await res.json()) as { codigo: string }).codigo;
+      } catch {
+        // sin conexión o API caída: se lleva al menos los ajustes
+      }
+      location.href = moveUrl(location.pathname, moveData((k) => localStorage.getItem(k)), codigo);
+    });
+  }
+</script>

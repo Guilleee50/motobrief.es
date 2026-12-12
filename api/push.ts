@@ -92,7 +92,7 @@ export function vapidPublicKey(privateJwk: string): string {
 }
 
 /** Quién envía (lo pide el estándar para que el servicio de push pueda contactar) */
-export const VAPID_SUBJECT = 'https://motobrief.es';
+export const VAPID_SUBJECT = 'https://diademoto.com';
 
 /** Cabecera Authorization VAPID para un endpoint: JWT ES256 válido 12 h para su origen */
 export function vapidAuthorization(endpoint: string, privateJwk: string, now = Date.now()): string {

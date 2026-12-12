@@ -6,8 +6,8 @@ import Header from '../components/Header.astro';
 import { MAX_DEVICES } from '../../api/db.ts';
 ---
 <Layout
-  title="Tienes una invitación a motobrief"
-  description="Te invitan a probar motobrief antes que nadie: lluvia y viento hora a hora en Barcelona, pensado para ir en moto."
+  title="Tienes una invitación a diademoto"
+  description="Te invitan a probar diademoto antes que nadie: lluvia y viento hora a hora en Barcelona, pensado para ir en moto."
   noindex
   theme="marca"
 >
@@ -16,9 +16,9 @@ import { MAX_DEVICES } from '../../api/db.ts';
     <Header />
     <div class="flex max-w-3xl flex-1 flex-col justify-end gap-5 pt-16 lg:justify-center lg:pt-0">
       <p class="w-fit rounded-full bg-maybe px-3 py-1 text-sm font-bold text-ink">Invitación personal</p>
-      <h1 class="verdict">Te han invitado a motobrief</h1>
+      <h1 class="verdict">Te han invitado a diademoto</h1>
       <p class="text-[19px]">
-        Vas a probar motobrief antes que nadie: lluvia y viento hora a hora en Barcelona, pensado para ir en moto.
+        Vas a probar diademoto antes que nadie: lluvia y viento hora a hora en Barcelona, pensado para ir en moto.
         Las funciones nuevas llegan primero a los probadores.
       </p>
       <button
@@ -30,7 +30,7 @@ import { MAX_DEVICES } from '../../api/db.ts';
       </button>
       <p id="result" class="font-semibold empty:hidden" aria-live="polite"></p>
       <p class="text-sm opacity-80">
-        La invitación vale para {MAX_DEVICES} dispositivos. Al aceptarla, este navegador guarda una cookie de motobrief
+        La invitación vale para {MAX_DEVICES} dispositivos. Al aceptarla, este navegador guarda una cookie de diademoto
         para recordar que tienes invitación; no se usa para nada más.
       </p>
     </div>

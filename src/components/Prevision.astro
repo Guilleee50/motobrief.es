@@ -60,7 +60,7 @@ const { zone, home = false, title, description } = Astro.props;
     <div class="rounded-t-[28px] bg-sheet px-6 pt-6 pb-6 text-fg lg:flex-1 lg:rounded-none lg:px-12 lg:pt-11 lg:pb-8">
       <div class="wrap flex flex-col gap-6 lg:gap-9">
         {/* Aviso de instalar: lo enseña el script si este navegador puede (ver lib/install.ts) */}
-        <section id="install" class="hidden rounded-2xl border border-line p-4 lg:max-w-2xl lg:p-5" aria-label="Instalar motobrief">
+        <section id="install" class="hidden rounded-2xl border border-line p-4 lg:max-w-2xl lg:p-5" aria-label="Instalar diademoto">
           <p class="font-bold">Tenla a mano</p>
           <p data-install-text class="mt-1 text-sm text-muted"></p>
           <div class="mt-3 flex flex-wrap gap-2">
@@ -79,7 +79,7 @@ const { zone, home = false, title, description } = Astro.props;
             <a class="underline underline-offset-2 hover:text-fg" href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
             (<a class="underline underline-offset-2 hover:text-fg" href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
             con el modelo AROME de Météo-France,
-            interpretada por motobrief para ir en moto. Es una previsión: mira el cielo antes de salir.
+            interpretada por diademoto para ir en moto. Es una previsión: mira el cielo antes de salir.
           </p>
           <Footer />
         </div>
@@ -118,7 +118,7 @@ const { zone, home = false, title, description } = Astro.props;
   const { zone, save } = chooseZone(main.dataset.zone!, main.dataset.home !== undefined, storage?.getItem(ZONE_KEY) ?? null);
   if (save) storage?.setItem(ZONE_KEY, zone.id);
   document.querySelectorAll('[data-zone-name]').forEach((el) => (el.textContent = zone.name));
-  if (zone.id !== main.dataset.zone) document.title = `¿Llueve en ${zone.name}? — motobrief`;
+  if (zone.id !== main.dataset.zone) document.title = `¿Llueve en ${zone.name}? — diademoto`;
 
   const zoneToggle = document.querySelector<HTMLButtonElement>('[data-zone-toggle]')!;
   const zoneList = document.querySelector<HTMLElement>('[data-zone-list]')!;
@@ -218,7 +218,7 @@ const { zone, home = false, title, description } = Astro.props;
         showError(
           navigator.onLine
             ? 'No se ha podido cargar la previsión. Puede ser un problema momentáneo de la fuente de datos.'
-            : 'Sin conexión. Cuando tengas cobertura, motobrief guardará la previsión para la próxima vez.',
+            : 'Sin conexión. Cuando tengas cobertura, diademoto guardará la previsión para la próxima vez.',
         );
       }
     } finally {
@@ -243,7 +243,7 @@ const { zone, home = false, title, description } = Astro.props;
     shareStatus.textContent = '';
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'motobrief', text, url });
+        await navigator.share({ title: 'diademoto', text, url });
       } catch {
         // Cancelado por el usuario: nada que hacer
       }

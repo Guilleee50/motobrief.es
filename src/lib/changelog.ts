@@ -19,7 +19,7 @@ export interface Release {
 
 const HEADING = /^## (\d+\.\d+\.\d+) — (\d{4}-\d{2}-\d{2})$/;
 
-/** "Lleva `www` a `motobrief.es`" -> texto / código / texto / código */
+/** "Lleva `www` a `diademoto.com`" -> texto / código / texto / código */
 export function segments(line: string): Segment[] {
   return line
     .split('`')

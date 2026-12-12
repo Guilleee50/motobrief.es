@@ -6,6 +6,10 @@
  *                            -> 200 {numero, nombre} y cookie de sesión; 404 si no vale
  *   POST /api/beta/app       código XXXX-XXXX para usar la invitación en otro navegador
  *                            (la app del móvil); solo con sesión. 409 si ya tiene app
+ *   POST /api/beta/mudanza   {codigo}: código de un solo uso para llevarse esta sesión a
+ *                            diademoto.com (desde motobrief.es); solo con sesión
+ *   POST /api/beta/mudanza/aceptar {"codigo"}: lo canjea en el dominio nuevo -> 200 {numero,
+ *                            nombre} y cookie (la sesión vieja deja de valer); 404 si no vale
  *   GET  /api/beta/yo        200 {numero, nombre, app} si la cookie es de un probador; 401 si no.
  *                            nginx lo usa también con auth_request para proteger /beta
  *   GET  /api/beta/avisos    {clave, aviso}: clave pública VAPID y lo que tiene activado esta
@@ -27,8 +31,10 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { DatabaseSync } from 'node:sqlite';
 import {
   AppAlreadyLinked,
+  acceptMove,
   alertFor,
   appLinked,
+  createMove,
   createPairing,
   deleteAlert,
   deleteSummary,
@@ -105,10 +111,11 @@ export function handler(db: DatabaseSync) {
       const route = `${req.method} ${path}`;
       let body: Record<string, unknown> | null = null;
 
-      if (route === 'POST /api/beta/aceptar') {
+      if (route === 'POST /api/beta/aceptar' || route === 'POST /api/beta/mudanza/aceptar') {
         const data = await readJson(req);
         if (!data) return send(res, 400, {});
-        const result = redeem(db, String(data.codigo ?? ''), token);
+        const codigo = String(data.codigo ?? '');
+        const result = route === 'POST /api/beta/aceptar' ? redeem(db, codigo, token) : acceptMove(db, codigo, token);
         if (!result.ok) return send(res, 404, {});
         const headers: Record<string, string> = {};
         if (result.token) {
@@ -128,6 +135,12 @@ export function handler(db: DatabaseSync) {
           if (err instanceof AppAlreadyLinked) return send(res, 409, {});
           throw err;
         }
+      }
+
+      if (route === 'POST /api/beta/mudanza') {
+        if (!(await readJson(req))) return send(res, 400, {});
+        const move = token ? createMove(db, token) : null;
+        return move ? send(res, 200, move) : send(res, 401, {});
       }
 
       if (route === 'GET /api/beta/yo') {

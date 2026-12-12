@@ -1,0 +1,80 @@
+---
+// Hoja de ruta pública: lo hecho, lo que está en marcha y las ideas. Sale de ROADMAP.md
+// (src/lib/roadmap.ts), igual que /logs sale de CHANGELOG.md. Sin fechas, a propósito.
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import roadmapMd from '../../ROADMAP.md?raw';
+import { parseRoadmap, type State } from '../lib/roadmap';
+
+const roadmap = parseRoadmap(roadmapMd);
+
+const BADGE: Record<State, string> = {
+  Hecho: 'bg-dry text-ink',
+  'En marcha': 'bg-maybe text-ink',
+  Siguiente: 'bg-action text-white',
+  Ideas: 'border border-line text-fg',
+};
+const INTRO: Record<State, string> = {
+  Hecho: 'Ya lo puedes usar.',
+  'En marcha': 'En ello ahora mismo.',
+  Siguiente: 'Lo próximo, en este orden.',
+  Ideas: 'Lo que queremos hacer después. El orden puede cambiar según lo que nos contéis.',
+};
+const link = 'underline underline-offset-2 hover:opacity-80';
+---
+<Layout
+  title="Hoja de ruta — diademoto"
+  description="Qué herramientas para ir en moto tiene diademoto, en qué estamos trabajando y qué viene después."
+  theme="marca"
+>
+  <main class="flex min-h-dvh flex-col">
+    <div class="px-6 pt-3 pb-7 lg:px-12 lg:pb-14">
+      <div class="wrap">
+        <Header />
+        <h1 class="verdict mt-16 lg:mt-20">Hoja de ruta</h1>
+        <p class="mt-4 max-w-3xl text-[19px] lg:text-[22px]">
+          {roadmap.goal.charAt(0).toUpperCase() + roadmap.goal.slice(1)}
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-1 flex-col rounded-t-[28px] bg-sheet px-6 pt-6 pb-6 text-fg lg:rounded-none lg:px-12 lg:pt-11 lg:pb-8">
+      <div class="wrap flex flex-1 flex-col gap-10 lg:gap-12">
+        {roadmap.sections.map(({ state, tools }) => (
+          <section class="lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-x-8">
+            <div>
+              <h2>
+                <span class={`inline-block rounded-full px-3 py-1 text-sm font-bold ${BADGE[state]}`}>{state}</span>
+              </h2>
+              <p class="mt-2 text-sm text-muted">{INTRO[state]}</p>
+            </div>
+            <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:mt-0">
+              {tools.map((tool) => (
+                <li class="rounded-2xl border border-line p-4">
+                  <h3 class="flex flex-wrap items-baseline gap-x-2 text-lg font-extrabold">
+                    {tool.href ? <a class={link} href={tool.href}>{tool.name}</a> : tool.name}
+                    {tool.note && <span class="text-xs font-semibold text-muted">{tool.note}</span>}
+                  </h3>
+                  <p class="mt-1">{tool.text}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+
+        <section class="rounded-2xl bg-hero p-5 text-hero-fg lg:p-7">
+          <h2 class="text-2xl font-extrabold">¿Qué echas en falta?</h2>
+          <p class="mt-2 max-w-2xl">
+            Si se te ocurre una herramienta o quieres que una idea vaya antes, cuéntaselo a Guillermo:
+            <a class="font-semibold underline underline-offset-2" href="https://x.com/Guilleee50" rel="noopener">X @Guilleee50</a>
+            o Discord <span class="font-semibold">guilleee50</span>. Lo que ya ha salido está en
+            <a class="font-semibold underline underline-offset-2" href="/logs">Novedades</a>.
+          </p>
+        </section>
+
+        <div class="mt-auto lg:border-t lg:border-line lg:pt-5"><Footer /></div>
+      </div>
+    </div>
+  </main>
+</Layout>
