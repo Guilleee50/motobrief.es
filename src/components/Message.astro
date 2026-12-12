@@ -6,8 +6,10 @@ import Header from './Header.astro';
 interface Props {
   title: string;
   heading: string;
+  /** Enlace «Ver la previsión» al final (la página puede poner el suyo) */
+  home?: boolean;
 }
-const { title, heading } = Astro.props;
+const { title, heading, home = true } = Astro.props;
 ---
 <Layout title={`${title} — diademoto`} noindex theme="marca">
   <main class="px-6 py-3 lg:px-12">
@@ -16,7 +18,7 @@ const { title, heading } = Astro.props;
       <h1 class="verdict mt-24">{heading}</h1>
       <div class="mt-4 max-w-2xl space-y-4 text-lg lg:mt-6 lg:text-xl">
         <slot />
-        <p><a class="underline underline-offset-4" href="/">Ver la previsión</a></p>
+        {home && <p><a class="underline underline-offset-4" href="/">Ver la previsión</a></p>}
       </div>
     </div>
   </main>
