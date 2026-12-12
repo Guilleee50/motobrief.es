@@ -9,7 +9,7 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 
 ## Hecho
 
-- **[¿Llueve para ir en moto?](/)**: Lluvia, rachas de viento y frío hora a hora en Barcelona y 16 municipios de alrededor, hoy y mañana, con aviso de suelo mojado.
+- **[¿Llueve para ir en moto?](/lluvia)**: Lluvia, rachas de viento y frío hora a hora en Barcelona y 16 municipios de alrededor, hoy y mañana, con aviso de suelo mojado.
 - **[Acierto medido](/como-funciona)**: Cada día comparamos lo que dijimos con lo que midió Meteocat.
 - **App y sin conexión**: Se instala en el móvil y enseña la última previsión aunque no haya cobertura.
 - **Ida y vuelta** (probadores): ¿Te mojas en el trayecto de ida o en el de vuelta?, con zona de salida y de llegada.

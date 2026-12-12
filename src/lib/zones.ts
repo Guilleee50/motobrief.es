@@ -51,9 +51,9 @@ export function zoneById(id: string | null | undefined): Zone | undefined {
   return ZONES.find((z) => z.id === id);
 }
 
-/** Página de la zona: Barcelona en la portada, el resto en /<id> */
+/** Página de la zona: Barcelona en /lluvia (que enseña la zona guardada, si la hay), el resto en /<id> */
 export function zonePath(zone: Zone): string {
-  return zone === DEFAULT_ZONE ? '/' : `/${zone.id}`;
+  return zone === DEFAULT_ZONE ? '/lluvia' : `/${zone.id}`;
 }
 
 /** Previsión de la zona en nuestro servidor (nginx con caché). Barcelona, en la de siempre */

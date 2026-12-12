@@ -11,7 +11,7 @@ test('ROADMAP.md se lee entero: objetivo, las cuatro secciones en orden y herram
   const done = roadmap.sections[0].tools;
   assert.deepEqual(done[0], {
     name: '¿Llueve para ir en moto?',
-    href: '/',
+    href: '/lluvia',
     note: null,
     text: done[0].text,
   });
