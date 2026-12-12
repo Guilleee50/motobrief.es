@@ -5,7 +5,7 @@ import { STATES, parseRoadmap } from '../src/lib/roadmap.ts';
 
 test('ROADMAP.md se lee entero: objetivo, las cuatro secciones en orden y herramientas', () => {
   const roadmap = parseRoadmap(readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8'));
-  assert.match(roadmap.goal, /^herramientas gratuitas/);
+  assert.match(roadmap.goal, /^Herramientas gratuitas/);
   assert.deepEqual(roadmap.sections.map((s) => s.state), [...STATES]);
   for (const s of roadmap.sections) assert.ok(s.tools.length > 0, `${s.state} vacía`);
   const done = roadmap.sections[0].tools;
