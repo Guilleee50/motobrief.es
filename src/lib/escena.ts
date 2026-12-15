@@ -25,9 +25,6 @@ export type Disfraz = 'navidad' | 'normal';
 export const ATARDECER_ANTES = 45;
 export const ATARDECER_DESPUES = 30;
 
-/** Una hora evaluada; `cloudy`: nublado (null o sin él: no se sabe) */
-export type Hora = HourStatus & { cloudy?: boolean | null };
-
 const minutos = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
 /** `hhmm`: hora local de la zona */
@@ -54,7 +51,7 @@ export function disfraz(fecha: string): Disfraz {
  * en alguna hora. Nublado, si lo está más de la mitad de las horas de sol (o de todas, si ya no
  * quedan); «puede llover» se dibuja como poco con nubes.
  */
-export function dibujo(horas: Hora[], s: Sol, deNoche: boolean): Dibujo {
+export function dibujo(horas: HourStatus[], s: Sol, deNoche: boolean): Dibujo {
   if (horas.some((h) => h.cold)) return 'hielo';
   if (horas.some((h) => h.level === 'rain')) return 'lluvia';
   if (horas.some((h) => h.wind === 'strong')) return 'viento';
@@ -74,13 +71,13 @@ export interface Titular {
 }
 
 /** El peor nivel de lluvia de unas horas */
-function peor(horas: Hora[]): RainLevel {
+function peor(horas: HourStatus[]): RainLevel {
   if (horas.some((h) => h.level === 'rain')) return 'rain';
   return horas.some((h) => h.level === 'maybe') ? 'maybe' : 'dry';
 }
 
 /** Cuándo, dentro de un día: el primer tramo de ese nivel. `ahora`: si ya ha empezado, «hasta las 20 h» */
-function tramos(horas: Hora[], nivel: Exclude<RainLevel, 'dry'>, ahora?: string): string {
+function tramos(horas: HourStatus[], nivel: Exclude<RainLevel, 'dry'>, ahora?: string): string {
   const [primero, ...resto] = spells(horas).filter((s) => s.level === nivel);
   const texto = primero.from === ahora ? hasta(primero.to) : range(primero);
   return resto.length ? `${texto} y más tarde` : texto;
@@ -92,7 +89,7 @@ function hasta(time: string): string {
 }
 
 /** `hoy`: desde la hora actual (incluida); `manana`: el día entero, vacío si no hay previsión */
-export function titular(hoy: Hora[], manana: Hora[]): Titular {
+export function titular(hoy: HourStatus[], manana: HourStatus[]): Titular {
   const actual = hoy[0];
   const nivel = peor(hoy);
   if (nivel !== 'dry') {
@@ -121,7 +118,7 @@ export interface Cartel {
 
 const grados = (t: number | null) => (t === null ? null : `${Math.round(t) || 0}°`);
 
-function maxima(horas: Hora[]): number | null {
+function maxima(horas: HourStatus[]): number | null {
   const temps = horas.map((h) => h.tempC).filter((t): t is number => t != null);
   return temps.length ? Math.max(...temps) : null;
 }
@@ -139,12 +136,12 @@ export interface Escena extends Titular {
  * Todo lo que depende de la previsión. `ahora`: "YYYY-MM-DDTHH:MM", hora de la zona. Lanza un
  * error si la previsión no incluye la hora actual (como selectView).
  */
-export function escena(horas: Hora[], zona: Zone, ahora: string): Escena {
+export function escena(horas: HourStatus[], zona: Zone, ahora: string): Escena {
   const view = selectView(horas, `${ahora.slice(0, 13)}:00`);
   const dia = dayOf(ahora);
-  const hoy = view.today.hours as Hora[];
+  const hoy = view.today.hours;
   // El día entero, también la madrugada: así dice lo mismo que /lluvia (verdict)
-  const manana = (view.ahead as Hora[]).filter((h) => dayOf(h.time) !== dia);
+  const manana = view.ahead.filter((h) => dayOf(h.time) !== dia);
   const solHoy = sol(dia, zona);
   const m = momento(ahora.slice(11, 16), solHoy);
   const t = titular(hoy, manana);

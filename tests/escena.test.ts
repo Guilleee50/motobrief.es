@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dibujo, disfraz, escena, momento, paleta, titular, type Hora } from '../src/lib/escena.ts';
-import { assess } from '../src/lib/rules.ts';
+import { dibujo, disfraz, escena, momento, paleta, titular } from '../src/lib/escena.ts';
+import { assess, type HourStatus } from '../src/lib/rules.ts';
 import { DEFAULT_ZONE } from '../src/lib/zones.ts';
 
 const HOY = '2026-12-14';
@@ -9,24 +9,24 @@ const MANANA = '2026-12-15';
 const SOL = { salida: '08:08', puesta: '17:23' };
 
 /** Horas del lunes 14 y el martes 15 de diciembre, secas, en calma y a 12 °C salvo lo que se cambie */
-function horas(cambios: Record<string, Partial<Hora>> = {}): Hora[] {
+function horas(cambios: Record<string, Partial<HourStatus>> = {}): HourStatus[] {
   return [HOY, MANANA].flatMap((dia) =>
-    Array.from({ length: 24 }, (_, h): Hora => {
+    Array.from({ length: 24 }, (_, h): HourStatus => {
       const time = `${dia}T${String(h).padStart(2, '0')}:00`;
       return { time, level: 'dry', wetRoad: false, rainMm: 0, rainProb: 0, wind: 'calm', gustKmh: 10, tempC: 12, cold: false, cloudy: false, ...cambios[time] };
     }),
   );
 }
 /** El mismo cambio de `desde` a `hasta` (sin incluirla) */
-function tramo(dia: string, desde: number, hasta: number, cambio: Partial<Hora>): Record<string, Partial<Hora>> {
+function tramo(dia: string, desde: number, hasta: number, cambio: Partial<HourStatus>): Record<string, Partial<HourStatus>> {
   return Object.fromEntries(
     Array.from({ length: hasta - desde }, (_, i) => [`${dia}T${String(desde + i).padStart(2, '0')}:00`, cambio]),
   );
 }
 const LLUVIA = { level: 'rain', rainMm: 1 } as const;
 const QUIZAS = { level: 'maybe', rainProb: 50 } as const;
-const a = (hhmm: string, cambios: Record<string, Partial<Hora>> = {}) => escena(horas(cambios), DEFAULT_ZONE, `${HOY}T${hhmm}`);
-const texto = (hhmm: string, cambios: Record<string, Partial<Hora>> = {}) => {
+const a = (hhmm: string, cambios: Record<string, Partial<HourStatus>> = {}) => escena(horas(cambios), DEFAULT_ZONE, `${HOY}T${hhmm}`);
+const texto = (hhmm: string, cambios: Record<string, Partial<HourStatus>> = {}) => {
   const e = a(hhmm, cambios);
   return `${e.titular} | ${e.cuando}`;
 };
@@ -57,7 +57,7 @@ test('dibujo: gana lo más peligroso (hielo, lluvia, viento fuerte, nubes, despe
     [`${HOY}T10:00`]: LLUVIA,
     [`${HOY}T11:00`]: { wind: 'strong', gustKmh: 70 },
     ...tramo(HOY, 12, 24, { cloudy: true }),
-  } as Record<string, Partial<Hora>>;
+  } as Record<string, Partial<HourStatus>>;
   const desde = (h: number) => horas(todo).slice(h, 24);
   assert.equal(dibujo(desde(9), SOL, false), 'hielo');
   assert.equal(dibujo(desde(10), SOL, false), 'lluvia');

@@ -29,8 +29,8 @@ test('fromOpenMeteo: mm de AROME HD, probabilidad del modelo por defecto (la llu
   assert.deepEqual(fromOpenMeteo(raw, 'barcelona'), {
     zoneId: 'barcelona',
     hours: [
-      { time: '2026-11-28T08:00', rainMm: 0.4, rainProb: 70, gustKmh: 10, tempC: null },
-      { time: '2026-11-28T09:00', rainMm: 0, rainProb: null, gustKmh: 10, tempC: null },
+      { time: '2026-11-28T08:00', rainMm: 0.4, rainProb: 70, gustKmh: 10, tempC: null, cloudy: null },
+      { time: '2026-11-28T09:00', rainMm: 0, rainProb: null, gustKmh: 10, tempC: null, cloudy: null },
     ],
   });
 });
@@ -87,7 +87,7 @@ test('fromOpenMeteo: los datos de ejemplo son válidos', () => {
   const hours = fromOpenMeteo(sample, 'barcelona').hours;
   assert.ok(hours.length > 24);
   // En la muestra, Open-Meteo marca 1,2 mm a las 18:00: llueve de 17 a 18 h
-  assert.deepEqual(hours.find((h) => h.rainMm === 1.2), { time: '2026-11-28T17:00', rainMm: 1.2, rainProb: 80, gustKmh: 16, tempC: null });
+  assert.deepEqual(hours.find((h) => h.rainMm === 1.2), { time: '2026-11-28T17:00', rainMm: 1.2, rainProb: 80, gustKmh: 16, tempC: null, cloudy: null });
   // Y la racha de 68,4 km/h que marca a las 16:00 es de 15 a 16 h
   assert.equal(hours.find((h) => h.gustKmh === 68.4)?.time, '2026-11-29T15:00');
 });
@@ -97,7 +97,7 @@ test('openMeteoPath: consulta fija con lluvia, dos modelos, ayer y tres días', 
   const url = new URL(path, 'https://api.open-meteo.com');
   assert.equal(url.pathname, '/v1/forecast');
   assert.equal(url.searchParams.get('latitude'), '41.39');
-  assert.equal(url.searchParams.get('hourly'), 'precipitation,precipitation_probability,wind_gusts_10m,temperature_2m');
+  assert.equal(url.searchParams.get('hourly'), 'precipitation,precipitation_probability,wind_gusts_10m,temperature_2m,weather_code');
   assert.equal(url.searchParams.get('models'), 'best_match,meteofrance_arome_france_hd');
   assert.equal(url.searchParams.get('timezone'), 'Europe/Madrid');
   assert.equal(url.searchParams.get('past_days'), '1');
@@ -115,4 +115,23 @@ test('fromOpenMeteo: temperatura de AROME HD (si no, best_match), la más baja d
     fromOpenMeteo(raw, 'barcelona').hours.map((h) => [h.time, h.tempC]),
     [['2026-12-10T05:00', 2.4], ['2026-12-10T06:00', 1.6], ['2026-12-10T07:00', 1.6]],
   );
+});
+
+test('fromOpenMeteo: nublado desde «parcialmente nublado» (código 2), con el cielo del principio de la hora', () => {
+  const codigos = [0, 1, 2, 3, 45, 61, 95, null, 0];
+  const time = codigos.map((_, i) => `2026-12-10T${String(i + 8).padStart(2, '0')}:00`);
+  const ceros = time.map(() => 0);
+  const raw = response(time, ceros, ceros, ceros) as { hourly: Record<string, unknown> };
+  raw.hourly.weather_code_best_match = codigos;
+  raw.hourly.weather_code_meteofrance_arome_france_hd = time.map(() => null);
+  assert.deepEqual(
+    fromOpenMeteo(raw, 'barcelona').hours.map((h) => [h.time.slice(11, 13), h.cloudy]),
+    // De la primera (7 a 8 h) no se sabe cómo empieza
+    [['07', null], ['08', false], ['09', false], ['10', true], ['11', true], ['12', true], ['13', true], ['14', true], ['15', null]],
+  );
+});
+
+test('fromOpenMeteo: sin nubes (copia guardada de antes de la 0.22.0), todo lo demás igual', () => {
+  const h = fromOpenMeteo(response(['2026-12-10T08:00'], [0.4], [0], [70]), 'barcelona').hours[0];
+  assert.deepEqual([h.rainMm, h.rainProb, h.cloudy], [0.4, 70, null]);
 });

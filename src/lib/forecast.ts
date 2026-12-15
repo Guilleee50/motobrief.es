@@ -16,6 +16,8 @@ export interface HourData {
   gustKmh: number | null;
   /** Temperatura más baja entre `time` y una hora después, en °C (si la fuente la da) */
   tempC?: number | null;
+  /** Nublado al empezar la hora (si la fuente lo da). Solo para el dibujo de la portada: no avisa de nada */
+  cloudy?: boolean | null;
 }
 
 export interface Forecast {

@@ -60,6 +60,8 @@ export interface HourStatus {
   tempC: number | null;
   /** Frío: puede haber hielo (tempC <= THRESHOLDS.coldC) */
   cold: boolean;
+  /** Nublado (null o sin él: no se sabe). Solo cambia el dibujo de la portada (escena.ts) */
+  cloudy?: boolean | null;
 }
 
 export const isCold = (tempC: number | null | undefined) => tempC != null && tempC <= THRESHOLDS.coldC;
@@ -97,6 +99,7 @@ export function assess(hours: HourData[], gusts: GustThresholds = THRESHOLDS): H
       gustKmh: hour.gustKmh,
       tempC: hour.tempC ?? null,
       cold: isCold(hour.tempC),
+      cloudy: hour.cloudy ?? null,
     };
   });
 }
