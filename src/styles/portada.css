@@ -41,3 +41,305 @@
   font-style: italic;
   font-display: swap;
 }
+
+/*
+ * El paisaje (src/components/portada/Paisaje.astro). Los colores, según data-escena en <html>: lo
+ * pone public/portada.js antes de pintar (por la hora) y lo corrige scripts/portada.ts al llegar la
+ * previsión (lluvia). Cambian con una transición para que ese paso no sea un salto.
+ */
+:root {
+  --cielo-arriba: #1b62a6;
+  --cielo-medio: #2f7dbd;
+  --cielo-horizonte: #b5ddf3;
+  --monte: #4e8c86;
+  --cerca: #3c7672;
+  --ciudad: #cfe0e6;
+  --ventana: #8fb4c4;
+  /* Las del Tibidabo, de día, no se ven */
+  --ventana-templo: var(--cerca);
+  --campo: #6da567;
+  --campo-cerca: #82b777;
+  --carretera: #4a545c;
+  --borde: #e9eef0;
+}
+:root[data-escena="atardecer"] {
+  --cielo-arriba: #3b2a63;
+  --cielo-medio: #8c3f70;
+  --cielo-horizonte: #f6a860;
+  --monte: #5c3560;
+  --cerca: #482850;
+  --ciudad: #33204a;
+  --ventana: #ffcf7a;
+  --ventana-templo: var(--ventana);
+  --campo: #4b5348;
+  --campo-cerca: #5c6150;
+  --carretera: #3c3a48;
+  --borde: #e7c9b0;
+}
+:root[data-escena="noche"] {
+  --cielo-arriba: #0e1940;
+  --cielo-medio: #1a2b64;
+  --cielo-horizonte: #3a5299;
+  --monte: #16234f;
+  --cerca: #111b40;
+  --ciudad: #0b1330;
+  --ventana: #ffdc8a;
+  --ventana-templo: var(--ventana);
+  --campo: #15343d;
+  --campo-cerca: #1b404a;
+  --carretera: #38415a;
+  --borde: #a9b4d0;
+}
+:root[data-escena="lluvia"] {
+  --cielo-arriba: #26394e;
+  --cielo-medio: #3c566f;
+  --cielo-horizonte: #8fa6b8;
+  --monte: #4a6273;
+  --cerca: #3c5263;
+  --ciudad: #2e4252;
+  --ventana: #f2d58f;
+  --ventana-templo: var(--ventana);
+  --campo: #4c6b5a;
+  --campo-cerca: #587a66;
+  --carretera: #33485a;
+  --borde: #c9d8e2;
+}
+
+.cielo-arriba { stop-color: var(--cielo-arriba); }
+.cielo-medio { stop-color: var(--cielo-medio); }
+.cielo-horizonte { stop-color: var(--cielo-horizonte); }
+.monte { fill: var(--monte); }
+.cerca { fill: var(--cerca); }
+.ciudad { fill: var(--ciudad); }
+.ventana { fill: var(--ventana); }
+.ventana-templo { fill: var(--ventana-templo); }
+.campo { fill: var(--campo); }
+.campo-cerca { fill: var(--campo-cerca); }
+.carretera { fill: var(--carretera); }
+.borde { fill: var(--borde); opacity: 0.75; }
+.linea { fill: #fff; }
+.estrellas { fill: #fff; }
+.gota { fill: none; stroke: #cfe6f7; stroke-width: 1.1; stroke-linecap: round; }
+.estrellas,
+.capa-gotas { opacity: 0; }
+:root[data-escena="noche"] .estrellas { opacity: 1; }
+:root[data-escena="lluvia"] .capa-gotas { opacity: 0.42; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .paisaje :is(stop, path, g, .capa-gotas) {
+    transition: fill 0.6s, stop-color 0.6s, opacity 0.6s;
+  }
+}
+
+/*
+ * Medidas. --ancho y --alto: los del paisaje; --u: una unidad de la montaña y la ciudad (a 390 px
+ * de ancho, 1 px); --horizonte: donde acaba el cielo; --suelo: de ahí abajo. Móvil (390 × 640),
+ * iPad (834 × 760) y PC (860 × 800 junto a la lista) salen de las maquetas.
+ */
+.escena {
+  --ancho: 100vw;
+  --u: calc(var(--ancho) / 390);
+  --alto: calc(640 * var(--u));
+  --horizonte: calc(373 * var(--u));
+  --suelo: calc(var(--alto) - var(--horizonte));
+  --tibidabo: 34%;
+  --carretera-x: 4%;
+  --carretera-giro: 2.9deg;
+  position: relative;
+  width: var(--ancho);
+  height: var(--alto);
+  overflow: hidden;
+  color: #fff;
+  font-family: "Barlow", ui-sans-serif, system-ui, sans-serif;
+}
+.paisaje,
+.paisaje > svg {
+  position: absolute;
+  left: 0;
+}
+.paisaje {
+  inset: 0;
+  overflow: hidden;
+  background: var(--campo);
+}
+.capa-cielo {
+  top: 0;
+  width: 100%;
+  height: var(--horizonte);
+}
+/* Un píxel dentro de la capa de abajo, para que no se vea una raya entre las dos */
+.paisaje > .capa-monte {
+  left: calc(var(--tibidabo) - 900 * var(--u));
+  top: calc(var(--horizonte) - 120 * var(--u));
+  width: calc(1800 * var(--u));
+  height: calc(120 * var(--u));
+}
+.capa-ciudad {
+  top: calc(var(--horizonte) - 30 * var(--u));
+  width: calc(2080 * var(--u));
+  height: calc(30 * var(--u));
+}
+.capa-campo {
+  top: calc(var(--horizonte) - 1px);
+  width: 100%;
+  height: calc(var(--suelo) + 1px);
+}
+.paisaje > .capa-carretera {
+  left: var(--carretera-x);
+  top: calc(var(--horizonte) - 1px);
+  width: 100%;
+  height: calc(var(--suelo) + 1px);
+  overflow: visible;
+  transform: skewX(var(--carretera-giro));
+  transform-origin: 0 0;
+}
+.capa-gotas {
+  top: calc(var(--horizonte) - 72px);
+  width: 100%;
+  height: calc(var(--suelo) + 72px);
+}
+
+/* El dibujo grande del tiempo, entre el cielo y la montaña: al atardecer se esconde tras ella */
+.astro {
+  position: absolute;
+  right: 12px;
+  top: calc(var(--horizonte) - 177px);
+  width: 138px;
+  height: 138px;
+}
+:root[data-escena="atardecer"] .astro { top: calc(var(--horizonte) - 141px); }
+
+/* Carteles: siempre en blanco y con el mismo texto oscuro, también de noche */
+.cartel {
+  --poste: 5px;
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.cartel-hoy {
+  right: 55.9%;
+  top: calc(var(--horizonte) + 118px);
+}
+.cartel-manana {
+  left: 52.6%;
+  top: calc(var(--horizonte) - 16px);
+}
+.cartel-placa {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  column-gap: 0;
+  margin: 0;
+  padding: 6px 14px 6px 8px;
+  border-radius: 14px;
+  background: #fff;
+  color: #16304c;
+  font-size: 19px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.cartel-placa img {
+  grid-row: 1 / 3;
+  width: 46px;
+  max-width: none;
+  height: 46px;
+  margin-right: 6px;
+}
+.cartel-placa img[hidden] { display: none; }
+.cartel-dia {
+  grid-area: 1 / 2 / 2 / 4;
+  align-self: end;
+  font-size: 0.8421em;
+}
+.cartel-estado,
+.cartel-temperatura {
+  grid-row: 2;
+  align-self: start;
+  font-weight: 600;
+}
+.cartel-estado { grid-column: 2; }
+.cartel-temperatura { grid-column: 3; }
+.cartel-poste {
+  width: var(--poste);
+  height: 16px;
+  background: #dce4ea;
+}
+/* Estados largos: «Hoy, 14°» arriba y «Puede llover» debajo. En el móvil, algo más pequeño para que quepa */
+.cartel.largo .cartel-placa {
+  grid-template-columns: auto auto 1fr;
+  padding-right: 12px;
+  font-size: 17px;
+}
+.cartel.largo img {
+  width: 38px;
+  height: 38px;
+}
+.cartel.largo .cartel-dia { grid-area: 1 / 2; }
+.cartel.largo .cartel-temperatura {
+  grid-area: 1 / 3;
+  align-self: end;
+  justify-self: start;
+  font-size: 0.8421em;
+  font-weight: 400;
+}
+.cartel.largo .cartel-estado { grid-area: 2 / 2 / 3 / 4; }
+
+/* iPad vertical: el paisaje arriba, a todo el ancho */
+@media (min-width: 700px) {
+  .escena {
+    --alto: 760px;
+    --u: calc(var(--alto) / 475);
+    --horizonte: calc(var(--alto) * 0.5726);
+    --tibidabo: 54%;
+    --carretera-x: 0%;
+    --carretera-giro: 0deg;
+  }
+  /* Las estrellas van en píxeles (su sitio, en %): aquí, algo más grandes */
+  .estrellas { stroke: #fff; stroke-width: 1px; }
+  .astro {
+    right: 36px;
+    top: calc(var(--horizonte) - 285px);
+    width: 250px;
+    height: 250px;
+  }
+  :root[data-escena="atardecer"] .astro { top: calc(var(--horizonte) - 220px); }
+  .cartel { --poste: 7px; }
+  .cartel-hoy {
+    right: 61.6%;
+    top: calc(var(--horizonte) + 17.1%);
+  }
+  .cartel-manana {
+    left: 46.6%;
+    top: calc(var(--horizonte) - 4.3%);
+  }
+  .cartel-placa {
+    padding: 9px 20px 9px 12px;
+    border-radius: 20px;
+    font-size: 28px;
+  }
+  .cartel-placa img,
+  .cartel.largo img {
+    width: 67px;
+    height: 67px;
+    margin-right: 9px;
+  }
+  .cartel.largo .cartel-placa {
+    padding-right: 20px;
+    font-size: 28px;
+  }
+  .cartel-poste { height: 23px; }
+}
+
+/* PC: el paisaje a la izquierda, a toda la altura, y la lista (420 px) a la derecha */
+@media (min-width: 1000px) {
+  .escena {
+    --ancho: calc(100vw - 420px);
+    --alto: 100vh;
+    --u: min(var(--ancho) / 491, var(--alto) / 457);
+  }
+  .astro {
+    right: 56px;
+    top: calc(var(--horizonte) - 328px);
+  }
+}
