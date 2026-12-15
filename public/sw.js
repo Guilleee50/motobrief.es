@@ -109,8 +109,18 @@ async function saveForecast(res, key) {
  * Si falta alguno no se guarda nada (mejor la copia anterior entera que una a medias). Los
  * archivos que ya no usa ninguna página guardada se borran, así la caché no crece con cada
  * despliegue.
+ *
+ * De una en una: al instalar se guardan todas a la vez, y la limpieza de la que terminaba antes
+ * borraba los archivos de otra que aún no había guardado su página (sin conexión, salía rota).
  */
-async function saveShell(res, key) {
+let saving = Promise.resolve();
+function saveShell(res, key) {
+  const turn = saving.then(() => saveShellNow(res, key));
+  saving = turn.catch(() => {});
+  return turn;
+}
+
+async function saveShellNow(res, key) {
   const cache = await caches.open(CACHE);
   const files = new Map();
   const ok = await walkAssets(await res.clone().text(), key, async (path) => {
