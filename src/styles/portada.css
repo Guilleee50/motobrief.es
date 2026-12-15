@@ -1,0 +1,43 @@
+/*
+ * Portada con paisaje (0.22.0). Solo la carga src/pages/index.astro: las demás páginas siguen con
+ * Archivo (global.css) hasta su rediseño.
+ *
+ * Barlow, servida desde aquí y solo en latin: 400, 500 y 600 para los textos, cursiva 700 para el
+ * nombre y cursiva 800 para el titular. Licencia OFL en /licencias/barlow.txt (tiene que ir con
+ * la letra: los archivos no la llevan dentro). No tiene flechas: una «→» saldría con otra letra.
+ */
+@font-face {
+  font-family: "Barlow";
+  src: url("../assets/portada/letra/barlow-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("../assets/portada/letra/barlow-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("../assets/portada/letra/barlow-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("../assets/portada/letra/barlow-latin-700-italic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("../assets/portada/letra/barlow-latin-800-italic.woff2") format("woff2");
+  font-weight: 800;
+  font-style: italic;
+  font-display: swap;
+}

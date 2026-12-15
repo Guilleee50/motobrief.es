@@ -17,9 +17,12 @@ import type { Zone } from './zones.ts';
 
 export type Momento = 'dia' | 'atardecer' | 'noche';
 export type Paleta = Momento | 'lluvia';
-/** Nombres de los dibujos: tiempo-<dibujo>.webp. «tormenta» existe, pero no hay datos fiables para usarla */
-export type Dibujo = 'hielo' | 'lluvia' | 'viento' | 'nubes-dia' | 'nubes-noche' | 'dia' | 'noche';
-export type Disfraz = 'navidad' | 'normal';
+/** Dibujos del tiempo: src/assets/portada/tiempo-<dibujo>.webp. Sin tormenta: no hay datos fiables para usarla */
+export const DIBUJOS = ['hielo', 'lluvia', 'viento', 'nubes-dia', 'nubes-noche', 'dia', 'noche'] as const;
+export type Dibujo = (typeof DIBUJOS)[number];
+/** Disfraces del pollito: pollito-<disfraz>.webp (detrás del borde) y alas-<disfraz>.webp (delante) */
+export const DISFRACES = ['normal', 'navidad'] as const;
+export type Disfraz = (typeof DISFRACES)[number];
 
 /** Atardecer: desde estos minutos antes de la puesta de sol hasta estos después */
 export const ATARDECER_ANTES = 45;
