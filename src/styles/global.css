@@ -40,11 +40,12 @@
   --color-ink: #14181a;
 
   /*
-   * Interfaz de la 0.21.0 (lienzo «III1 pulida»): portada índice y plantilla de herramienta.
+   * Interfaz de la 0.21.0 (lienzo «III1 pulida»): plantilla de herramienta y Tu trayecto. La
+   * portada tiene sus propios colores (portada.css).
    * fondo: la página; tarjeta: respuestas y grupos; tinta/gris: texto (gris 7,3:1 o más en
    * claro y oscuro); raya: separadores; apagado: testigo sin atención (no informa solo);
    * pastilla: botones secundarios (Cambiar). atencion: el naranja, SOLO para lo que pide
-   * atención (y el punto del logo), con texto en tinta fija encima (--color-ink).
+   * atención con texto en tinta fija encima (--color-ink).
    * g1-g4: un color de rotulador por grupo (Antes de salir, Por el camino, El finde, Tu
    * moto), en el cuadro del icono y la marca del título; nunca de borde ni como única pista.
    */
@@ -61,7 +62,7 @@
   --color-g3: #ff8fb8;
   --color-g4: #7cc0ff;
 
-  /* Esquinas: 12 px en piezas pequeñas (iconos, casillas de la respuesta), 20 en tarjetas */
+  /* Esquinas: 12 px en piezas pequeñas (iconos, campos), 20 en tarjetas */
   --radius-pieza: 12px;
   --radius-tarjeta: 20px;
 }
@@ -218,14 +219,6 @@ html.navidad .luces::before {
   }
 }
 
-/* Gorro del logo nuevo (Logo.astro): solo en Navidad */
-.gorro {
-  display: none;
-}
-html.navidad .gorro {
-  display: inline;
-}
-
 /*
  * Piezas de la interfaz 0.21.0 (src/components/interfaz/). En @layer components para que las
  * clases de Tailwind de cada sitio (ml-1...) puedan cambiarlas.
@@ -258,7 +251,7 @@ html.navidad .gorro {
     font-stretch: 125%;
   }
 
-  /* Testigo de la casilla: apagado (aro gris) o encendido (naranja con halo, se distingue por relleno) */
+  /* Testigo del grupo: apagado (aro gris) o encendido (naranja con halo, se distingue por relleno) */
   .testigo {
     border: 2.5px solid var(--color-apagado);
   }

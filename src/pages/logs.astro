@@ -38,7 +38,10 @@ const releases = parseChangelog(changelog);
             <ul class="mt-3 list-disc space-y-1.5 pl-5 lg:mt-1 lg:max-w-3xl lg:text-[17px]">
               {release.items.map((item) => (
                 <li>
-                  {item.map((s) => (s.code ? <code class="text-[0.95em]">{s.text}</code> : s.text))}
+                  {item.map((s) => {
+                    const texto = s.code ? <code class="text-[0.95em]">{s.text}</code> : s.text;
+                    return s.strong ? <strong>{texto}</strong> : texto;
+                  })}
                 </li>
               ))}
             </ul>

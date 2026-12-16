@@ -7,6 +7,16 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.22.0 — 2026-12-16
+
+- **Portada nueva, con paisaje**: el Tibidabo, la ciudad y la carretera cambian con la hora (día, atardecer y noche, según el sol de Barcelona) y con la lluvia. Arriba, en grande, lo que toca: «Seco», «Lluvia», «Puede llover» o «Suelo mojado», y hasta cuándo. En la carretera, dos carteles con hoy y mañana y su temperatura.
+- En el móvil, la lista de herramientas está en una hoja que sube con el dedo o con «Ver todo». En iPad y ordenador se ve siempre, debajo o al lado. También funciona con el móvil tumbado.
+- Arriba a la derecha está tu zona: tócala para cambiarla o para usar tu trayecto.
+- Las filas de rachas y de frío salen solo cuando hay rachas o frío. Se han quitado de la portada las favoritas, las casillas de cada grupo y los «Pronto»: lo que viene está en la «Hoja de ruta», enlazada en el pie.
+- El dibujo distingue sol y nubes. Es solo el dibujo: las reglas de lluvia, suelo mojado, rachas y frío son las mismas.
+- Un pollito se asoma a la portada, con gorro hasta el 6 de enero.
+- Sin conexión, la portada se guarda entera (antes, a veces, se quedaba sin algún archivo) y dice de cuándo es la previsión. Y al publicar una versión nueva, sale en la siguiente visita: antes el navegador podía seguir horas con la vieja.
+
 ## 0.21.0 — 2026-12-12
 
 - **Portada nueva**: ahora es el índice de todas las herramientas, en cuatro grupos (antes de salir, por el camino, el finde y tu moto). Arriba, una casilla por grupo con lo que pide atención y, en grande, tus favoritas: toca la ★ de cualquier herramienta para tenerla ahí. Las que llegan después salen como «Pronto».

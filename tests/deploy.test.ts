@@ -74,6 +74,10 @@ test('nginx: /beta solo con sesión de probador, y a la API solo le llegan sus r
   assert.ok(/location \^~ \/i\/ \{[^}]*try_files \/invitacion\/index\.html =404;/.test(nginx));
 });
 
+test('nginx: las páginas se comprueban en cada visita (no se queda la versión vieja al publicar)', () => {
+  assert.ok(/location \/ \{\s+add_header Cache-Control "no-cache";/.test(nginx));
+});
+
 test('nginx: el service worker se sirve sin caché', () => {
   assert.ok(/location = \/sw\.js \{\s+add_header Cache-Control "no-cache";/.test(nginx));
 });

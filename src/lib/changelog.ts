@@ -1,13 +1,14 @@
 /**
  * Lee CHANGELOG.md para la página /logs. Solo entiende lo que usa ese archivo:
- * secciones «## X.Y.Z — AAAA-MM-DD» con una lista «- ...» debajo, y `código` dentro de
- * las líneas. Lo de antes de la primera sección (la explicación de las versiones) no sale.
+ * secciones «## X.Y.Z — AAAA-MM-DD» con una lista «- ...» debajo, y `código` y
+ * **negrita** dentro de las líneas. Lo de antes de la primera sección (la explicación de las versiones) no sale.
  */
 
-/** Trozo de una línea: texto normal o `código` */
+/** Trozo de una línea: texto normal, `código` o **negrita** */
 export interface Segment {
   text: string;
   code: boolean;
+  strong?: true;
 }
 
 export interface Release {
@@ -19,11 +20,11 @@ export interface Release {
 
 const HEADING = /^## (\d+\.\d+\.\d+) — (\d{4}-\d{2}-\d{2})$/;
 
-/** "Lleva `www` a `diademoto.com`" -> texto / código / texto / código */
+/** "Lleva `www` a **otro sitio**" -> texto / código / texto / negrita */
 export function segments(line: string): Segment[] {
   return line
-    .split('`')
-    .map((text, i) => ({ text, code: i % 2 === 1 }))
+    .split('**')
+    .flatMap((part, n) => part.split('`').map((text, i) => ({ text, code: i % 2 === 1, ...(n % 2 === 1 && { strong: true as const }) })))
     .filter((s) => s.text !== '');
 }
 

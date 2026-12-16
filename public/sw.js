@@ -17,8 +17,8 @@
 // servidor: la página la usa para avisar de que es de antes (ver src/lib/api.ts).
 // Al cambiar este archivo, el navegador instala la versión nueva en la siguiente visita.
 
-// motobrief-2 (0.21.0): la portada pasa a ser el índice y la lluvia va a /lluvia. Al activarse,
-// borra la caché anterior (con la portada vieja)
+// motobrief-2 (0.21.0): la portada deja de ser la lluvia, que va a /lluvia. Al activarse, borra la
+// caché anterior. La 0.22.0 no la cambia: la portada nueva sustituye a la guardada al llegar entera
 const CACHE = 'motobrief-2';
 const SHELL = '/';
 const SHELLS = [SHELL, '/lluvia'];
@@ -27,7 +27,7 @@ const API = '/api/lluvia';
 const API_RE = /^\/api\/lluvia(\/[a-z-]+)?$/;
 const SAVED_HEADER = 'X-Motobrief-Guardada';
 const NETWORK_TIMEOUT_MS = 5000;
-/** Archivos fuera de /_astro/ que usan las páginas guardadas (portada.js: la hora del día antes de pintar): sin ellos, el logo de la cabecera sale roto (en Navidad, el del gorro) */
+/** Archivos fuera de /_astro/ que usan las páginas guardadas: sin ellos, el logo de la cabecera sale roto (en Navidad, el del gorro) y la portada no sabe la hora del día antes de pintar (portada.js) */
 const EXTRAS = ['/favicon.svg', '/favicon-navidad.svg', '/manifest.webmanifest', '/icon-192.png', '/portada.js'];
 
 self.addEventListener('install', (event) => {
@@ -73,7 +73,9 @@ self.addEventListener('fetch', (event) => {
  * Si tarda y hay copia, se sirve la copia, pero la respuesta de la red se guarda al llegar.
  */
 async function networkFirst(event, key, save) {
-  const network = fetch(event.request).then((res) => {
+  // Las páginas, sin fiarse de la caché HTTP del navegador: si no, tras publicar sale la vieja
+  const request = event.request.mode === 'navigate' ? new Request(event.request, { cache: 'no-cache' }) : event.request;
+  const network = fetch(request).then((res) => {
     if (res.ok) event.waitUntil(save(res.clone(), key));
     return res;
   });
@@ -107,8 +109,8 @@ async function saveForecast(res, key) {
  * Una página de SHELLS (`key`: su ruta) y los archivos que usa: los /_astro/ del HTML y,
  * siguiendo los CSS y JS, los que piden ellos (fuentes, trozos de JS importados con "./x.js").
  * Si falta alguno no se guarda nada (mejor la copia anterior entera que una a medias). Los
- * archivos que ya no usa ninguna página guardada se borran, así la caché no crece con cada
- * despliegue.
+ * archivos que ya no usa ninguna página guardada se borran (también los extras de versiones
+ * anteriores), así la caché no crece con cada despliegue.
  *
  * De una en una: al instalar se guardan todas a la vez, y la limpieza de la que terminaba antes
  * borraba los archivos de otra que aún no había guardado su página (sin conexión, salía rota).
@@ -150,7 +152,7 @@ async function saveShellNow(res, key) {
   }
   for (const req of await cache.keys()) {
     const path = new URL(req.url).pathname;
-    if (path.startsWith('/_astro/') && !used.has(path)) await cache.delete(req);
+    if (!used.has(path) && !SHELLS.includes(path) && !EXTRAS.includes(path) && !API_RE.test(path)) await cache.delete(req);
   }
 }
 
