@@ -11,7 +11,7 @@ const SCRIPT = readFileSync(new URL('../public/portada.js', import.meta.url), 'u
 
 /** Ejecuta public/portada.js como el navegador, ese día y con ?hora= */
 function ejecutar(dia: string, hora: string) {
-  const html = { dataset: {} as Record<string, string> };
+  const html = { dataset: {} as Record<string, string>, classList: { add: () => {} } };
   const meta = { content: '' };
   const ahora = Date.parse(`${dia}T10:00:00Z`);
   runInNewContext(SCRIPT, {

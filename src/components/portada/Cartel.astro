@@ -3,6 +3,7 @@
 // Lo rellena src/scripts/portada.ts. Los estados largos («Puede llover», «Suelo mojado») no caben en
 // el móvil junto a la temperatura: con la clase "largo", esta sube a la línea del día (solo cambia
 // la posición; se lee igual).
+import Pollito from './Pollito.astro';
 import { TIEMPO } from '../../scripts/dibujos';
 import type { Dibujo } from '../../lib/escena';
 
@@ -16,6 +17,7 @@ interface Props {
 const { dia, estado, temperatura, dibujo, largo = false } = Astro.props;
 ---
 <div data-cartel={dia} class:list={['cartel', `cartel-${dia}`, largo && 'largo']}>
+  {dia === 'hoy' && <Pollito parte="cuerpo" donde="cartel" />}
   <p class="cartel-placa">
     <img data-cartel-dibujo src={TIEMPO[dibujo ?? 'dia']} alt="" width="46" height="46" hidden={!dibujo} />
     <span class="cartel-dia">{dia === 'hoy' ? 'Hoy' : 'Mañana'}</span>
@@ -23,4 +25,5 @@ const { dia, estado, temperatura, dibujo, largo = false } = Astro.props;
     <span data-cartel-temperatura class="cartel-temperatura">{temperatura && `, ${temperatura}`}</span>
   </p>
   <span class="cartel-poste" aria-hidden="true"></span>
+  {dia === 'hoy' && <Pollito parte="alas" donde="cartel" />}
 </div>

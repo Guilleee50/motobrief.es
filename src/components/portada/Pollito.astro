@@ -1,0 +1,15 @@
+---
+// El pollito, en dos imágenes del mismo tamaño y en la misma posición: el cuerpo va detrás de un
+// borde (la hoja, el panel o el cartel de «Hoy») y las alas delante, y así parece que se agarra.
+// Decorativo y sin recibir toques. Dónde va y cuándo asoma, en portada.css; qué disfraz toca (gorro
+// en Navidad), en src/scripts/portada.ts, que pone el src.
+interface Props {
+  parte: 'cuerpo' | 'alas';
+  /** hoja: móvil y iPad; cartel: PC */
+  donde: 'hoja' | 'cartel';
+}
+const { parte, donde } = Astro.props;
+---
+<div class:list={['pollito', `pollito-${parte}`, `pollito-${donde}`]} aria-hidden="true">
+  <img data-pollito={parte} alt="" width="600" height="600" hidden />
+</div>

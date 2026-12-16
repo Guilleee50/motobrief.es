@@ -3,18 +3,22 @@
 // (cargando, sin conexión, datos viejos, fuente caída). La lógica está en src/lib/escena.ts y
 // src/lib/portada.ts; los colores de antes de pintar, en public/portada.js.
 import { nowInZone } from '../lib/commute';
-import { escena, momento, type Cartel, type Escena } from '../lib/escena';
+import { disfraz, escena, momento, type Cartel, type Escena } from '../lib/escena';
+import { fechaDeHoy } from '../lib/navidad';
 import { offlineStatus } from '../lib/offline';
 import { conHora, fechaPortada, filasPortada, textoTrayecto, zonasNecesarias, type PorZona } from '../lib/portada';
 import { sol } from '../lib/sol';
 import { ZONE_KEY } from '../lib/zone-choice';
 import { zoneById } from '../lib/zones';
-import { TIEMPO } from './dibujos';
+import { POLLITO, TIEMPO } from './dibujos';
+import { iniciarHoja } from './hoja';
 import { cargarPrevision, contextoGuardado, esProbador } from './hoy';
 
 const REFRESCO_MS = 15 * 60 * 1000;
 const REINTENTO_MS = 60 * 1000;
 const VIEJOS_MS = 60 * 60 * 1000;
+/** En iPad y PC, el pollito asoma una vez, un momento después de cargar */
+const POLLITO_MS = 700;
 
 export function iniciarPortada(): void {
   const html = document.documentElement;
@@ -53,6 +57,8 @@ export function iniciarPortada(): void {
     }
     pintar();
   }
+
+  const ajustarHoja = iniciarHoja();
 
   // ── Pintar ──
   function hueco(el: HTMLElement) {
@@ -137,6 +143,7 @@ export function iniciarPortada(): void {
       $<HTMLAnchorElement>('a', el).href = f.ruta;
     }
     pintarDatos(a, !!e, cargando);
+    ajustarHoja();
   }
 
   /** De cuándo es lo que se ve: arriba, en lugar de la fecha (siempre a la vista), y en el panel con más detalle */
@@ -203,6 +210,17 @@ export function iniciarPortada(): void {
       pintar();
       cargar();
     }),
+  );
+
+  // ── Pollito ── (?fecha=AAAA-MM-DD para probar otro disfraz)
+  const pollito = POLLITO[disfraz(fechaDeHoy(location.search))];
+  const imagenes = $$<HTMLImageElement>('[data-pollito]');
+  for (const img of imagenes) {
+    img.src = img.dataset.pollito === 'alas' ? pollito.alas : pollito.cuerpo;
+    img.hidden = false;
+  }
+  Promise.allSettled(imagenes.map((img) => img.decode())).then(() =>
+    setTimeout(() => html.classList.add('con-pollito'), POLLITO_MS),
   );
 
   // ── Arranque y refresco ──

@@ -8,6 +8,7 @@ import Layout from '../layouts/Layout.astro';
 import Paisaje from '../components/portada/Paisaje.astro';
 import Cartel from '../components/portada/Cartel.astro';
 import Fila from '../components/portada/Fila.astro';
+import Pollito from '../components/portada/Pollito.astro';
 import Zonas from '../components/portada/Zonas.astro';
 import Pie from '../components/interfaz/Pie.astro';
 import { TIEMPO } from '../scripts/dibujos';
@@ -37,21 +38,29 @@ import titularWoff2 from '../assets/portada/letra/barlow-latin-800-italic.woff2?
       <Cartel dia="manana" />
     </section>
 
+    <Pollito parte="cuerpo" donde="hoja" />
+    {/* En el móvil es una hoja que se abre y se cierra (src/scripts/hoja.ts); en iPad y PC, un panel fijo */}
     <section class="panel" aria-labelledby="para-hoy">
-      <h2 id="para-hoy" class="panel-titulo">Para hoy</h2>
-      {/* Sin conexión, datos de hace más de 1 h o fuente caída */}
-      <div data-aviso-datos class="aviso-datos" hidden>
-        <p><b data-aviso-titulo></b> <span data-aviso-texto></span></p>
-        <button type="button" data-actualizar class="boton-enlace">Actualizar</button>
+      <div class="panel-cabecera">
+        <h2 id="para-hoy" class="panel-titulo">Para hoy</h2>
+        <button type="button" data-hoja class="boton-hoja" aria-expanded="false" aria-controls="panel-lista"><span data-hoja-etiqueta>Ver todo</span></button>
       </div>
-      <ul class="filas">
-        <Fila id="lluvia" detalle="Lluvia hora a hora" ruta="/lluvia" />
-        <Fila id="viento" detalle="Viento" ruta="/lluvia" />
-        <Fila id="frio" detalle="Frío" ruta="/lluvia" />
-        <Fila id="ida-y-vuelta" detalle="Ida y vuelta" ruta="/beta/ida-y-vuelta" />
-      </ul>
-      <div class="panel-pie"><Pie /></div>
+      <div id="panel-lista" class="panel-lista">
+        {/* Sin conexión, datos de hace más de 1 h o fuente caída */}
+        <div data-aviso-datos class="aviso-datos" hidden>
+          <p><b data-aviso-titulo></b> <span data-aviso-texto></span></p>
+          <button type="button" data-actualizar class="boton-enlace">Actualizar</button>
+        </div>
+        <ul class="filas">
+          <Fila id="lluvia" detalle="Lluvia hora a hora" ruta="/lluvia" />
+          <Fila id="viento" detalle="Viento" ruta="/lluvia" />
+          <Fila id="frio" detalle="Frío" ruta="/lluvia" />
+          <Fila id="ida-y-vuelta" detalle="Ida y vuelta" ruta="/beta/ida-y-vuelta" />
+        </ul>
+        <div class="panel-pie"><Pie /></div>
+      </div>
     </section>
+    <Pollito parte="alas" donde="hoja" />
   </main>
   <Zonas />
 </Layout>
