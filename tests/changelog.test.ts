@@ -34,5 +34,10 @@ test('código dentro de una línea y fecha en castellano', () => {
     { text: ' y ', code: false },
     { text: 'b', code: true },
   ]);
+  assert.deepEqual(segments('**La lluvia está en `/lluvia`** ya'), [
+    { text: 'La lluvia está en ', code: false, strong: true },
+    { text: '/lluvia', code: true, strong: true },
+    { text: ' ya', code: false },
+  ]);
   assert.equal(releaseDate('2026-12-03'), '3 de diciembre de 2026');
 });

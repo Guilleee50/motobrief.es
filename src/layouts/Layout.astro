@@ -12,7 +12,7 @@ interface Props {
    * "marca" menta, "probadores" azul pastel (/beta). Colores en global.css
    */
   theme?: 'marca' | 'probadores';
-  /** Páginas de la interfaz 0.21.0 (portada índice, herramientas, Tu trayecto): fondo crema / casi negro */
+  /** Páginas de la interfaz 0.21.0 (herramientas, Tu trayecto): fondo crema / casi negro */
   interfaz?: boolean;
   /** La portada con paisaje: sus colores (portada.css) y la hora del día antes de pintar (public/portada.js) */
   portada?: boolean;
@@ -80,7 +80,7 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="diademoto: ¿Llueve para ir en moto? Lluvia hora a hora en Barcelona" />
+    <meta property="og:image:alt" content="diademoto.com: ¿Llueve hoy? Para ir en moto por Barcelona y alrededores" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body class:list={['min-h-dvh font-sans antialiased', portada ? 'portada' : interfaz ? 'bg-fondo text-tinta' : 'bg-hero text-hero-fg']} data-theme={theme}>

@@ -3,8 +3,8 @@
  * Archivo (global.css) hasta su rediseño.
  *
  * Barlow, servida desde aquí y solo en latin: 400, 500 y 600 para los textos, cursiva 700 para el
- * nombre y cursiva 800 para el titular. Licencia OFL en /licencias/barlow.txt (tiene que ir con
- * la letra: los archivos no la llevan dentro). No tiene flechas: una «→» saldría con otra letra.
+ * nombre y cursiva 800 para el titular. Licencia OFL en /licencias/barlow.txt y junto a los
+ * archivos (tiene que ir con la letra; ellos solo llevan el autor y el enlace). No tiene flechas: una «→» saldría con otra letra.
  */
 @font-face {
   font-family: "Barlow";

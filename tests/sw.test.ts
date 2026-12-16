@@ -8,8 +8,8 @@ const ORIGEN = 'https://diademoto.com';
 const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Instala public/sw.js con una red y una caché de mentira; devuelve las rutas que quedan guardadas */
-async function instalar(red: Record<string, { cuerpo: string; ms: number }>): Promise<string[]> {
-  const guardado = new Map<string, Response>();
+async function instalar(red: Record<string, { cuerpo: string; ms: number }>, antes: string[] = []): Promise<string[]> {
+  const guardado = new Map<string, Response>(antes.map((r) => [r, new Response('viejo')]));
   const ruta = (r: string | { url: string }) => new URL(typeof r === 'string' ? r : r.url, ORIGEN).pathname;
   const cache = {
     match: async (r: string) => guardado.get(ruta(r))?.clone(),
@@ -52,4 +52,17 @@ test('service worker: guardar una página no borra los archivos de otra que est�
       `portada a los ${portada} ms y /lluvia a los ${lluvia} ms`,
     );
   }
+});
+
+test('service worker: al actualizar, borra lo de la versión anterior y conserva las previsiones', async () => {
+  const rutas = await instalar(
+    {
+      '/': { cuerpo: '<script src="/_astro/portada.a.js"></script>', ms: 0 },
+      '/lluvia': { cuerpo: '<script src="/_astro/lluvia.b.js"></script>', ms: 5 },
+      '/_astro/portada.a.js': { cuerpo: '', ms: 1 },
+      '/_astro/lluvia.b.js': { cuerpo: '', ms: 1 },
+    },
+    ['/favoritas.js', '/favoritas.css', '/_astro/portada.vieja.js', '/favicon.svg', '/api/lluvia', '/api/lluvia/sabadell'],
+  );
+  assert.deepEqual(rutas, ['/', '/_astro/lluvia.b.js', '/_astro/portada.a.js', '/api/lluvia', '/api/lluvia/sabadell', '/favicon.svg', '/lluvia']);
 });

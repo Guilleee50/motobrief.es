@@ -14,16 +14,20 @@ src/lib/rules.ts               Reglas del veredicto y umbrales (THRESHOLDS)
 src/lib/view.ts                Qué horas se enseñan (hoy desde ahora, mañana de 6 a 23 h)
 src/lib/verdict.ts             La respuesta en una frase ("Seco hasta las 18 h"), qué hacer y el aviso de viento
 src/lib/render.ts              Pinta la respuesta y los días en la página (en el navegador)
-src/styles/global.css          Colores (claro y oscuro), piezas de la interfaz, estados de la portada y fuente
+src/styles/global.css          Colores (claro y oscuro), piezas de la interfaz y fuente (la portada, aparte: src/styles/portada.css)
 src/lib/zones.ts               Zonas disponibles (coordenadas, dirección, umbrales de rachas propios)
 src/lib/zone-choice.ts         Qué zona enseña /lluvia y cuándo se guarda la de cada uno
 src/components/Prevision.astro Lluvia: /lluvia (lluvia.astro) y /<zona> ([zona].astro), con la plantilla de herramienta
 src/lib/herramientas.ts        Registro de herramientas: grupos, orden, estado (lista, probadores, pronto), rutas
-src/lib/portada.ts             Respuesta de hoy de cada herramienta, modo noche, casillas y fecha (portada y vecinas)
+src/lib/portada.ts             Respuesta de hoy de cada herramienta, filas de la portada, modo noche y fecha (portada y vecinas)
+src/lib/escena.ts              Portada: momento del día, dibujo, titular, «cuándo» y carteles
+src/lib/sol.ts                 Salida y puesta del sol en Barcelona
+src/lib/hoja.ts                Hoja del móvil: abrir o cerrar según el gesto (la mueve scripts/hoja.ts)
 src/lib/trayecto.ts            «Tu trayecto» (dm-trayecto): leer, migrar de mb-ida-vuelta y guardar en los dos formatos
-src/pages/index.astro          Portada índice (scripts/portada.ts); public/favoritas.js y /favoritas.css antes de pintar
+src/pages/index.astro          Portada con paisaje (scripts/portada.ts, styles/portada.css); public/portada.js antes de pintar
+src/components/portada/        Sus piezas: Paisaje, Cartel, Fila, Pollito y Zonas
 src/layouts/Herramienta.astro  Plantilla común de herramienta (scripts/herramienta.ts)
-src/components/interfaz/       Piezas de la interfaz 0.21.0: Fila, Casilla, TarjetaFavorita, Grupo, Logo, Icono…
+src/components/interfaz/       Piezas de la interfaz 0.21.0: Icono, Atencion, Candado, Testigo y Pie
 src/lib/time.ts                Hora local de la zona y formato de fechas
 deploy/nginx.conf              nginx de producción: web estática + /api/lluvia con caché + rutas de probadores
 api/                           API de invitaciones (contenedor motobrief-api; ver «Probadores»)
@@ -32,7 +36,7 @@ tests/                         Tests de reglas y adaptador (node --test), con da
 CHANGELOG.md                   Qué cambia en cada versión (ver «Versiones»); de aquí sale /logs
 src/lib/changelog.ts           Lee CHANGELOG.md para la página /logs (src/pages/logs.astro)
 src/pages/como-funciona.astro  «Cómo funciona y privacidad»: fuentes, reglas, acierto medido y datos guardados. Actualizarla si cambian THRESHOLDS, las zonas, lo que se guarda o las cifras de tools/
-assets/                        SVG fuente de los iconos y de la imagen al compartir (los PNG van en public/)
+assets/                        SVG fuente de los iconos (los PNG van en public/)
 tools/generar-imagenes.sh      Genera los PNG de public/ a partir de assets/ (Chromium en Docker)
 tools/comparar-modelos.py      Compara modelos de Open-Meteo con la lluvia observada por Meteocat (no entra en la web)
 tools/comparar-viento.py       Lo mismo con las rachas de viento (de ahí salen el modelo y los umbrales de 50 y 65 km/h)
@@ -43,7 +47,7 @@ tools/comparar-zonas.py        Las reglas de Barcelona contra una estación de M
 - **Otra fuente de datos**: un adaptador nuevo en `src/lib/sources/` que devuelva un `Forecast`.
 - **Cambiar cuándo cuenta como lluvia o hay aviso de viento**: `THRESHOLDS` en `src/lib/rules.ts`.
 - **Otra zona**: una entrada en `src/lib/zones.ts` y su línea en el `map $openmeteo_path` de `deploy/nginx.conf` (`tests/deploy.test.ts` dice cuál falta). Antes, si hay estación de Meteocat cerca, medirla con `tools/comparar-zonas.py`.
-- La fuente (Archivo, licencia OFL) viene de `@fontsource-variable/archivo` y se sirve desde el propio dominio: la CSP no permite externas.
+- Las fuentes (licencia OFL) se sirven desde el propio dominio, porque la CSP no permite externas: Archivo viene de `@fontsource-variable/archivo` y Barlow, solo para la portada, está en `src/assets/portada/letra/` con su licencia, que también se publica (`public/licencias/barlow.txt`).
 - Nada de atributos `style` en el HTML (la CSP los bloquea): clases, o `elemento.style.x` desde JavaScript.
 - Los imports entre archivos de `src/lib/` llevan la extensión `.ts`: los tests los ejecuta Node directamente, sin Vite.
 
@@ -51,19 +55,29 @@ tools/comparar-zonas.py        Las reglas de Barcelona contra una estación de M
 
 - `public/manifest.webmanifest` + iconos: se puede añadir a la pantalla de inicio y se abre como una app.
 - `public/sw.js` (service worker, se registra en `Layout.astro`): sin conexión enseña la portada y la última previsión guardada, con aviso de cuándo es (cabecera `X-Motobrief-Guardada`, `src/lib/api.ts` y `src/lib/offline.ts`). No guarda nada de probadores. También recibe los avisos (evento `push`) y, al tocarlos, abre la página que diga el aviso.
-- `public/og.png`: imagen al compartir el enlace (WhatsApp, Telegram...).
+- `public/og.png`: imagen al compartir el enlace (WhatsApp, Telegram...). Es la portada con textos que valen cualquier día: si cambia el paisaje, `sh tools/generar-og.sh <contenedor de la web>`.
 - Si cambias un SVG de `assets/`, regenera los PNG con `sh tools/generar-imagenes.sh`. `tests/pwa.test.ts` comprueba que existen y miden lo que dice el manifest.
 - `/sitemap.xml` sale de `src/pages/sitemap.xml.ts`: al añadir una página, añadirla a `PAGES`.
 
-## Interfaz (0.21.0)
+## Portada (0.22.0)
+
+Diseño «opción H» (paisaje, hoja y pollito). Estática: `public/portada.js` (script clásico en `<head>`, por la CSP) pone en `<html>` el momento del día (`data-escena`) antes de pintar, y `src/scripts/portada.ts` trae los datos; mientras, huecos grises.
+
+- **Momento del día** (`src/lib/escena.ts`, `sol.ts`): `dia`, `atardecer`, `noche` o `lluvia` (solo si hoy el nivel es `rain`). Los colores de cada uno, en `portada.css`; la barra del sistema toma `--cielo-arriba`.
+- **Zona**: la elegida; si no hay, la salida del trayecto. «Tu trayecto» está en el mismo selector.
+- **Filas** (`filasPortada` en `src/lib/portada.ts`): solo lo que funciona. Rachas y frío, solo cuando los hay; Ida y vuelta, para probadores.
+- **Estados**: cargando, sin conexión o datos de más de 1 h (aviso con su hora), y fuente caída («Sin datos»).
+- **Tamaños**: todo el paisaje se mide en `--k`, un píxel de la maqueta en esa pantalla. Tres disposiciones por la forma de la pantalla: hoja (vertical y estrecha), lista debajo (vertical desde 700 px) y lista al lado (apaisada desde 560 px). La condición de la hoja está en `portada.css` y en `HAY_HOJA` de `src/scripts/hoja.ts`: `tests/hoja.test.ts` comprueba que coinciden.
+- **Pollito**: con gorro del 1 de diciembre al 6 de enero.
+- **Para probar**: `?hora=HH:MM` y `?fecha=AAAA-MM-DD` (el disfraz y la decoración de Navidad).
+- `dm-favoritas` (favoritas de la 0.21.0) ya no se lee ni se escribe; no se borra de quien la tenga.
+
+## Herramientas (0.21.0)
 
 Diseño en el lienzo «III1 pulida» (aspecto) y «III1 revisada» (estados); plan en `plan-0.21.0.md` del repo homelab.
 
-- **Portada** (`/`): el índice de herramientas en 4 grupos fijos (`GRUPOS` de `src/lib/herramientas.ts`), casillas de estado por grupo, «Tus favoritas» y «Pronto» (las ideas de `ROADMAP.md`; un test comprueba que coinciden). Se genera estática con todas las filas y tarjetas: `public/favoritas.js` (script clásico en `<head>`, sin módulos por la CSP) pone en `<html>` las clases `fav-<id>`, `con-favoritas`, `sin-trayecto`, `primera-visita` y `noche` antes de pintar, y el CSS (`global.css` y `/favoritas.css`, generado por `src/pages/favoritas.css.ts`) enseña lo que toca: nada salta al cargar. `?hora=HH:MM` simula otra hora.
-- **Estados**: cargando (huecos grises, sin animación), sin conexión y datos viejos (más de 1 h, copia del service worker), una fuente que falla (esa fila en gris), sin trayecto, candado (`/api/beta/yo`) y noche (tras el último trayecto o desde las 20:00, «Ver hoy»). Lógica pura en `src/lib/portada.ts` (`estadoHerramienta`, con tests).
 - **Tu trayecto** (`/trayecto`, `dm-trayecto` en `localStorage`): la única fuente de salida, llegada, horas, minutos y días. La primera vez se rellena con `mb-ida-vuelta` y `mb-avisos-dias`; las claves viejas se siguen escribiendo (`guardarTrayecto`) y nunca se borran. «Quitar mi trayecto» guarda `ninguno`. Si el dispositivo tiene avisos, guardar los actualiza en la API. Va en `MOVE_KEYS` de la mudanza.
-- **Favoritas**: `dm-favoritas` (ids en el orden del registro), ★ con `aria-pressed` y aviso de 5 s con «Deshacer» (`src/scripts/favoritas.ts`).
-- **Plantilla de herramienta** (`src/layouts/Herramienta.astro`): «Inicio» y Favorita, grupo y nombre, respuesta con «Atención» y hora, «Por qué», vecinas del grupo con su «Atención» (misma lógica que la portada) y pie. Lluvia e Ida y vuelta la usan; `/ida-y-vuelta` es la página pública para quien no es probador (`rutaPublica`).
+- **Plantilla de herramienta** (`src/layouts/Herramienta.astro`): «Inicio», grupo y nombre, respuesta con «Atención» y hora, «Por qué», vecinas del grupo con su «Atención» (misma lógica que la portada) y pie. Lluvia e Ida y vuelta la usan; `/ida-y-vuelta` es la página pública para quien no es probador (`rutaPublica`).
 - **Herramienta nueva**: añadirla a `HERRAMIENTAS` (y quitar su idea de «Pronto» en `ROADMAP.md`), su icono en `Icono.astro`, su respuesta en `estadoHerramienta` y su página con la plantilla.
 - Reglas de acabado: esquinas de 12 y 20 px, sin bordes de color en tarjetas, como mucho una etiqueta por fila (los de probadores, candado), mayúsculas espaciadas solo en títulos de grupo, nada discontinuo, espacio duro entre número y unidad, naranja solo para «Atención».
 
@@ -71,7 +85,7 @@ Diseño en el lienzo «III1 pulida» (aspecto) y «III1 revisada» (estados); pl
 
 Barcelona y 16 municipios de alrededor (`src/lib/zones.ts`). Barcelona está en `/lluvia` (hasta la 0.20.0, en la portada) y cada una de las demás en su página (`/sabadell`...), con el selector «Cambiar de zona» (enlaces normales: los buscadores encuentran cada página).
 
-- La zona elegida en el selector se guarda en el navegador (`localStorage`, `motobrief-zona`) y `/lluvia` la enseña (y la portada, si no tienes trayecto).
+- La zona elegida en el selector se guarda en el navegador (`localStorage`, `motobrief-zona`) y la enseñan `/lluvia` y la portada (que, si no has elegido ninguna, usa la salida de tu trayecto).
 - Entrar por la página de una zona la guarda solo si no había ninguna (quien llega a `/sabadell` desde un buscador e instala la app, la tiene en Sabadell; un enlace de otra zona que te pasen no cambia la tuya). Lógica en `src/lib/zone-choice.ts`.
 - Mismas reglas de lluvia en todas: medido con una estación de Meteocat por zona (`tools/comparar-zonas.py`), los umbrales de 90 % y 40 % aciertan en el interior igual que en Barcelona (CSI 0,58-0,66 frente a 0,62-0,63).
 - Rachas: Terrassa, Mollet, Martorell y Rubí avisan desde 45 y 60 km/h (`Zone.gusts`); el resto, desde 50 y 65. Ahí AROME HD da rachas más flojas de las medidas y con 50/65 solo detectaba el 61-66 % de las horas con rachas de 40 o más.
