@@ -1,7 +1,7 @@
 /**
- * Registro de herramientas de la portada (0.21.0): de aquí salen los grupos, las filas, las
- * favoritas y la línea «Pronto» de cada grupo. Una herramienta nueva es una entrada más en su
- * grupo; el orden de la lista es el de la portada.
+ * Registro de herramientas: de aquí salen el grupo, el icono y las vecinas de cada una en su página
+ * (layouts/Herramienta.astro) y la línea «Pronto» de cada grupo. En la portada solo están las que
+ * funcionan, con una fila cada una (filasPortada en portada.ts).
  *
  * - `lista`: abierta a todo el mundo.
  * - `probadores`: con candado. `ruta` es la de los probadores (/beta/...) y `rutaPublica`, la
@@ -35,7 +35,7 @@ export type IconoHerramienta =
   | 'mantenimiento';
 
 export interface Herramienta {
-  /** También la clave de favoritas en localStorage: no cambiarlo una vez publicada */
+  /** Fue la clave de favoritas (dm-favoritas, hasta la 0.21): no cambiarlo una vez publicada */
   id: string;
   nombre: string;
   grupo: NumGrupo;
@@ -158,7 +158,7 @@ export function deGrupo(num: NumGrupo): Herramienta[] {
   return HERRAMIENTAS.filter((h) => h.grupo === num);
 }
 
-/** Las que ya se pueden abrir (no `pronto`): las que tienen fila y ★ */
+/** Las que ya se pueden abrir (no `pronto`): las que tienen página */
 export function abiertas(num?: NumGrupo): Herramienta[] {
   return HERRAMIENTAS.filter((h) => h.estado !== 'pronto' && (num === undefined || h.grupo === num));
 }

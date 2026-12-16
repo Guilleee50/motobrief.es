@@ -11,11 +11,20 @@ export const OPEN_METEO_ORIGIN = 'https://api.open-meteo.com';
  * - best_match (el modelo por defecto de Open-Meteo): la probabilidad, y los mm y las rachas
  *   de las horas que AROME HD no cubre.
  * - La temperatura (para el aviso de frío), de AROME HD y si no, de best_match.
+ * - Las nubes (solo para el dibujo de la portada), de best_match: AROME HD no las da.
  * Comparación con lo observado por Meteocat: tools/comparar-modelos.py (lluvia),
  * tools/comparar-viento.py (rachas) y tools/comparar-hielo.py (temperatura de las mañanas).
  */
 const MAIN = 'meteofrance_arome_france_hd';
 const DEFAULT = 'best_match';
+
+/**
+ * weather_code (tabla de la OMM): 0 despejado, 1 casi despejado, 2 parcialmente nublado, 3 cubierto
+ * y, de ahí en adelante, niebla, lluvia, nieve o tormenta. Desde 2 es «nublado»: la clasificación
+ * es la de Open-Meteo, sin umbral propio. Las de tormenta (95-99) no se usan: no se ha medido si
+ * aciertan.
+ */
+const CLOUDY_FROM = 2;
 
 /**
  * Consulta a Open-Meteo para una zona (ruta + parámetros, sin el dominio).
@@ -26,7 +35,7 @@ export function openMeteoPath(zone: Zone): string {
   const params = new URLSearchParams({
     latitude: String(zone.lat),
     longitude: String(zone.lon),
-    hourly: 'precipitation,precipitation_probability,wind_gusts_10m,temperature_2m',
+    hourly: 'precipitation,precipitation_probability,wind_gusts_10m,temperature_2m,weather_code',
     models: `${DEFAULT},${MAIN}`,
     timezone: zone.timezone,
     past_days: '1',
@@ -47,7 +56,8 @@ const isSeries = (s: unknown, length: number): s is Series => Array.isArray(s) &
  * Open-Meteo da la lluvia (mm y probabilidad) y la racha máxima de la hora ANTERIOR a cada marca:
  * el dato de las 18:00 es de 17 a 18 h. El formato propio la etiqueta con la hora en que empieza
  * (17:00), así que aquí se resta una hora a cada marca. La temperatura, en cambio, es la del
- * momento de la marca: la de la hora de 17 a 18 h es la más baja de las 17:00 y las 18:00.
+ * momento de la marca: la de la hora de 17 a 18 h es la más baja de las 17:00 y las 18:00. Las nubes
+ * también son del momento: las de 17 a 18 h son las de las 17:00.
  */
 export function fromOpenMeteo(raw: unknown, zoneId: string): Forecast {
   const hourly = (raw as { hourly?: OpenMeteoHourly } | null)?.hourly;
@@ -70,6 +80,8 @@ export function fromOpenMeteo(raw: unknown, zoneId: string): Forecast {
   const defaultGust = series(`wind_gusts_10m_${DEFAULT}`);
   const mainTemp = series(`temperature_2m_${MAIN}`);
   const defaultTemp = series(`temperature_2m_${DEFAULT}`);
+  const code = series(`weather_code_${DEFAULT}`);
+  const cloudy = (i: number): boolean | null => (code[i] == null ? null : code[i] >= CLOUDY_FROM);
   const temp = (i: number): number | null => (i < 0 ? null : mainTemp[i] ?? defaultTemp[i] ?? null);
   const lowest = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : Math.min(a, b));
 
@@ -79,6 +91,7 @@ export function fromOpenMeteo(raw: unknown, zoneId: string): Forecast {
     rainProb: prob[i] ?? null,
     gustKmh: mainGust[i] ?? defaultGust[i] ?? null,
     tempC: lowest(temp(i - 1), temp(i)),
+    cloudy: cloudy(i - 1),
   }));
 
   return { zoneId, hours };

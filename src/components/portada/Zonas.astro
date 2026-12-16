@@ -1,0 +1,26 @@
+---
+// Selector de zona de la portada: un <dialog> (el navegador se encarga del foco y de Escape) con
+// todas las zonas y, debajo, «Tu trayecto». Elegir una la guarda como la de este navegador y
+// repinta sin recargar. Lo lleva src/scripts/portada.ts.
+import Icono from '../interfaz/Icono.astro';
+import { zonesForPicker } from '../../lib/zones';
+---
+<dialog data-zonas class="zonas" aria-labelledby="zonas-titulo">
+  <div class="zonas-cabecera">
+    <h2 id="zonas-titulo">Tu zona</h2>
+    <button type="button" data-zonas-cerrar class="boton-enlace">Cerrar</button>
+  </div>
+  <ul class="zonas-lista">
+    {zonesForPicker().map((z) => (
+      <li><button type="button" data-zona-id={z.id} aria-pressed="false">{z.name}</button></li>
+    ))}
+  </ul>
+  <a href="/trayecto?volver=/" class="fila zonas-trayecto">
+    <span class="fila-icono fila-trayecto"><Icono nombre="trayecto" tam={24} trazo={2} /></span>
+    <span class="fila-textos">
+      <span class="fila-texto">Tu trayecto</span>
+      <span data-trayecto class="fila-detalle">Pon tu salida, tu llegada y tus horas</span>
+    </span>
+    <Icono nombre="adelante" tam={16} trazo={2.6} class="flex-none" />
+  </a>
+</dialog>

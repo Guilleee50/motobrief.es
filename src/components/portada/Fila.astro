@@ -1,0 +1,26 @@
+---
+// Una fila de la portada: redondel de color con su icono, la respuesta de hoy y de qué es. Salen
+// todas escondidas menos Lluvia; el texto, el enlace y cuáles se ven los pone
+// src/scripts/portada.ts (filasPortada en src/lib/portada.ts).
+import Icono from '../interfaz/Icono.astro';
+import type { Fila } from '../../lib/portada';
+
+const ICONO = { lluvia: 'lluvia', viento: 'viento', frio: 'frio', 'ida-y-vuelta': 'ida-y-vuelta' } as const;
+
+interface Props {
+  id: Fila['id'];
+  detalle: string;
+  ruta: string;
+}
+const { id, detalle, ruta } = Astro.props;
+---
+<li data-fila={id} hidden={id !== 'lluvia'}>
+  <a class="fila" href={ruta}>
+    <span class:list={['fila-icono', `fila-${id}`]}><Icono nombre={ICONO[id]} tam={24} trazo={2} /></span>
+    <span class="fila-textos">
+      <span data-fila-texto class="fila-texto"><span class="hueco" aria-hidden="true"></span></span>
+      <span data-fila-detalle class="fila-detalle">{detalle}</span>
+    </span>
+    <Icono nombre="adelante" tam={16} trazo={2.6} class="flex-none" />
+  </a>
+</li>

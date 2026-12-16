@@ -89,3 +89,10 @@ test('frío: desde 3 °C o menos (tools/comparar-hielo.py), en tramos con la má
   assert.equal(assess([h(6)])[0].tempC, null);
   assert.deepEqual([degrees(-1.2), degrees(-0.3), degrees(2.6)], ['-1 °C', '0 °C', '3 °C']);
 });
+
+test('las nubes pasan tal cual y no cambian ningún aviso', () => {
+  const [sin, con] = [false, true].map((cloudy) => assess([{ ...h(10), cloudy }])[0]);
+  assert.deepEqual({ ...con, cloudy: false }, sin);
+  assert.equal(con.cloudy, true);
+  assert.equal(assess([h(10)])[0].cloudy, null);
+});

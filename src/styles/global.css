@@ -41,7 +41,7 @@
 
   /*
    * Interfaz de la 0.21.0 (lienzo «III1 pulida»): portada índice y plantilla de herramienta.
-   * fondo: la página; tarjeta: grupos y favoritas; tinta/gris: texto (gris 7,3:1 o más en
+   * fondo: la página; tarjeta: respuestas y grupos; tinta/gris: texto (gris 7,3:1 o más en
    * claro y oscuro); raya: separadores; apagado: testigo sin atención (no informa solo);
    * pastilla: botones secundarios (Cambiar). atencion: el naranja, SOLO para lo que pide
    * atención (y el punto del logo), con texto en tinta fija encima (--color-ink).
@@ -248,7 +248,7 @@ html.navidad .gorro {
   @media (max-width: 239px) {
     .titular { font-size: 24px; }
   }
-  /* Título de grupo y de «Tus favoritas»: las únicas mayúsculas espaciadas */
+  /* Título de grupo: las únicas mayúsculas espaciadas */
   .titulo-grupo {
     margin: 0;
     font-size: 13px;
@@ -278,53 +278,4 @@ html.navidad .gorro {
     border-radius: 6px;
     background: var(--color-raya);
   }
-
-  /* Aviso de la ★: invisible y sin recibir toques hasta que el script le pone "visible" */
-  .aviso {
-    opacity: 0;
-    transform: translateY(0.5rem);
-  }
-  .aviso.visible {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .aviso {
-      transition: opacity 0.15s, transform 0.15s;
-    }
-  }
-}
-
-/*
- * Portada (0.21.0): qué se ve según las clases que pone public/favoritas.js en <html> antes de
- * pintar (primera-visita, sin-trayecto, noche, con-favoritas) y el script de la portada (ver-hoy).
- * Solo esconden: así cada pieza conserva su display de Tailwind cuando se ve.
- */
-html:not(.primera-visita) .solo-primera,
-html:not(.sin-trayecto) .solo-sin-trayecto,
-html.sin-trayecto .solo-con-trayecto,
-html:not(.noche) .solo-noche,
-html:not(.ver-hoy) .solo-ver-hoy,
-html:not(.con-favoritas) .solo-con-favoritas,
-html.con-favoritas .solo-sin-favoritas {
-  display: none;
-}
-/* El título de la portada se ve en la primera visita; después, solo para el lector de pantalla */
-html:not(.primera-visita) .titulo-portada {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-/* Ida y vuelta para quien no es probador: sin ★ y la respuesta en gris (la pone el script) */
-.bloqueada [data-favorita],
-.bloqueada .raya-estrella {
-  display: none;
-}
-.bloqueada [data-respuesta],
-.sin-datos [data-respuesta] {
-  color: var(--color-gris);
 }

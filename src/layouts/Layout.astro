@@ -14,7 +14,7 @@ interface Props {
   theme?: 'marca' | 'probadores';
   /** Páginas de la interfaz 0.21.0 (portada índice, herramientas, Tu trayecto): fondo crema / casi negro */
   interfaz?: boolean;
-  /** La portada índice: clases de favoritas, trayecto y noche antes de pintar (public/favoritas.js) */
+  /** La portada con paisaje: sus colores (portada.css) y la hora del día antes de pintar (public/portada.js) */
   portada?: boolean;
 }
 
@@ -48,7 +48,8 @@ const ogImage = new URL('/og.png', Astro.site);
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {/* La portada llega hasta los bordes con el móvil tumbado (portada.css deja libre la zona de la cámara) */}
+    <meta name="viewport" content={`width=device-width, initial-scale=1.0${portada ? ', viewport-fit=cover' : ''}`} />
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
@@ -56,11 +57,19 @@ const ogImage = new URL('/og.png', Astro.site);
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    {portada && <link rel="stylesheet" href="/favoritas.css" />}
-    {portada && <script is:inline src="/favoritas.js"></script>}
-    <!-- Barra del sistema del color de la pantalla (--color-hero en global.css). Al llegar la previsión, index.astro la cambia -->
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content={themeColor.light} />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content={themeColor.dark} />
+    <slot name="head" />
+    <!-- Barra del sistema del color de la pantalla (--color-hero en global.css). La portada la cambia (scripts/portada.ts) -->
+    {portada ? (
+      <>
+        <meta name="theme-color" content="#1b62a6" />
+        <script is:inline src="/portada.js"></script>
+      </>
+    ) : (
+      <>
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content={themeColor.light} />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content={themeColor.dark} />
+      </>
+    )}
     <meta name="apple-mobile-web-app-title" content="diademoto" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
@@ -74,7 +83,7 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta property="og:image:alt" content="diademoto: ¿Llueve para ir en moto? Lluvia hora a hora en Barcelona" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body class:list={['min-h-dvh font-sans antialiased', interfaz ? 'bg-fondo text-tinta' : 'bg-hero text-hero-fg']} data-theme={theme}>
+  <body class:list={['min-h-dvh font-sans antialiased', portada ? 'portada' : interfaz ? 'bg-fondo text-tinta' : 'bg-hero text-hero-fg']} data-theme={theme}>
     <Mudanza />
     <slot />
   </body>

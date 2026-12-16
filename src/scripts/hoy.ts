@@ -4,7 +4,7 @@
 import { fetchForecast } from '../lib/api';
 import { assess } from '../lib/rules';
 import { DEFAULT_ZONE, zoneById, type Zone } from '../lib/zones';
-import { ZONE_KEY } from '../lib/zone-choice';
+import { zonaPropia } from '../lib/zone-choice';
 import { guardarTrayecto, leerTrayecto, type Trayecto } from '../lib/trayecto';
 import type { PorZona } from '../lib/portada';
 
@@ -18,18 +18,23 @@ export function contextoGuardado(): { trayecto: Trayecto | null; zonaLluvia: Zon
   const get = (k: string) => ls?.getItem(k) ?? null;
   const leido = leerTrayecto(get);
   if (leido.trayecto && leido.migrado && ls) guardarTrayecto((k, v) => ls.setItem(k, v), leido.trayecto);
-  return { trayecto: leido.trayecto, zonaLluvia: zoneById(get(ZONE_KEY)) ?? DEFAULT_ZONE };
+  return { trayecto: leido.trayecto, zonaLluvia: zonaPropia(get) ?? DEFAULT_ZONE };
 }
 
-/** Previsión evaluada de cada zona y, si alguna es la copia guardada, la hora de la más vieja */
+/**
+ * Previsión evaluada de cada zona (si alguna falla, sin ella; si fallan todas, error) y, si alguna
+ * es la copia guardada, la hora de la más vieja
+ */
 export async function cargarPrevision(zonas: string[]): Promise<{ porZona: PorZona; guardadaEl: number | null }> {
-  const resultados = await Promise.all(
+  const respuestas = await Promise.allSettled(
     zonas.map(async (id) => {
       const z = zoneById(id) ?? DEFAULT_ZONE;
       const { forecast, savedAt } = await fetchForecast(z);
       return { id, horas: assess(forecast.hours, z.gusts), savedAt };
     }),
   );
+  const resultados = respuestas.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+  if (!resultados.length) throw (respuestas[0] as PromiseRejectedResult).reason;
   const guardadas = resultados.map((r) => r.savedAt).filter((s): s is number => s !== null);
   return {
     porZona: new Map(resultados.map((r) => [r.id, r.horas])),
