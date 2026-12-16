@@ -49,7 +49,9 @@
  */
 :root {
   --cielo-arriba: #1b62a6;
-  --cielo-medio: #2f7dbd;
+  /* En el diseño, #2f7dbd y al 62 % del cielo: algo más oscuro y al 72 % para que se lea la segunda
+     línea de «hoy; mañana, lluvia de 14 a 21 h» */
+  --cielo-medio: #2a73b0;
   --cielo-horizonte: #b5ddf3;
   --monte: #4e8c86;
   --cerca: #3c7672;
@@ -341,5 +343,255 @@
   .astro {
     right: 56px;
     top: calc(var(--horizonte) - 328px);
+  }
+}
+
+/*
+ * La página (src/pages/index.astro): el paisaje con el titular y el panel de herramientas, debajo
+ * (móvil y iPad) o al lado (PC). El panel sigue el modo claro u oscuro del sistema; el paisaje, la
+ * hora. Los nombres --color-* son los de global.css: así el pie común toma estos colores.
+ */
+body.portada {
+  --color-tinta: #17231c;
+  --color-gris: #55625a;
+  --color-raya: #dde3df;
+  --panel: #fff;
+  --enlace: #1f62b5;
+  background: var(--panel);
+  color: var(--color-tinta);
+  font-family: "Barlow", ui-sans-serif, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  body.portada {
+    --color-tinta: #eef2ef;
+    --color-gris: #a9b4ad;
+    --color-raya: #323a35;
+    --panel: #161b18;
+    --enlace: #8cbcf5;
+  }
+}
+/* Las partes con display propio también tienen que poder esconderse */
+.portada [hidden] { display: none; }
+.portada :is(a, button):focus-visible {
+  outline: 3px solid #ff7a1a;
+  outline-offset: -3px;
+}
+
+.cabecera {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 14px 20px 0;
+}
+.cabecera-barra {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.nombre {
+  font-size: 21px;
+  font-weight: 700;
+  font-style: italic;
+  white-space: nowrap;
+}
+.boton-zona {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: rgb(10 20 40 / 0.32);
+  font-size: 17px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.fecha {
+  margin-top: 10px;
+  font-size: 19px;
+  line-height: 1.3;
+  min-height: 1.3em;
+}
+.titular-portada {
+  margin-left: -3px;
+  font-size: 100px;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+}
+/* «Puede llover», «Suelo mojado», «Sin datos»: una palabra por línea */
+.titular-portada.largo {
+  width: min-content;
+  margin: 6px 0 0 -2px;
+  font-size: 58px;
+}
+/* Deja sitio al rabo de la «j» de «mojado» */
+.largo + .cuando { margin-top: 10px; }
+/* A la derecha está el dibujo: los textos largos, en dos líneas */
+.cuando {
+  max-width: 225px;
+  margin-top: 4px;
+  font-size: 21px;
+  line-height: 1.25;
+  font-weight: 500;
+  text-wrap: balance;
+}
+.escena .hueco { background: rgb(255 255 255 / 0.28); }
+.titular-portada .hueco { width: 2.2em; height: 0.7em; border-radius: 14px; }
+.cuando .hueco { width: 7em; }
+.cartel .hueco { width: 4.2em; background: #dce4ea; }
+
+.panel {
+  position: relative;
+  margin-top: -50px;
+  padding: 14px 0 max(16px, env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
+  background: var(--panel);
+}
+.panel-titulo {
+  padding: 2px 20px 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 62px;
+  padding: 7px 20px;
+}
+.fila-icono {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  color: #fff;
+}
+.fila-lluvia { background: #1f62b5; }
+.fila-viento { background: #6a45b0; }
+.fila-frio { background: #1f7a78; }
+.fila-ida-y-vuelta { background: #2f7a4b; }
+.fila-trayecto { background: #b8500f; }
+.fila-textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.fila-texto {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.fila-detalle {
+  font-size: 16px;
+  line-height: 1.25;
+  color: var(--color-gris);
+}
+.boton-enlace {
+  flex: none;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--enlace);
+  font-size: 17px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.aviso-datos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 20px 6px;
+  padding: 8px 0;
+  border-block: 1px solid var(--color-raya);
+  font-size: 16px;
+  line-height: 1.3;
+}
+.aviso-datos b { font-weight: 600; }
+.panel-pie {
+  margin: 10px 20px 0;
+  border-top: 1px solid var(--color-raya);
+}
+
+.zonas {
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 14px 0;
+  overflow-y: auto;
+  border-radius: 22px;
+  background: var(--panel);
+  color: var(--color-tinta);
+}
+.zonas::backdrop { background: rgb(10 20 40 / 0.55); }
+.zonas-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  font-size: 20px;
+  font-weight: 600;
+}
+.zonas-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 20px 12px;
+}
+.zonas-lista button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--color-raya);
+  border-radius: 22px;
+  font-size: 17px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.zonas-lista button[aria-pressed="true"] {
+  border-color: var(--color-tinta);
+  background: var(--color-tinta);
+  color: var(--panel);
+}
+.zonas-trayecto { border-top: 1px solid var(--color-raya); }
+
+@media (min-width: 700px) {
+  .cabecera { padding-inline: 36px; }
+  .fecha {
+    margin-top: 18px;
+    font-size: 28px;
+  }
+  .titular-portada { font-size: 180px; }
+  .titular-portada.largo { font-size: 100px; }
+  .cuando {
+    /* Más ancho chocaría con el Tibidabo */
+    max-width: 350px;
+    font-size: 30px;
+    line-height: 1.3;
+  }
+  .panel {
+    margin-top: -36px;
+    padding: 16px;
+    border-radius: 26px 26px 0 0;
+  }
+}
+
+@media (min-width: 1000px) {
+  .marco { display: flex; }
+  .escena {
+    position: sticky;
+    top: 0;
+    flex: none;
+  }
+  .cabecera { padding-inline: 48px; }
+  .panel {
+    flex: 1;
+    min-width: 0;
+    margin-top: 0;
+    padding: 32px 12px 18px;
+    border-radius: 0;
   }
 }

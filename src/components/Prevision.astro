@@ -83,7 +83,7 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
   import type { Verdict } from '../lib/verdict';
   import { currentHour } from '../lib/time';
   import { zonePath } from '../lib/zones';
-  import { chooseZone, ZONE_KEY } from '../lib/zone-choice';
+  import { chooseZone, zonaPropia, ZONE_KEY } from '../lib/zone-choice';
 
   /** Cada cuánto se vuelve a pedir la previsión si la página sigue abierta */
   const REFRESH_MS = 15 * 60 * 1000;
@@ -100,7 +100,9 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
 
   // ── Zona: la de la página o, en la portada, la guardada (ver lib/zone-choice.ts) ──
   const main = document.querySelector<HTMLElement>('#verdict[data-zone]')!;
-  const { zone, save } = chooseZone(main.dataset.zone!, main.dataset.home !== undefined, storage?.getItem(ZONE_KEY) ?? null);
+  const home = main.dataset.home !== undefined;
+  const get = (k: string) => storage?.getItem(k) ?? null;
+  const { zone, save } = chooseZone(main.dataset.zone!, home, home ? (zonaPropia(get)?.id ?? null) : get(ZONE_KEY));
   if (save) storage?.setItem(ZONE_KEY, zone.id);
   document.querySelectorAll('[data-zone-name]').forEach((el) => (el.textContent = zone.name));
   if (zone.id !== main.dataset.zone) document.title = `¿Llueve en ${zone.name}? — diademoto`;

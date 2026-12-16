@@ -1,17 +1,15 @@
 ---
 // Plantilla común de herramienta (0.21.0, lienzo «III1 pulida · Qué me pongo»):
-//   «‹ Inicio» y «★ Favorita» · icono, grupo (con su testigo y cuántas piden atención) y nombre ·
+//   «‹ Inicio» · icono, grupo (con su testigo y cuántas piden atención) y nombre ·
 //   la respuesta en una tarjeta («Atención» y «Previsión de las…») · lo de cada herramienta
 //   (slot: «Por qué»…) · las vecinas del grupo con su «Atención» y lo que llega pronto · pie.
 // La respuesta la pinta la página (slot "respuesta"); las vecinas y el grupo, scripts/herramienta.ts
 // con la misma lógica que la portada.
 import Layout from './Layout.astro';
 import Icono from '../components/interfaz/Icono.astro';
-import BotonEstrella from '../components/interfaz/BotonEstrella.astro';
 import Testigo from '../components/interfaz/Testigo.astro';
 import Atencion from '../components/interfaz/Atencion.astro';
 import Candado from '../components/interfaz/Candado.astro';
-import AvisoFlotante from '../components/interfaz/AvisoFlotante.astro';
 import Pie from '../components/interfaz/Pie.astro';
 import { FONDO_GRUPO } from '../components/interfaz/grupo';
 import { GRUPOS, abiertas, herramienta, pronto } from '../lib/herramientas';
@@ -22,10 +20,8 @@ interface Props {
   title: string;
   description?: string;
   noindex?: boolean;
-  /** Sin ★ (la página pública de una herramienta de probadores: con candado no hay favorita) */
-  sinFavorita?: boolean;
 }
-const { id, title, description, noindex = false, sinFavorita = false } = Astro.props;
+const { id, title, description, noindex = false } = Astro.props;
 const h = herramienta(id)!;
 const grupo = GRUPOS.find((g) => g.num === h.grupo)!;
 const vecinas = abiertas(h.grupo).filter((v) => v.id !== id);
@@ -37,7 +33,6 @@ const llegan = pronto(h.grupo);
       <a href="/" class="flex min-h-11 items-center gap-1.5 pr-2 text-base font-bold">
         <Icono nombre="atras" tam={20} trazo={2.6} />Inicio
       </a>
-      {!sinFavorita && <BotonEstrella id={id} nombre={h.nombre} variante="barra" />}
     </nav>
 
     <main class="flex flex-col gap-4 lg:gap-5">
@@ -46,9 +41,9 @@ const llegan = pronto(h.grupo);
         <Icono nombre={h.icono} tam={26} />
       </span>
       <div class="flex min-w-0 flex-1 flex-col gap-1">
-        <a href={`/#g${h.grupo}`} class="flex min-h-8 flex-wrap items-center gap-x-2 self-start text-[13px] font-bold text-gris">
+        <p class="flex min-h-8 flex-wrap items-center gap-x-2 self-start text-[13px] font-bold text-gris">
           <Testigo />{grupo.nombre}<span data-grupo-cuenta></span>
-        </a>
+        </p>
         <h1 class="text-[26px] leading-none font-black max-[239px]:text-[22px] [font-stretch:125%] break-words hyphens-auto"><slot name="titulo">{h.nombre}</slot></h1>
       </div>
     </div>
@@ -95,7 +90,6 @@ const llegan = pronto(h.grupo);
 
     <Pie><slot name="fuentes" /></Pie>
   </div>
-  <AvisoFlotante />
 </Layout>
 
 <script>

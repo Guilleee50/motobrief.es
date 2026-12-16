@@ -1,11 +1,10 @@
-// Parte común de las herramientas (layouts/Herramienta.astro): la ★ de favorita y, con la misma
-// lógica que la portada, la «Atención» de las vecinas del grupo y cuántas la piden. La respuesta
+// Parte común de las herramientas (layouts/Herramienta.astro): con la misma lógica
+// que la portada, la «Atención» de las vecinas del grupo y cuántas la piden. La respuesta
 // de cada herramienta la pinta su página con ponerRespuesta().
 import { nowInZone } from '../lib/commute';
 import { DEFAULT_ZONE } from '../lib/zones';
 import { abiertas, type NumGrupo } from '../lib/herramientas';
 import { conHora, esNoche, estadoHerramienta, zonasNecesarias, type PorZona } from '../lib/portada';
-import { iniciarFavoritas } from './favoritas';
 import { cargarPrevision, contextoGuardado, esProbador } from './hoy';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -19,7 +18,6 @@ export function ponerRespuesta(p: { atencion: boolean; hora: string }): void {
 }
 
 export function iniciarHerramienta(): void {
-  iniciarFavoritas();
   vecinas().catch((err) => console.error(err));
 }
 

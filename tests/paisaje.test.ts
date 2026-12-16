@@ -46,7 +46,7 @@ test('paisaje: el texto blanco se lee en el cielo (AA) en los cuatro momentos', 
   for (const e of ESCENAS) {
     const c = colores(e);
     assert.ok(contraste('#ffffff', c['cielo-arriba']) >= 4.5, `${e}: texto normal, arriba`);
-    // Hasta el 62 % del cielo solo llega texto grande (3:1); el pequeño va más arriba
+    // Hasta el 72 % del cielo solo llega texto grande (3:1); el pequeño va más arriba
     assert.ok(contraste('#ffffff', c['cielo-medio']) >= 3, `${e}: texto grande, en medio`);
   }
   assert.ok(contraste('#16304c', '#ffffff') >= 4.5, 'carteles');

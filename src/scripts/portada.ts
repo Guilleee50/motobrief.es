@@ -1,184 +1,226 @@
-// La portada índice en el navegador: rellena las respuestas, las casillas, la fecha y el trayecto,
-// lleva las favoritas (★ y aviso con Deshacer), el modo noche («Ver hoy») y los estados de los
-// datos (cargando, sin conexión, datos viejos, fuente caída). La lógica está en src/lib/portada.ts;
-// lo que se ve antes de pintar lo decide public/favoritas.js.
+// La portada en el navegador: pide la previsión de tu zona (y la de tu trayecto) y pinta el titular,
+// el paisaje, los carteles y las filas; lleva el selector de zona y los estados de los datos
+// (cargando, sin conexión, datos viejos, fuente caída). La lógica está en src/lib/escena.ts y
+// src/lib/portada.ts; los colores de antes de pintar, en public/portada.js.
 import { nowInZone } from '../lib/commute';
+import { escena, momento, type Cartel, type Escena } from '../lib/escena';
 import { offlineStatus } from '../lib/offline';
-import { DEFAULT_ZONE } from '../lib/zones';
-import { GRUPOS, abiertas, type Herramienta } from '../lib/herramientas';
-import {
-  conHora,
-  esNoche,
-  estadoHerramienta,
-  fechaCorta,
-  fechaLarga,
-  manana,
-  textoCasilla,
-  textoTrayecto,
-  TEXTO_ESTADO,
-  zonasNecesarias,
-  type Estado,
-  type PorZona,
-} from '../lib/portada';
-import { iniciarFavoritas } from './favoritas';
+import { conHora, fechaPortada, filasPortada, textoTrayecto, zonasNecesarias, type PorZona } from '../lib/portada';
+import { sol } from '../lib/sol';
+import { ZONE_KEY } from '../lib/zone-choice';
+import { zoneById } from '../lib/zones';
+import { TIEMPO } from './dibujos';
 import { cargarPrevision, contextoGuardado, esProbador } from './hoy';
 
-const TZ = DEFAULT_ZONE.timezone;
 const REFRESCO_MS = 15 * 60 * 1000;
 const REINTENTO_MS = 60 * 1000;
 const VIEJOS_MS = 60 * 60 * 1000;
 
 export function iniciarPortada(): void {
   const html = document.documentElement;
-  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const $ = <T extends HTMLElement>(sel: string, en: ParentNode = document) => en.querySelector<T>(sel)!;
   const $$ = <T extends HTMLElement>(sel: string) => [...document.querySelectorAll<T>(sel)];
 
-  const ahora = () => conHora(nowInZone(TZ), location.search);
-
-  // ── Trayecto y zona ──
   const { trayecto, zonaLluvia } = contextoGuardado();
-  $$('[data-zona-lluvia]').forEach((el) => (el.textContent = zonaLluvia.name));
-  if (trayecto) $('[data-trayecto-texto]').textContent = textoTrayecto(trayecto);
-
-  // ── Fecha y modo noche ──
-  /** null: lo decide la hora; true/false: lo ha elegido con «Ver hoy» / «Ver mañana» */
-  let elegido: boolean | null = null;
-  const esManana = () => (elegido ?? esNoche(ahora(), trayecto));
-  function pintarFecha() {
-    const a = ahora();
-    $('[data-fecha-corta]').textContent = fechaCorta(a);
-    $('[data-fecha-larga]').textContent = fechaLarga(a);
-    $$('[data-manana]').forEach((el) => (el.textContent = manana(a)));
-    const noche = esNoche(a, trayecto);
-    html.classList.toggle('noche', esManana());
-    // «Ver hoy» de noche: franja para volver a mañana
-    html.classList.toggle('ver-hoy', noche && !esManana());
-  }
-  $$('[data-ver]').forEach((b) =>
-    b.addEventListener('click', () => {
-      elegido = b.dataset.ver === 'manana';
-      pintarFecha();
-      pintar();
-      // El foco, al botón de la otra franja (la de este se esconde)
-      $<HTMLButtonElement>(`[data-ver="${elegido ? 'hoy' : 'manana'}"]`).focus();
-    }),
-  );
+  let zona = zonaLluvia;
+  const ahora = () => conHora(nowInZone(zona.timezone), location.search);
 
   // ── Datos ──
   let porZona: PorZona | null = null;
   let falla = false;
+  /** La hora de la copia guardada (service worker); null si ha llegado ahora del servidor */
   let guardadaEl: number | null = null;
-  let probador: boolean | null = null;
+  /** Cuándo llegó lo que se ve, sea copia o no: hace falta si la red se va con la página abierta */
+  let llegoEl = 0;
+  let probador = false;
   let pedidoEl = 0;
+  /** Para no pintar una respuesta que llega tarde, de la zona de antes */
+  let turno = 0;
 
   async function cargar() {
+    const mio = ++turno;
     pedidoEl = Date.now();
     try {
-      ({ porZona, guardadaEl } = await cargarPrevision(zonasNecesarias(trayecto, zonaLluvia)));
+      const r = await cargarPrevision([...new Set([zona.id, ...zonasNecesarias(trayecto, zona)])]);
+      if (mio !== turno) return;
+      ({ porZona, guardadaEl } = r);
+      llegoEl = guardadaEl ?? Date.now();
       falla = false;
     } catch (err) {
+      if (mio !== turno) return;
       console.error(err);
       falla = true;
     }
     pintar();
   }
 
-  async function comprobarProbador() {
-    if (!abiertas().some((h) => h.estado === 'probadores')) return;
-    probador = await esProbador();
-    pintar();
+  // ── Pintar ──
+  function hueco(el: HTMLElement) {
+    if (el.querySelector('.hueco')) return;
+    const s = document.createElement('span');
+    s.className = 'hueco';
+    s.setAttribute('aria-hidden', 'true');
+    el.replaceChildren(s);
+  }
+  /** Solo si cambia: así el lector de pantalla no repite lo mismo cada minuto */
+  function poner(el: HTMLElement, texto: string) {
+    if (el.textContent !== texto || el.querySelector('.hueco')) el.textContent = texto;
+  }
+  function ponerDibujo(img: HTMLImageElement, src: string) {
+    if (img.getAttribute('src') !== src) img.src = src;
+    img.hidden = false;
   }
 
-  const estadoDe = (h: Herramienta): Estado =>
-    estadoHerramienta(h, { ahora: ahora(), porZona, falla, probador, trayecto, zonaLluvia, manana: esManana() });
+  function pintarCartel(dia: 'hoy' | 'manana', c: Cartel | null, cargando: boolean) {
+    const el = $(`[data-cartel="${dia}"]`);
+    el.hidden = !c && !cargando;
+    const img = $<HTMLImageElement>('[data-cartel-dibujo]', el);
+    const estado = $('[data-cartel-estado]', el);
+    const temperatura = $('[data-cartel-temperatura]', el);
+    el.classList.toggle('largo', !!c && c.estado.includes(' '));
+    if (!c) {
+      img.hidden = true;
+      hueco(estado);
+      temperatura.textContent = '';
+      return;
+    }
+    ponerDibujo(img, TIEMPO[c.dibujo]);
+    poner(estado, c.estado);
+    poner(temperatura, c.temperatura ? `, ${c.temperatura}` : '');
+  }
 
   function pintar() {
-    const estados = new Map(abiertas().map((h) => [h.id, estadoDe(h)]));
-    for (const h of abiertas()) {
-      const e = estados.get(h.id)!;
-      for (const pieza of $$(`[data-fila="${h.id}"], [data-tarjeta="${h.id}"]`)) {
-        const respuesta = pieza.querySelector<HTMLElement>('[data-respuesta]')!;
-        const atencion = pieza.querySelector<HTMLElement>('[data-atencion]');
-        pieza.classList.toggle('bloqueada', e.tipo === 'bloqueada');
-        pieza.classList.toggle('sin-datos', e.tipo === 'sin-datos' || e.tipo === 'necesita-trayecto');
-        if (atencion) atencion.hidden = !(e.tipo === 'ok' && e.respuesta.atencion);
-        const enlace = pieza.querySelector<HTMLAnchorElement>('a')!;
-        if (h.estado === 'probadores' && h.rutaPublica) enlace.href = e.tipo === 'bloqueada' ? h.rutaPublica : h.ruta!;
-        if (e.tipo === 'necesita-trayecto') enlace.href = `/trayecto?volver=${encodeURIComponent(h.ruta!)}`;
-        if (e.tipo === 'cargando') {
-          if (!respuesta.querySelector('.hueco')) respuesta.innerHTML = '<span class="hueco" aria-hidden="true"></span>';
-        } else {
-          respuesta.textContent =
-            e.tipo === 'ok' ? e.respuesta.texto : TEXTO_ESTADO[e.tipo];
-        }
+    const a = ahora();
+    const horas = porZona?.get(zona.id);
+    let e: Escena | null = null;
+    try {
+      if (horas) e = escena(horas, zona, a);
+    } catch {
+      // La copia guardada ya no llega a la hora actual: como si no hubiera
+    }
+    const cargando = !e && !porZona && !falla;
+
+    html.dataset.escena = e?.paleta ?? momento(a.slice(11, 16), sol(a.slice(0, 10), zona));
+    $<HTMLMetaElement>('meta[name="theme-color"]').content = getComputedStyle(html).getPropertyValue('--cielo-arriba').trim();
+
+    const sinRed = !navigator.onLine;
+    const titular = $('[data-titular]');
+    const cuando = $('[data-cuando]');
+    const t = e?.titular ?? (sinRed ? 'Sin conexión' : 'Sin datos');
+    const c = e?.cuando ?? (sinRed ? 'ni previsión guardada' : 'por ahora');
+    if (cargando) {
+      hueco(titular);
+      hueco(cuando);
+    } else {
+      poner(titular, t);
+      poner(cuando, c);
+    }
+    titular.classList.toggle('largo', !cargando && t.includes(' '));
+    poner($('[data-estado]'), cargando ? 'Cargando la previsión…' : `${zona.name}: ${t}, ${c}`);
+
+    const astro = $<HTMLImageElement>('[data-astro]');
+    if (e) ponerDibujo(astro, TIEMPO[e.dibujo]);
+    else astro.hidden = true;
+    pintarCartel('hoy', e?.hoy ?? null, cargando);
+    pintarCartel('manana', e?.manana ?? null, cargando);
+
+    const filas = cargando ? [] : filasPortada({ ahora: a, porZona, zona, trayecto, probador });
+    for (const el of $$('[data-fila]')) {
+      const f = filas.find((x) => x.id === el.dataset.fila);
+      el.hidden = !f && !(cargando && el.dataset.fila === 'lluvia');
+      if (!f) {
+        hueco($('[data-fila-texto]', el));
+        continue;
       }
+      poner($('[data-fila-texto]', el), f.texto);
+      poner($('[data-fila-detalle]', el), f.detalle);
+      $<HTMLAnchorElement>('a', el).href = f.ruta;
     }
-    // Casillas: lo que pide atención, por nombre; si nada, la respuesta de la primera herramienta
-    for (const g of GRUPOS) {
-      const casilla = document.querySelector<HTMLElement>(`[data-casilla="${g.num}"]`);
-      const texto = casilla?.querySelector<HTMLElement>('[data-casilla-texto]');
-      if (!casilla || !texto) continue;
-      const delGrupo = abiertas(g.num);
-      const conAtencion = delGrupo.filter((h) => {
-        const e = estados.get(h.id)!;
-        return e.tipo === 'ok' && e.respuesta.atencion;
-      });
-      const primera = estados.get(delGrupo[0].id)!;
-      const cargando = delGrupo.every((h) => estados.get(h.id)!.tipo === 'cargando');
-      casilla.querySelector('[data-testigo]')!.classList.toggle('encendido', conAtencion.length > 0);
-      if (cargando) continue;
-      const siNada = primera.tipo === 'ok' ? primera.respuesta.texto : 'Sin datos ahora';
-      texto.textContent = textoCasilla(conAtencion.map((h) => h.nombre), siNada);
-    }
-    pintarDatos();
-    const listo = [...estados.values()].every((e) => e.tipo !== 'cargando');
-    $('[data-cargando]').textContent = listo ? '' : trayecto ? 'Cargando la previsión de tu trayecto…' : 'Cargando la previsión…';
+    pintarDatos(a, !!e, cargando);
   }
 
-  // Sin conexión (o la red falla): lo guardado, con su hora. Con red pero copia de más de 1 h: «datos viejos»
-  const franja = $('[data-franja-datos]');
-  function pintarDatos() {
-    const viejo = guardadaEl !== null && Date.now() - guardadaEl > VIEJOS_MS;
-    const sinRed = guardadaEl !== null && !navigator.onLine;
-    franja.hidden = !(sinRed || viejo);
-    if (franja.hidden) return;
-    const deCuando = offlineStatus(guardadaEl!, Date.now(), TZ).replace('Sin conexión · previsión ', '');
-    franja.classList.toggle('bg-tinta', sinRed);
-    franja.classList.toggle('text-fondo', sinRed);
-    franja.classList.toggle('border-2', !sinRed);
-    franja.classList.toggle('border-tinta', !sinRed);
-    $('[data-actualizar]').hidden = sinRed;
-    if (sinRed) {
-      $('[data-franja-titulo]').textContent = 'Sin conexión';
-      $('[data-franja-texto]').textContent = `Lo que ves es ${deCuando}. Se actualiza solo al volver la cobertura.`;
-    } else {
-      const min = Math.round((Date.now() - guardadaEl!) / 60000);
-      const hace = min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}` : `${min} min`;
-      $('[data-franja-titulo]').textContent = `Datos ${deCuando}, hace ${hace}`;
-      $('[data-franja-texto]').textContent = 'Open-Meteo no ha respondido desde entonces.';
+  /** De cuándo es lo que se ve: arriba, en lugar de la fecha (siempre a la vista), y en el panel con más detalle */
+  function pintarDatos(a: string, hay: boolean, cargando: boolean) {
+    const sinRed = !navigator.onLine;
+    const vieja = hay && (sinRed || Date.now() - llegoEl > VIEJOS_MS);
+    const deCuando = vieja ? offlineStatus(llegoEl, Date.now(), zona.timezone).replace('Sin conexión · previsión ', '').replace(/(las? )0(\d)/, '$1$2') : '';
+    let arriba = fechaPortada(a);
+    let titulo = '';
+    let texto = '';
+    if (vieja) {
+      arriba = `${sinRed ? 'Sin conexión · ' : 'Datos '}${deCuando}`;
+      titulo = sinRed ? 'Sin conexión.' : `Datos ${deCuando}.`;
+      texto = sinRed ? `Lo que ves es ${deCuando}. Se actualiza solo al volver la cobertura.` : 'Open-Meteo no ha respondido desde entonces.';
+    } else if (!hay && !cargando) {
+      titulo = sinRed ? 'Sin conexión.' : 'No ha llegado la previsión.';
+      texto = sinRed ? 'Se carga sola al volver la cobertura.' : 'Lo volvemos a probar en un minuto.';
     }
+    poner($('[data-fecha]'), arriba);
+    $('[data-aviso-datos]').hidden = !titulo;
+    poner($('[data-aviso-titulo]'), titulo);
+    poner($('[data-aviso-texto]'), texto);
+    $('[data-actualizar]').hidden = sinRed;
   }
   $('[data-actualizar]').addEventListener('click', cargar);
-  addEventListener('online', cargar);
 
-  // ── Favoritas ──
-  iniciarFavoritas((lista) => html.classList.toggle('primera-visita', !trayecto && lista.length === 0));
+  // ── Selector de zona ──
+  const dialogo = $<HTMLDialogElement>('[data-zonas]');
+  const botones = $$<HTMLButtonElement>('[data-zona-id]');
+  function pintarZona() {
+    poner($('[data-zona-nombre]'), zona.name);
+    botones.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.zonaId === zona.id)));
+  }
+  // Barlow no tiene la flecha de textoTrayecto()
+  if (trayecto) $('[data-trayecto]').textContent = textoTrayecto(trayecto).replace(' → ', ' a ');
+  $('[data-zona]').addEventListener('click', () => {
+    dialogo.showModal();
+    botones.find((b) => b.dataset.zonaId === zona.id)?.focus();
+  });
+  $('[data-zonas-cerrar]').addEventListener('click', () => dialogo.close());
+  // Tocar fuera (el fondo es el propio <dialog>)
+  dialogo.addEventListener('click', (ev) => {
+    const r = dialogo.getBoundingClientRect();
+    const dentro = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+    if (ev.target === dialogo && !dentro) dialogo.close();
+  });
+  botones.forEach((b) =>
+    b.addEventListener('click', () => {
+      dialogo.close();
+      try {
+        localStorage.setItem(ZONE_KEY, b.dataset.zonaId!);
+      } catch {
+        // bloqueado: vale para esta visita
+      }
+      if (b.dataset.zonaId === zona.id) return;
+      zona = zoneById(b.dataset.zonaId) ?? zona;
+      pintarZona();
+      // Nunca el titular de la zona de antes con el nombre de la nueva
+      if (!porZona?.has(zona.id)) {
+        porZona = null;
+        guardadaEl = null;
+        falla = false;
+      }
+      pintar();
+      cargar();
+    }),
+  );
 
   // ── Arranque y refresco ──
-  pintarFecha();
+  pintarZona();
   pintar();
   cargar();
-  comprobarProbador();
-  setInterval(() => {
-    if (document.hidden) return;
-    pintarFecha();
-    if (Date.now() - pedidoEl >= (falla ? REINTENTO_MS : REFRESCO_MS)) cargar();
-    else pintar();
-  }, 60_000);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return;
-    pintarFecha();
-    if (Date.now() - pedidoEl >= REFRESCO_MS) cargar();
-    else pintar();
+  esProbador().then((si) => {
+    probador = si;
+    if (si) pintar();
   });
+  const repasar = () => {
+    if (document.hidden) return;
+    const espera = falla || guardadaEl !== null || !porZona?.has(zona.id) ? REINTENTO_MS : REFRESCO_MS;
+    if (Date.now() - pedidoEl >= espera) cargar();
+    else pintar();
+  };
+  setInterval(repasar, 60_000);
+  document.addEventListener('visibilitychange', repasar);
+  addEventListener('online', cargar);
+  addEventListener('offline', pintar);
 }

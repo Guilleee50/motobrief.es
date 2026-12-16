@@ -1,17 +1,17 @@
 /**
- * Lógica de la portada índice (0.21.0): la respuesta de hoy de cada herramienta abierta, el modo
- * noche, las casillas de estado y la fecha de la cabecera. Sin DOM: lo pinta index.astro.
+ * La respuesta de hoy de cada herramienta, las filas de la portada y la fecha de su cabecera. Sin
+ * DOM: lo pintan scripts/portada.ts y scripts/herramienta.ts. El titular, los carteles y los
+ * colores de la portada están en escena.ts.
  *
  * - Lluvia: con trayecto, mira las horas de tus trayectos en la salida y la llegada («Llueve a la
- *   vuelta, de 17 a 20 h»); sin trayecto no se inventa la vuelta y dice la de tu zona
- *   («Barcelona: llueve hasta las 13 h»).
+ *   vuelta, de 17 a 20 h»); sin trayecto no se inventa la vuelta y dice la de tu zona.
  * - Ida y vuelta (probadores): cada trayecto que queda hoy («Ida seca · vuelta con lluvia»).
- * - Noche: después del último trayecto (sin trayecto, desde las 20:00) todo pasa a mañana, con
- *   «Mañana: …» delante. public/favoritas.js decide lo mismo antes de pintar (esNoche).
+ * - Después del último trayecto (esNoche; sin trayecto, desde las 20:00) los trayectos son los de
+ *   mañana, con «Mañana: …» delante.
  */
 import { commuteView, byZone, tripZones, type CommuteDay, type Trip, type TripStatus } from './commute.ts';
 import { selectView } from './view.ts';
-import { range, verdict } from './verdict.ts';
+import { range, verdict, type Verdict } from './verdict.ts';
 import { spells, type HourStatus } from './rules.ts';
 import { dayOf } from './time.ts';
 import { aCommute, type Trayecto } from './trayecto.ts';
@@ -172,37 +172,66 @@ export function enumerar(nombres: string[]): string {
   return `${nombres.slice(0, -1).join(', ')} ${y} ${ultimo}`;
 }
 
-/** La casilla de un grupo: lo que pide atención, por nombre (más de 3: «A, B y 2 más»); si nada, `siNada` */
-export function textoCasilla(conAtencion: string[], siNada: string): string {
-  if (!conAtencion.length) return siNada;
-  const lista = conAtencion.length > 3 ? [...conAtencion.slice(0, 2), `${conAtencion.length - 2} más`] : conAtencion;
-  return `Atención: ${enumerar(lista)}`;
-}
-
-const DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 const fecha = (dia: string) => new Date(`${dia}T12:00:00Z`);
 const reloj = (ahora: string) => ahora.slice(11, 16).replace(/^0(\d)/, '$1');
 
-/** «Lun 14 · 7:50» (móvil) */
-export function fechaCorta(ahora: string): string {
-  const d = fecha(ahora.slice(0, 10));
-  return `${DIAS_CORTOS[d.getUTCDay()]} ${d.getUTCDate()} · ${reloj(ahora)}`;
+/** «Miércoles, 13:00» */
+export function fechaPortada(ahora: string): string {
+  return `${primeraMayuscula(DIAS[fecha(ahora.slice(0, 10)).getUTCDay()])}, ${reloj(ahora)}`;
 }
 
-/** «Lunes 14 de diciembre · 7:50» (PC) */
-export function fechaLarga(ahora: string): string {
-  const d = fecha(ahora.slice(0, 10));
-  return `${primeraMayuscula(DIAS[d.getUTCDay()])} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]} · ${reloj(ahora)}`;
+/** Una fila de la portada: la respuesta de hoy y, debajo, de qué es */
+export interface Fila {
+  id: 'lluvia' | 'viento' | 'frio' | 'ida-y-vuelta';
+  texto: string;
+  detalle: string;
+  ruta: string;
 }
 
-/** «martes 15»: el día siguiente, para «Para mañana, martes 15» */
-export function manana(ahora: string): string {
-  const d = fecha(ahora.slice(0, 10));
-  d.setUTCDate(d.getUTCDate() + 1);
-  return `${DIAS[d.getUTCDay()]} ${d.getUTCDate()}`;
+/**
+ * Las filas de la portada, solo con lo que hay: la lluvia (con trayecto, la de tus trayectos), el
+ * viento y el frío si hay algo que avisar en la zona, e Ida y vuelta para probadores. Nada de
+ * herramientas que aún no existen: están en la hoja de ruta. `porZona` null: no hay previsión.
+ */
+export function filasPortada(c: {
+  ahora: string;
+  porZona: PorZona | null;
+  zona: Zone;
+  trayecto: Trayecto | null;
+  probador: boolean;
+}): Fila[] {
+  const { ahora, porZona, zona, trayecto, probador } = c;
+  const filas: Fila[] = [];
+  const manana = esNoche(ahora, trayecto);
+  const datos = { ahora, porZona, falla: !porZona, trayecto, zonaLluvia: zona, manana };
+  let hoy: Verdict | null = null;
+  try {
+    const horas = porZona?.get(zona.id);
+    if (horas) hoy = verdict(selectView(horas, horaActual(ahora)));
+  } catch {
+    // La previsión guardada ya no llega a la hora actual
+  }
+
+  const enTrayecto = trayecto ? estadoHerramienta({ id: 'lluvia', estado: 'lista' }, { ...datos, probador }) : null;
+  if (enTrayecto?.tipo === 'ok') {
+    filas.push({ id: 'lluvia', texto: enTrayecto.respuesta.texto, detalle: 'Lluvia en tu trayecto', ruta: '/lluvia' });
+  } else {
+    filas.push({ id: 'lluvia', texto: hoy?.headline ?? 'Lluvia hora a hora', detalle: hoy ? 'Lluvia hora a hora' : 'Sin datos ahora', ruta: '/lluvia' });
+  }
+  if (hoy?.wind) filas.push({ id: 'viento', texto: hoy.wind, detalle: 'Viento', ruta: '/lluvia' });
+  if (hoy?.cold) filas.push({ id: 'frio', texto: hoy.cold, detalle: 'Frío', ruta: '/lluvia' });
+
+  if (probador) {
+    const e = estadoHerramienta({ id: 'ida-y-vuelta', estado: 'probadores' }, { ...datos, probador });
+    const ruta = '/beta/ida-y-vuelta';
+    if (e.tipo === 'ok') filas.push({ id: 'ida-y-vuelta', texto: e.respuesta.texto, detalle: 'Ida y vuelta', ruta });
+    else if (e.tipo === 'necesita-trayecto') {
+      filas.push({ id: 'ida-y-vuelta', texto: 'Pon tu trayecto', detalle: 'Ida y vuelta', ruta: `/trayecto?volver=${encodeURIComponent(ruta)}` });
+    } else filas.push({ id: 'ida-y-vuelta', texto: 'Ida y vuelta', detalle: 'Sin datos ahora', ruta });
+  }
+  return filas;
 }
 
 /** Para probar otra hora del día en la vista previa: ?hora=HH:MM (mismo día) */
@@ -211,20 +240,13 @@ export function conHora(ahora: string, search: string): string {
   return h && /^([01]\d|2[0-3]):[0-5]\d$/.test(h) ? `${ahora.slice(0, 11)}${h}` : ahora;
 }
 
-
-/** Lo que enseña una herramienta abierta en la portada y en las vecinas de la plantilla */
+/** Cómo está una herramienta, para las filas de la portada y las vecinas de la plantilla */
 export type Estado =
   | { tipo: 'ok'; respuesta: Respuesta }
   | { tipo: 'cargando' }
   | { tipo: 'sin-datos' }
   | { tipo: 'bloqueada' }
   | { tipo: 'necesita-trayecto' };
-
-export const TEXTO_ESTADO = {
-  bloqueada: 'Solo para probadores por ahora · para todos en la 1.0',
-  'sin-datos': 'Open-Meteo no responde. Lo volvemos a probar en un minuto.',
-  'necesita-trayecto': 'Necesita tu trayecto',
-} as const;
 
 /**
  * Estado de una herramienta. `porZona` null: aún no ha llegado la previsión (`falla`: y no

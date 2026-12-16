@@ -106,10 +106,10 @@ export function titular(hoy: HourStatus[], manana: HourStatus[]): Titular {
   if (!manana.length) return { titular: 'Seco', cuando: 'hoy' };
   const despues = peor(manana);
   if (despues === 'dry') return { titular: 'Seco', cuando: 'hoy y mañana' };
-  return {
-    titular: 'Seco',
-    cuando: `hoy; mañana${despues === 'rain' ? ', lluvia' : ' puede llover'} ${tramos(manana, despues)}`,
-  };
+  const que = `hoy; mañana${despues === 'rain' ? ', lluvia' : ' puede llover'}`;
+  // A ratos, sin horas: con ellas no cabe en dos líneas. Están en /lluvia
+  const seguido = spells(manana).filter((s) => s.level === despues).length === 1;
+  return { titular: 'Seco', cuando: seguido ? `${que} ${tramos(manana, despues)}` : que };
 }
 
 export interface Cartel {

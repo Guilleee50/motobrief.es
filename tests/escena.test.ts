@@ -93,6 +93,8 @@ test('titular: lluvia', () => {
   assert.equal(texto('18:40', tramo(HOY, 17, 20, LLUVIA)), 'Lluvia | hoy, hasta las 20 h');
   assert.equal(texto('00:10', tramo(HOY, 0, 1, LLUVIA)), 'Lluvia | hoy, hasta la 1 h');
   assert.equal(texto('13:00', { ...tramo(HOY, 14, 15, LLUVIA), ...tramo(HOY, 19, 21, LLUVIA) }), 'Lluvia | hoy, de 14 a 15 h y más tarde');
+  // Mañana a ratos: sin horas, para que quepa en dos líneas
+  assert.equal(texto('13:00', { ...tramo(MANANA, 8, 10, LLUVIA), ...tramo(MANANA, 16, 18, LLUVIA) }), 'Seco | hoy; mañana, lluvia');
   assert.equal(texto('22:00', { ...tramo(HOY, 23, 24, LLUVIA), ...tramo(MANANA, 0, 3, LLUVIA) }), 'Lluvia | hoy, de 23 a 24 h');
   assert.equal(texto('13:00', { ...tramo(HOY, 14, 17, QUIZAS), ...tramo(HOY, 17, 20, LLUVIA) }), 'Lluvia | hoy, de 17 a 20 h', 'la lluvia manda sobre «puede llover»');
 });
