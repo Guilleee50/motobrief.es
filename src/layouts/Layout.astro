@@ -48,7 +48,8 @@ const ogImage = new URL('/og.png', Astro.site);
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {/* La portada llega hasta los bordes con el móvil tumbado (portada.css deja libre la zona de la cámara) */}
+    <meta name="viewport" content={`width=device-width, initial-scale=1.0${portada ? ', viewport-fit=cover' : ''}`} />
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}

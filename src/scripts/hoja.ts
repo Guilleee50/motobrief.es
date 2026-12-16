@@ -1,11 +1,11 @@
 // La hoja de la portada en el móvil: cerrada asoma por abajo; abierta, sube hasta dejar a la vista el
 // titular, el dibujo del cielo se aparta y sale el pollito. Se abre con su botón (ratón, teclado),
 // arrastrándola o tocándola. Todo el movimiento es CSS (portada.css, clase "abierta" en .marco); en
-// iPad y PC no hay hoja: el panel se ve entero y este script no hace nada.
+// iPad, PC y con el móvil tumbado no hay hoja: el panel se ve entero y este script no hace nada.
 import { HOLGURA, quedaAbierta, sujetar, velocidadFinal, type Punto } from '../lib/hoja';
 
 /** Mismas medidas que en portada.css */
-const HAY_HOJA = '(max-width: 699.98px) and (min-height: 560px)';
+const HAY_HOJA = '(orientation: portrait) and (max-width: 699.98px) and (min-height: 560px)';
 
 /** Devuelve la función que hay que llamar cuando cambian las filas */
 export function iniciarHoja(): () => void {
