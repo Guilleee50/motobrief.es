@@ -36,7 +36,7 @@ tests/                         Tests de reglas y adaptador (node --test), con da
 CHANGELOG.md                   Qué cambia en cada versión (ver «Versiones»); de aquí sale /logs
 src/lib/changelog.ts           Lee CHANGELOG.md para la página /logs (src/pages/logs.astro)
 src/pages/como-funciona.astro  «Cómo funciona y privacidad»: fuentes, reglas, acierto medido y datos guardados. Actualizarla si cambian THRESHOLDS, las zonas, lo que se guarda o las cifras de tools/
-assets/                        SVG fuente de los iconos y de la imagen al compartir (los PNG van en public/)
+assets/                        SVG fuente de los iconos (los PNG van en public/)
 tools/generar-imagenes.sh      Genera los PNG de public/ a partir de assets/ (Chromium en Docker)
 tools/comparar-modelos.py      Compara modelos de Open-Meteo con la lluvia observada por Meteocat (no entra en la web)
 tools/comparar-viento.py       Lo mismo con las rachas de viento (de ahí salen el modelo y los umbrales de 50 y 65 km/h)
@@ -47,7 +47,7 @@ tools/comparar-zonas.py        Las reglas de Barcelona contra una estación de M
 - **Otra fuente de datos**: un adaptador nuevo en `src/lib/sources/` que devuelva un `Forecast`.
 - **Cambiar cuándo cuenta como lluvia o hay aviso de viento**: `THRESHOLDS` en `src/lib/rules.ts`.
 - **Otra zona**: una entrada en `src/lib/zones.ts` y su línea en el `map $openmeteo_path` de `deploy/nginx.conf` (`tests/deploy.test.ts` dice cuál falta). Antes, si hay estación de Meteocat cerca, medirla con `tools/comparar-zonas.py`.
-- Las fuentes (licencia OFL) se sirven desde el propio dominio, porque la CSP no permite externas: Archivo viene de `@fontsource-variable/archivo` y Barlow, solo para la portada, está en `src/assets/portada/letra/` (su licencia tiene que ir con ella: `public/licencias/barlow.txt`).
+- Las fuentes (licencia OFL) se sirven desde el propio dominio, porque la CSP no permite externas: Archivo viene de `@fontsource-variable/archivo` y Barlow, solo para la portada, está en `src/assets/portada/letra/` con su licencia, que también se publica (`public/licencias/barlow.txt`).
 - Nada de atributos `style` en el HTML (la CSP los bloquea): clases, o `elemento.style.x` desde JavaScript.
 - Los imports entre archivos de `src/lib/` llevan la extensión `.ts`: los tests los ejecuta Node directamente, sin Vite.
 
@@ -55,7 +55,7 @@ tools/comparar-zonas.py        Las reglas de Barcelona contra una estación de M
 
 - `public/manifest.webmanifest` + iconos: se puede añadir a la pantalla de inicio y se abre como una app.
 - `public/sw.js` (service worker, se registra en `Layout.astro`): sin conexión enseña la portada y la última previsión guardada, con aviso de cuándo es (cabecera `X-Motobrief-Guardada`, `src/lib/api.ts` y `src/lib/offline.ts`). No guarda nada de probadores. También recibe los avisos (evento `push`) y, al tocarlos, abre la página que diga el aviso.
-- `public/og.png`: imagen al compartir el enlace (WhatsApp, Telegram...).
+- `public/og.png`: imagen al compartir el enlace (WhatsApp, Telegram...). Es la portada con textos que valen cualquier día: si cambia el paisaje, `sh tools/generar-og.sh <contenedor de la web>`.
 - Si cambias un SVG de `assets/`, regenera los PNG con `sh tools/generar-imagenes.sh`. `tests/pwa.test.ts` comprueba que existen y miden lo que dice el manifest.
 - `/sitemap.xml` sale de `src/pages/sitemap.xml.ts`: al añadir una página, añadirla a `PAGES`.
 

@@ -15,6 +15,7 @@ Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se
 - Las filas de rachas y de frío salen solo cuando hay rachas o frío. Se han quitado de la portada las favoritas, las casillas de cada grupo y los «Pronto»: lo que viene está en la «Hoja de ruta», enlazada en el pie.
 - El dibujo distingue sol y nubes. Es solo el dibujo: las reglas de lluvia, suelo mojado, rachas y frío son las mismas.
 - Un pollito se asoma a la portada, con gorro hasta el 6 de enero.
+- Al compartir el enlace sale el paisaje nuevo. Y en el móvil, los títulos grandes ya no parten palabras («Novedad-es»).
 - Sin conexión, la portada se guarda entera (antes, a veces, se quedaba sin algún archivo) y dice de cuándo es la previsión. Y al publicar una versión nueva, sale en la siguiente visita: antes el navegador podía seguir horas con la vieja.
 
 ## 0.21.0 — 2026-12-12

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Genera los PNG de public/ (iconos de la app e imagen al compartir) a partir de los SVG de assets/.
+# Genera los PNG de public/ (iconos de la app) a partir de los SVG de assets/. La imagen al
+# compartir, public/og.png, sale de la portada: tools/generar-og.sh.
 # Usa Chromium en un contenedor temporal; ejecutar desde la raíz del repo:
 #     sh tools/generar-imagenes.sh
 set -eu
@@ -17,6 +18,5 @@ docker run --rm -v "$PWD":/app -w /app node:24-alpine sh -euc '
   shot assets/icon-rounded.svg 512 512 public/icon-512.png transparente
   shot assets/icon.svg 512 512 public/icon-maskable-512.png
   shot assets/icon.svg 180 180 public/apple-touch-icon.png
-  shot assets/og.svg 1200 630 public/og.png
   chown 1000:1000 public/*.png
 '
