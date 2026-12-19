@@ -7,6 +7,11 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.29.0 — 2026-12-19
+
+- **Novedades, con diseño nuevo**: el paisaje arriba y cada versión separada por una raya, con su número y su fecha (a la izquierda en el ordenador). Con esta, **todas las páginas** de diademoto tienen ya el diseño nuevo.
+- Navidad: desaparece la guirnalda, que iba en la cabecera de las páginas viejas. Siguen el gorro del pollito y del icono y el «Feliz Navidad» del pie.
+
 ## 0.28.0 — 2026-12-19
 
 - **Hoja de ruta, con diseño nuevo**: el paisaje arriba y, debajo, lo hecho, lo que está en marcha, lo siguiente y las ideas, cada estado con su color y su icono. En iPad y ordenador, las herramientas van en dos columnas. El contenido es el mismo.

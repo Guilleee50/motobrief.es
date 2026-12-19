@@ -1,0 +1,85 @@
+/*
+ * Novedades (/logs), 0.29.0: sin maqueta propia, con las piezas de las páginas interiores. Cada
+ * versión separada por una raya; en PC, número y fecha en una columna a la izquierda.
+ */
+.nv-marco {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 1000px;
+}
+.nv-intro { max-width: 680px; }
+.nv-versiones {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nv-version {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px 0;
+  border-top: 1.5px solid var(--color-raya);
+}
+.nv-version:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+@media (min-width: 900px) {
+  .nv-version {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 32px;
+  }
+}
+.nv-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+@media (min-width: 900px) {
+  .nv-cabeza {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+.nv-numero {
+  font-family: 'Barlow', sans-serif;
+  font-size: 30px;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.05;
+}
+.nv-fecha {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-gris);
+}
+.nv-actual {
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: var(--fondo-probadores);
+  color: var(--texto-probadores);
+  font-size: 13px;
+  font-weight: 600;
+}
+.nv-cambios {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 720px;
+  margin: 0;
+  padding-left: 20px;
+  list-style: disc;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.nv-cambios li::marker { color: var(--color-gris); }
+.nv-cambios strong { font-weight: 600; }
+.nv-cambios code {
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--suave);
+  font-size: 0.9em;
+}
