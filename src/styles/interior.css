@@ -1,0 +1,434 @@
+/*
+ * Páginas interiores (0.23.0): plantilla común (src/layouts/Interior.astro) y las piezas que
+ * comparten Lluvia y Cómo funciona. Maquetas: ~/diseno-diademoto (390, 834 y 1280 de ancho).
+ * La letra y los colores del paisaje, en paisaje.css (los mismos que la portada).
+ *
+ * Tres anchos: móvil (hasta 699 px), iPad (700-1099) y PC (1100 en adelante). La hoja sigue el modo
+ * claro u oscuro del sistema; la cabecera, la hora; el pie es siempre azul oscuro.
+ */
+@import "./paisaje.css";
+
+body.interior {
+  --color-tinta: #17231c;
+  --color-gris: #4f5c54;
+  --color-raya: #dde4df;
+  --hoja: #fff;
+  --suave: #f2f6f3;
+  --enlace: #1b5aa8;
+  --boton: #e6edf4;
+  --boton-texto: #16304c;
+  --borde-boton: #c6d1ca;
+  --lluvia: #1f62b5;
+  --puede: #4a6a8c;
+  --mojado: #5e7b6b;
+  --mojado-claro: #7e9a8a;
+  --seco: #2f7a4b;
+  --rachas: #1f7a78;
+  --fuertes: #b8500f;
+  --frio: #6a45b0;
+  --fondo-rachas: #e3f1ef;
+  --texto-rachas: #2e4a45;
+  --fondo-fuertes: #fbe9dd;
+  --texto-fuertes: #5a2e10;
+  --fondo-frio: #eee8f8;
+  --texto-frio: #3d2a66;
+  --fondo-aviso: #fff1dc;
+  --texto-aviso: #4a3a22;
+  --fondo-probadores: #fff6d6;
+  --texto-probadores: #5b4a1e;
+  --nota-manana: #6b4a1e;
+  --seleccion: #eef4fa;
+  --pista: #eef2ef;
+  --linea-40: #9fb0a6;
+  --contorno: #e3e9e5;
+  --pie: #16304c;
+  --pie-texto: #c9d8e6;
+  margin: 0;
+  background: var(--hoja);
+  color: var(--color-tinta);
+  font-family: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+}
+@media (prefers-color-scheme: dark) {
+  body.interior {
+    --color-tinta: #eef2ef;
+    --color-gris: #a9b4ad;
+    --color-raya: #323a35;
+    --hoja: #161b18;
+    --suave: #1f2622;
+    --enlace: #8cbcf5;
+    --boton: #22303d;
+    --boton-texto: #dce8f4;
+    --borde-boton: #3b4741;
+    --lluvia: #4a8ad8;
+    --puede: #7392b4;
+    --mojado: #6f8c7c;
+    --mojado-claro: #4f6a5c;
+    --seco: #3f9a62;
+    --rachas: #2a9592;
+    --fuertes: #d2691f;
+    --frio: #8a68cc;
+    --fondo-rachas: #15302e;
+    --texto-rachas: #b9dcd7;
+    --fondo-fuertes: #3a2313;
+    --texto-fuertes: #f2cdb2;
+    --fondo-frio: #261d38;
+    --texto-frio: #d6c9f2;
+    --fondo-aviso: #33291a;
+    --texto-aviso: #f1dfc2;
+    --fondo-probadores: #2f2a17;
+    --texto-probadores: #eadfb8;
+    --nota-manana: #e8c79a;
+    --seleccion: #1c2a38;
+    --pista: #262e29;
+    --linea-40: #5d6c63;
+    --contorno: #2c3530;
+  }
+}
+.interior [hidden] { display: none !important; }
+.interior :is(a, button, summary):focus-visible {
+  outline: 3px solid #ff7a1a;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.interior h1,
+.interior h2,
+.interior h3,
+.interior p { margin: 0; }
+.interior :where(a) { color: inherit; }
+.interior :where(button) { font-family: inherit; color: inherit; }
+
+/* Ancho de cada parte: en PC, la maqueta de 1280 (80 px a cada lado); más ancho, centrado */
+.int-cabecera,
+.int-hoja,
+.int-pie-dentro {
+  --lado: 20px;
+  padding-inline: var(--lado);
+}
+@media (min-width: 700px) {
+  .int-cabecera,
+  .int-hoja,
+  .int-pie-dentro { --lado: 40px; }
+}
+@media (min-width: 1100px) {
+  .int-cabecera,
+  .int-hoja,
+  .int-pie-dentro { --lado: max(80px, (100% - 1120px) / 2); }
+}
+
+/*
+ * Cabecera: el paisaje de la portada, con el horizonte abajo del todo (la hoja tapa los últimos
+ * 24 px). --u: una unidad de la montaña y la ciudad; --tibidabo: dónde está, en el ancho.
+ */
+.int-cabecera {
+  --u: 1px;
+  --tibidabo: 78%;
+  position: relative;
+  min-height: 236px;
+  padding-top: 14px;
+  padding-bottom: 70px;
+  overflow: hidden;
+  color: #fff;
+}
+@media (min-width: 700px) {
+  .int-cabecera {
+    --u: 1.5px;
+    --tibidabo: 73%;
+    min-height: 330px;
+    padding-bottom: 96px;
+  }
+}
+@media (min-width: 1100px) {
+  .int-cabecera { --u: 1.6px; }
+}
+.int-cabecera .paisaje {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--cielo-horizonte);
+}
+.int-cabecera .paisaje > svg { position: absolute; }
+.int-cabecera :is(.capa-cielo, .capa-ciudad, .capa-gotas) { left: 0; }
+.int-cabecera .capa-cielo {
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+.int-cabecera .capa-monte {
+  left: calc(var(--tibidabo) - 900 * var(--u));
+  top: calc(100% - 120 * var(--u));
+  width: calc(1800 * var(--u));
+  height: calc(120 * var(--u));
+}
+.int-cabecera .capa-ciudad {
+  top: calc(100% - 30 * var(--u));
+  width: calc(2080 * var(--u));
+  height: calc(30 * var(--u));
+}
+.int-cabecera :is(.capa-campo, .capa-carretera) { display: none; }
+.int-cabecera .capa-gotas {
+  top: 35%;
+  width: 100%;
+  height: 65%;
+}
+
+/* El dibujo del tiempo, arriba a la derecha y delante del paisaje */
+.int-dibujo {
+  position: absolute;
+  top: 48px;
+  right: 6px;
+  width: 120px;
+  height: 120px;
+}
+@media (min-width: 700px) {
+  .int-dibujo {
+    right: 26px;
+    width: 190px;
+    height: 190px;
+  }
+}
+@media (min-width: 1100px) {
+  .int-dibujo { right: calc(var(--lado) - 14px); }
+}
+
+.int-textos { position: relative; }
+/* A la derecha va el dibujo: el texto no llega hasta él */
+.int-cabecera:has(.int-dibujo:not([hidden])) .int-textos { padding-right: 90px; }
+@media (min-width: 700px) {
+  .int-cabecera:has(.int-dibujo:not([hidden])) .int-textos { padding-right: 200px; }
+}
+.int-inicio {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 18px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.int-antetitulo {
+  margin-top: 6px;
+  font-size: 18px;
+  font-weight: 500;
+}
+.int-titulo {
+  margin: 2px 0 0 -2px;
+  font-size: 46px;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.int-subtitulo {
+  margin-top: 6px;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+@media (min-width: 700px) {
+  .int-titulo { font-size: 72px; }
+  .int-subtitulo { font-size: 25px; }
+}
+@media (min-width: 1100px) {
+  .int-titulo-grande { font-size: 80px; }
+  .int-subtitulo { font-size: 27px; }
+}
+.int-titulo .hueco {
+  display: inline-block;
+  width: 5em;
+  height: 0.75em;
+  border-radius: 0.14em;
+  background: rgb(255 255 255 / 0.28);
+}
+
+/* La hoja: sube sobre la cabecera */
+.int-hoja {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: -24px;
+  padding-top: 22px;
+  padding-bottom: 36px;
+  border-radius: 22px 22px 0 0;
+  background: var(--hoja);
+}
+@media (min-width: 700px) {
+  .int-hoja {
+    gap: 28px;
+    margin-top: -26px;
+    padding-top: 32px;
+    padding-bottom: 52px;
+    border-radius: 26px 26px 0 0;
+  }
+}
+
+/* El pie: azul oscuro, con el pollito asomando por encima del borde */
+.int-pie {
+  position: relative;
+  padding-top: 100px;
+  overflow: hidden;
+  background: var(--hoja);
+}
+.int-pollito {
+  position: absolute;
+  top: -15px;
+  right: -7px;
+  width: 190px;
+  height: 190px;
+  max-width: none;
+  pointer-events: none;
+}
+.int-pollito-alas { z-index: 2; }
+@media (min-width: 700px) {
+  .int-pie { padding-top: 122px; }
+  .int-pollito {
+    top: -18px;
+    right: max(8px, 50% - 592px);
+    width: 230px;
+    height: 230px;
+  }
+}
+.int-pie-dentro {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 26px;
+  padding-bottom: max(30px, env(safe-area-inset-bottom));
+  background: var(--pie);
+  color: #fff;
+}
+.int-pie-enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+.int-pie-enlaces a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.int-pie-texto {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--pie-texto);
+}
+.int-pie-texto a {
+  color: #fff;
+  text-decoration: underline;
+  font-weight: 500;
+  text-underline-offset: 2px;
+}
+.int-pie-texto b { color: #fff; font-weight: 600; }
+
+/* ── Piezas comunes ── */
+
+/* Icono de línea blanco en un círculo de color */
+.int-icono {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  color: #fff;
+  background: var(--color, var(--puede));
+}
+.c-lluvia { --color: var(--lluvia); }
+.c-puede { --color: var(--puede); }
+.c-mojado { --color: var(--mojado); }
+.c-seco { --color: var(--seco); }
+.c-rachas { --color: var(--rachas); }
+.c-fuertes { --color: var(--fuertes); }
+.c-frio { --color: var(--frio); }
+.c-ida { --color: #2f7a4b; }
+.c-servidor { --color: #1f62b5; }
+.c-movil { --color: #2f7a4b; }
+.c-copias { --color: #6a45b0; }
+.c-llave { --color: #b8500f; }
+.c-aviso { --color: #a8326a; }
+
+/* Recuadro de color con icono (rachas, frío, «no es oficial»...) */
+.int-recuadro {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--fondo, var(--suave));
+}
+.int-recuadro-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.int-recuadro-titulo {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.int-recuadro-texto {
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--texto, var(--color-gris));
+}
+.r-rachas { --fondo: var(--fondo-rachas); --texto: var(--texto-rachas); }
+.r-fuertes { --fondo: var(--fondo-fuertes); --texto: var(--texto-fuertes); }
+.r-frio { --fondo: var(--fondo-frio); --texto: var(--texto-frio); }
+
+.int-gris { color: var(--color-gris); }
+.int-enlace {
+  color: var(--enlace) !important;
+  text-decoration: underline;
+  font-weight: 500;
+  text-underline-offset: 2px;
+}
+
+/* Botones redondos: oscuro (principal), con borde y claro */
+.int-boton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 25px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.int-boton-oscuro { background: #16304c; color: #fff !important; }
+.int-boton-borde {
+  border: 1.5px solid var(--borde-boton);
+  background: var(--hoja);
+  color: var(--boton-texto);
+}
+.int-boton-claro {
+  min-height: 48px;
+  background: var(--boton);
+  color: var(--boton-texto);
+}
+@media (prefers-color-scheme: dark) {
+  .int-boton-oscuro { background: #dce8f4; color: #16304c !important; }
+}
+
+.int-hueco {
+  display: block;
+  height: 1em;
+  border-radius: 6px;
+  background: var(--pista);
+}

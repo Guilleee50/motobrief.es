@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { GRUPOS, HERRAMIENTAS, abiertas, deGrupo, pronto } from '../src/lib/herramientas.ts';
 import { parseRoadmap } from '../src/lib/roadmap.ts';
+import { ICONOS } from '../src/components/interfaz/iconos.ts';
 
 test('herramientas: 4 grupos fijos y en orden', () => {
   assert.deepEqual(
@@ -47,7 +48,6 @@ test('herramientas: cada «pronto» es una idea de ROADMAP.md', () => {
 });
 
 test('herramientas: los iconos existen', () => {
-  const iconos = readFileSync(new URL('../src/components/interfaz/Icono.astro', import.meta.url), 'utf8');
-  for (const h of HERRAMIENTAS) assert.ok(iconos.includes(`'${h.icono}':`) || iconos.includes(`  ${h.icono}:`), `${h.id}: falta el icono ${h.icono}`);
+  for (const h of HERRAMIENTAS) assert.ok(h.icono in ICONOS, `${h.id}: falta el icono ${h.icono}`);
   assert.ok(existsSync(new URL('../src/components/interfaz/Icono.astro', import.meta.url)));
 });

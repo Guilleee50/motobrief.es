@@ -29,7 +29,7 @@ test('dibujos: cuadrados y ligeros; el pollito y sus alas, del mismo tamaño', (
 });
 
 test('letra: los cinco cortes de Barlow, propios, y su licencia publicada', () => {
-  const css = readFileSync(new URL('../src/styles/portada.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles/paisaje.css', import.meta.url), 'utf8');
   const urls = [...css.matchAll(/url\("([^"]+)"\)/g)].map((m) => m[1]);
   assert.equal(urls.length, 5);
   for (const u of urls) {

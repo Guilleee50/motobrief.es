@@ -1,15 +1,16 @@
+/**
+ * La página Lluvia en el navegador (0.23.0): el consejo y los avisos de debajo de la cabecera, y
+ * las tarjetas de Hoy y Mañana con su línea del día, su lista y «Ver hora a hora». Qué va en cada
+ * una lo decide src/lib/lluvia.ts; los estilos, src/styles/lluvia.css. `el`, `windIcon` y
+ * `coldIcon` los usa también Ida y vuelta (commute-render.ts).
+ */
 import type { Forecast } from './forecast.ts';
 import { zoneById } from './zones.ts';
-import { assess, coldSpells, degrees, segments, windSpells, type HourStatus, type Segment } from './rules.ts';
-import { dayLabel, hourOf } from './time.ts';
-import { coldText, endHour, gustText, range, verdict, type Verdict } from './verdict.ts';
+import { assess } from './rules.ts';
+import { verdict, type Verdict } from './verdict.ts';
 import { selectView, TOMORROW_NOTE } from './view.ts';
-import { hourCharts } from './charts.ts';
-
-// Clases completas (no generadas) para que Tailwind las encuentre al compilar
-const FILL = { dry: 'bg-dry', maybe: 'bg-maybe', rain: 'bg-rain', wet: 'bg-wet' };
-
-const mm = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+import { LINEA_PUEDE, PISTA_HORAS, tarjetaDia, type Columna, type TarjetaDia, type Trozo } from './lluvia.ts';
+import { ICONOS, type NombreIcono } from '../components/interfaz/iconos.ts';
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string) {
   const node = document.createElement(tag);
@@ -53,162 +54,208 @@ export function coldIcon(className: string): SVGSVGElement {
   return svg;
 }
 
-const fill = (s: { level: keyof typeof FILL; wetRoad: boolean }) => FILL[s.wetRoad ? 'wet' : s.level];
+const SVG = 'http://www.w3.org/2000/svg';
 
-/** Nombre de un tramo o de una hora */
-function label(s: Pick<HourStatus, 'level' | 'wetRoad'>): string {
-  if (s.level === 'rain') return 'Lluvia';
-  if (s.level === 'maybe') return s.wetRoad ? 'Suelo mojado, puede llover' : 'Puede llover';
-  return s.wetRoad ? 'Suelo mojado' : 'Seco';
-}
-
-/** Fila de la tarjeta de respuesta: icono en su cuadrado, frase y consejo (rachas, frío) */
-function noteRow(icon: SVGSVGElement, title: string, advice?: string): HTMLElement {
-  const row = el('div', 'grid min-h-14 grid-cols-[28px_minmax(0,1fr)] items-center gap-x-3 border-t border-raya py-2');
-  const box = el('span', 'flex size-7 items-center justify-center rounded-[9px] bg-pastilla');
-  box.append(icon);
-  const text = el('div', 'flex flex-col gap-px');
-  text.append(el('p', 'text-base font-bold', title));
-  if (advice) text.append(el('p', 'text-sm leading-[1.35] text-gris', advice));
-  row.append(box, text);
-  return row;
-}
-
-function heroParts(v: Verdict): HTMLElement[] {
-  const headline = el('h2', 'titular', v.headline);
-  headline.id = 'respuesta';
-  const parts: HTMLElement[] = [headline, el('p', 'mb-1.5 text-base leading-[1.35] text-gris', v.detail)];
-  if (v.wind) parts.push(noteRow(windIcon('size-4 text-wind'), v.wind, v.windAdvice));
-  if (v.cold) parts.push(noteRow(coldIcon('size-4'), v.cold, v.coldAdvice));
-  return parts;
-}
-
-/** Barra del día: un trozo por tramo, con su anchura en horas, y las horas debajo */
-function bar(segs: Segment[], hours: HourStatus[]): HTMLElement {
-  const wrap = el('div', 'mt-2.5 lg:mt-1');
-  wrap.setAttribute('aria-hidden', 'true'); // la lista de debajo dice lo mismo
-  const track = el('div', 'flex h-7 gap-0.5 lg:h-10 lg:gap-[3px]');
-  for (const s of segs) {
-    const piece = el('div', `basis-0 rounded lg:rounded-lg ${fill(s)}`);
-    piece.style.flexGrow = String(endHour(s.to) - hourOf(s.from));
-    track.append(piece);
+/** Icono de línea (iconos.ts), del color del texto que lo rodea */
+export function icono(nombre: NombreIcono, tam = 24, trazo = 2): SVGSVGElement {
+  const svg = document.createElementNS(SVG, 'svg');
+  for (const [k, v] of Object.entries({ width: tam, height: tam, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': trazo, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) {
+    svg.setAttribute(k, String(v));
   }
+  svg.innerHTML = ICONOS[nombre];
+  return svg;
+}
 
-  const first = hourOf(hours[0].time);
-  const ticks = el('div', 'relative mt-2 h-4 text-[13px] leading-4 text-gris tabular-nums');
-  for (const hour of [first, 12, 18, 24]) {
-    if (hour !== first && hour !== 24 && (hour < first + 3 || hour > 21)) continue;
-    const shift = hour === first ? '' : hour === 24 ? '-translate-x-full' : '-translate-x-1/2';
-    const tick = el('span', `absolute whitespace-nowrap ${shift}`, `${hour} h`);
-    tick.style.left = `${(100 * (hour - first)) / (24 - first)}%`;
-    ticks.append(tick);
+/** Icono blanco en su círculo de color (clases c-* de interior.css) */
+function circulo(nombre: NombreIcono, tono: string): HTMLElement {
+  const span = el('span', `int-icono c-${tono}`);
+  span.append(icono(nombre));
+  return span;
+}
+
+/** «hasta las 20 h» sin que la «h» se quede sola en la línea de abajo */
+export const sinCorte = (texto: string) => texto.replace(/ h\b/g, '\u00a0h');
+
+/** Recuadro de aviso (rachas, frío) con su consejo, si lo hay */
+function recuadro(nombre: NombreIcono, tono: string, titulo: string, consejo?: string): HTMLElement {
+  const box = el('div', `int-recuadro r-${tono}`);
+  const textos = el('div', 'int-recuadro-textos');
+  textos.append(el('p', 'int-recuadro-titulo', sinCorte(titulo)));
+  if (consejo) textos.append(el('p', 'int-recuadro-texto', consejo));
+  box.append(circulo(nombre, tono), textos);
+  return box;
+}
+
+/** El consejo y, si hay rachas o frío, su recuadro */
+function consejo(v: Verdict, fuertes: boolean): HTMLElement[] {
+  const partes: HTMLElement[] = [el('p', 'll-consejo', v.detail)];
+  if (v.wind) partes.push(recuadro('rachas', fuertes ? 'fuertes' : 'rachas', v.wind, v.windAdvice));
+  if (v.cold) partes.push(recuadro('helada', 'frio', v.cold, v.coldAdvice));
+  return partes;
+}
+
+const pct = (x: number) => `${Math.round(x * 10000) / 100}%`;
+
+/** Trozos de la línea o de la franja de viento, en su sitio (con 3 px de hueco entre ellos) */
+function pista(clase: string, trozos: Trozo[]): HTMLElement {
+  const div = el('div', clase);
+  for (const t of trozos) {
+    const p = el('span', `ll-trozo t-${t.tono}`);
+    p.style.left = pct(t.desde);
+    p.style.width = `calc(${pct(t.ancho)} - 3px)`;
+    div.append(p);
   }
-  wrap.append(track, ticks);
+  return div;
+}
+
+function lineaDia(t: TarjetaDia): HTMLElement {
+  const wrap = el('div', 'll-linea');
+  wrap.setAttribute('role', 'img');
+  wrap.setAttribute('aria-label', t.resumen);
+  const marcas = el('div', 'll-marcas');
+  for (const h of t.marcas) {
+    const m = el('span', h === t.primera ? 'ini' : h === 24 ? 'fin' : '', `${h} h`);
+    m.style.left = pct((h - t.primera) / (24 - t.primera));
+    marcas.append(m);
+  }
+  wrap.append(pista('ll-dia', t.linea), pista('ll-viento', t.viento), marcas);
   return wrap;
 }
 
-function row(mark: Element, when: string, text: string, extra = ''): HTMLElement {
-  const li = el('li', 'flex flex-wrap items-center gap-x-2.5 gap-y-0.5');
-  li.append(
-    mark,
-    el('span', 'w-[84px] flex-none font-bold tabular-nums', when),
-    el('span', 'min-w-[5em] flex-1', text),
-    el('span', 'flex-none text-gris tabular-nums', extra),
-  );
-  return li;
-}
-
-/** Los tramos con algo que decir; si todo el día es seco, una sola línea */
-function list(segs: Segment[], hours: HourStatus[]): HTMLElement {
-  const ul = el('ul', 'mt-2.5 space-y-2 lg:mt-1.5');
-  const mark = (s: Segment) => el('span', `size-3.5 flex-none rounded ${fill(s)}`);
-  const hoursText = (s: { from: string; to: string }) => range(s).replace('de ', '');
-  for (const s of segs) {
-    const dry = s.level === 'dry' && !s.wetRoad;
-    if (dry && segs.length > 1) continue;
-    const extra = s.level === 'rain' && s.rainMm > 0 ? `${mm.format(s.rainMm)} mm` : dry || s.level === 'dry' ? '' : `${s.maxProb} %`;
-    ul.append(row(mark(s), hoursText(s), dry ? 'Sin lluvia prevista' : label(s), extra));
-  }
-  for (const w of windSpells(hours)) {
-    ul.append(row(windIcon('size-3.5 flex-none text-wind'), hoursText(w), gustText(w)));
-  }
-  for (const c of coldSpells(hours)) {
-    ul.append(row(coldIcon('size-3.5 flex-none'), hoursText(c), `${coldText(c)}: puede haber hielo`));
+function lista(t: TarjetaDia): HTMLElement {
+  const ul = el('ul', 'll-lista');
+  for (const f of t.filas) {
+    const li = el('li', 'll-fila');
+    const textos = el('div', 'll-fila-textos');
+    textos.append(el('p', 'll-fila-titulo', f.titulo), el('p', 'll-fila-horas', f.horas));
+    li.append(circulo(f.icono, f.tono), textos);
+    if (f.extra) li.append(el('span', 'll-fila-extra', f.extra));
+    ul.append(li);
   }
   return ul;
 }
 
-/** Tabla plegada con todas las horas: lluvia, probabilidad y racha */
-function hourTable(day: string, hours: HourStatus[], open: boolean): HTMLElement {
-  const details = el('details', 'mt-2 text-sm lg:col-start-2 lg:mt-0');
-  details.dataset.day = day;
-  details.open = open;
-  details.append(el('summary', 'cursor-pointer py-2.5 text-gris hover:text-tinta', 'Ver hora a hora'));
-
-  const table = el('table', 'w-full text-left tabular-nums');
-  const head = el('tr', 'text-gris');
-  for (const [i, text] of ['Hora', 'Estado', 'mm', 'Prob.', 'Racha', 'Temp.'].entries()) {
-    const th = el('th', `py-1.5 font-medium ${i > 1 ? 'pl-2 text-right' : ''}`, text);
-    th.scope = 'col';
-    head.append(th);
-  }
-  const thead = el('thead');
-  thead.append(head);
-  const body = el('tbody');
-  for (const s of hours) {
-    const tr = el('tr', 'border-t border-raya');
-    const hour = el('th', 'py-1.5 pr-2 font-bold whitespace-nowrap', `${hourOf(s.time)} h`);
-    hour.scope = 'row';
-    tr.append(hour, el('td', 'py-1.5', label(s)));
-    const gust = s.gustKmh === null ? '–' : String(Math.round(s.gustKmh));
-    tr.append(el('td', 'pl-2 text-right', s.rainMm > 0 ? mm.format(s.rainMm) : '–'));
-    tr.append(el('td', 'pl-2 text-right whitespace-nowrap', s.rainProb === null ? '–' : `${s.rainProb} %`));
-    tr.append(el('td', `pl-2 text-right ${s.wind === 'calm' ? '' : 'font-bold text-wind'}`, gust));
-    tr.append(el('td', `pl-2 text-right whitespace-nowrap ${s.cold ? 'font-bold' : ''}`, s.tempC === null ? '–' : degrees(s.tempC)));
-    body.append(tr);
-  }
-  table.append(thead, body);
-  const charts = hourCharts(hours);
-  if (charts) details.append(charts);
-  // Con zoom (o pantallas muy estrechas) las 6 columnas no caben: la tabla se desplaza sola, no la página
-  const scroll = el('div', 'overflow-x-auto');
-  scroll.append(table);
-  details.append(scroll, el('p', 'mt-2 text-xs text-gris', 'Racha máxima en km/h. Temperatura: la más baja de la hora.'));
-  return details;
+/** Una hora del hora a hora: un botón que se pulsa */
+function botonHora(c: Columna, elegida: boolean): HTMLButtonElement {
+  const b = el('button', 'll-hora');
+  b.type = 'button';
+  b.dataset.time = c.time;
+  b.setAttribute('aria-pressed', String(elegida));
+  b.setAttribute('aria-label', c.etiqueta);
+  const barra = el('span', 'll-barra');
+  const relleno = el('span', `ll-relleno t-${c.tono}`);
+  relleno.style.height = `max(4px, ${pct(c.alto)})`;
+  barra.append(relleno);
+  const racha = el('span', `ll-racha${c.viento ? ` v-${c.viento}` : ''}`);
+  racha.append(icono('rachas', 13, 2.2), c.racha);
+  b.append(el('span', 'll-hora-h', c.hora), el('span', 'll-hora-p', c.probabilidad), barra, el('span', 'll-hora-t', c.temperatura), racha);
+  return b;
 }
 
-function daySection(title: string, day: string, hours: HourStatus[], open: boolean, note?: string): HTMLElement {
-  // En PC, una fila: nombre y fecha | barra | leyenda (y la tabla plegada bajo la barra)
-  const section = el('section', 'rounded-tarjeta bg-tarjeta p-4 lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)_17.5rem] lg:items-start lg:gap-x-8 lg:p-5');
-  const head = el('div');
-  // h3: van bajo «Por qué» (h2)
-  const h2 = el('h3', 'text-xl font-extrabold [font-stretch:125%] lg:text-[26px] lg:leading-tight', title);
-  // El espacio separa «Hoy» de la fecha también para el lector de pantalla (si no, lee «Hoyjueves»)
-  h2.append(' ', el('span', 'ml-1 text-sm font-normal text-gris lg:mt-0.5 lg:ml-0 lg:block', dayLabel(day)));
-  head.append(h2);
-  if (note) head.append(el('p', 'mt-1 text-sm text-gris', note));
-  const segs = segments(hours);
-  section.append(head, bar(segs, hours), list(segs, hours), hourTable(day, hours, open));
+function detalle(c: Columna): HTMLElement[] {
+  const arriba = el('div', 'll-detalle-arriba');
+  arriba.append(el('p', 'll-detalle-hora', c.hora), el('p', `ll-detalle-estado e-${c.tono}`, c.estado));
+  const datos = el('dl', 'll-detalle-datos');
+  for (const [k, v] of [
+    ['Lluvia', c.detalle.lluvia],
+    ['Probabilidad', c.detalle.probabilidad],
+    ['Racha', c.detalle.racha],
+    ['Mínima', c.detalle.minima],
+  ]) {
+    const d = el('div');
+    d.append(el('dt', '', `${k}:`), ' ', el('dd', '', v));
+    datos.append(d);
+  }
+  return [arriba, datos];
+}
+
+/** «Ver hora a hora»: el botón que lo abre y, debajo, las columnas y el detalle */
+function horaAHora(t: TarjetaDia, estado: { abierto: boolean; elegida?: string }): HTMLElement[] {
+  const id = `horas-${t.dia}`;
+  const boton = el('button', 'int-boton int-boton-claro ll-ver');
+  boton.type = 'button';
+  boton.dataset.verHoras = t.dia;
+  boton.setAttribute('aria-expanded', String(estado.abierto));
+  boton.setAttribute('aria-controls', id);
+  const etiqueta = el('span', '', estado.abierto ? 'Ocultar hora a hora' : 'Ver hora a hora');
+  boton.append(etiqueta, icono('abajo', 16, 2.4));
+
+  const caja = el('div', 'll-horas');
+  caja.id = id;
+  caja.hidden = !estado.abierto;
+  const elegida = t.columnas.find((c) => c.time === estado.elegida) ?? t.columnas[0];
+  const fila = el('div', 'll-columnas');
+  fila.style.setProperty('--linea', String(LINEA_PUEDE));
+  const botones = t.columnas.map((c) => botonHora(c, c === elegida));
+  fila.append(...botones);
+  const info = el('div', 'll-detalle');
+  info.setAttribute('aria-live', 'polite');
+  info.append(...detalle(elegida));
+  caja.append(el('p', 'll-pista', PISTA_HORAS), fila, info);
+
+  for (const b of botones) {
+    b.addEventListener('click', () => {
+      for (const o of botones) o.setAttribute('aria-pressed', String(o === b));
+      const c = t.columnas.find((x) => x.time === b.dataset.time)!;
+      info.replaceChildren(...detalle(c));
+    });
+  }
+  boton.addEventListener('click', () => {
+    const abrir = boton.getAttribute('aria-expanded') !== 'true';
+    boton.setAttribute('aria-expanded', String(abrir));
+    etiqueta.textContent = abrir ? 'Ocultar hora a hora' : 'Ver hora a hora';
+    caja.hidden = !abrir;
+    // La hora elegida, a la vista (mañana tiene 18 columnas)
+    if (abrir) fila.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
+  return [boton, caja];
+}
+
+function tarjeta(titulo: string, t: TarjetaDia, estado: { abierto: boolean; elegida?: string }, nota?: string): HTMLElement {
+  const section = el('section', 'll-tarjeta');
+  section.dataset.day = t.dia;
+  const h2 = el('h2', 'll-tarjeta-titulo', titulo);
+  h2.id = `dia-${t.dia}`;
+  section.setAttribute('aria-labelledby', h2.id);
+  const cabeza = el('div');
+  cabeza.append(h2, el('p', 'll-tarjeta-fecha', t.fecha));
+  if (nota) cabeza.append(el('p', 'll-nota', nota));
+  section.append(cabeza, lineaDia(t), lista(t), ...horaAHora(t, estado));
   return section;
 }
 
 /**
- * Pinta la respuesta en `hero` y los días en `days`, y pone el estado en el <body> (color de la
- * pantalla). `now` es la hora actual de la zona ("YYYY-MM-DDTHH:00"). Devuelve la respuesta (para compartirla).
+ * Pinta el titular en `titular`, el consejo en `arriba` y los días en `dias`. `now`: la hora
+ * actual de la zona ("YYYY-MM-DDTHH:00"). Lo abierto y la hora elegida siguen igual al repintar
+ * (cada hora o al actualizar). Devuelve la respuesta (para compartirla).
  */
-export function renderForecast(hero: HTMLElement, days: HTMLElement, forecast: Forecast, now: string): Verdict {
+export function renderForecast(
+  titular: HTMLElement,
+  arriba: HTMLElement,
+  dias: HTMLElement,
+  forecast: Forecast,
+  now: string,
+): Verdict {
   const view = selectView(assess(forecast.hours, zoneById(forecast.zoneId)?.gusts), now);
   const v = verdict(view);
-  // Al repintar (cada hora o al actualizar), las tablas abiertas siguen abiertas
-  const open = new Set([...days.querySelectorAll<HTMLDetailsElement>('details[open]')].map((d) => d.dataset.day));
+  const antes = new Map(
+    [...dias.querySelectorAll<HTMLElement>('[data-day]')].map((s) => [
+      s.dataset.day,
+      {
+        abierto: s.querySelector('[data-ver-horas]')?.getAttribute('aria-expanded') === 'true',
+        elegida: s.querySelector<HTMLElement>('.ll-hora[aria-pressed="true"]')?.dataset.time,
+      },
+    ]),
+  );
+  const estado = (d: string) => antes.get(d) ?? { abierto: false };
 
-  const sections = [daySection('Hoy', view.today.day, view.today.hours, open.has(view.today.day))];
+  const tarjetas = [tarjeta('Hoy', tarjetaDia(view.today.day, view.today.hours), estado(view.today.day))];
   if (view.tomorrow) {
-    sections.push(daySection('Mañana', view.tomorrow.day, view.tomorrow.hours, open.has(view.tomorrow.day), TOMORROW_NOTE));
+    tarjetas.push(tarjeta('Mañana', tarjetaDia(view.tomorrow.day, view.tomorrow.hours), estado(view.tomorrow.day), TOMORROW_NOTE));
   }
-
-  document.body.dataset.state = v.level;
-  hero.replaceChildren(...heroParts(v));
-  days.replaceChildren(...sections);
+  const fuertes = !!v.wind?.startsWith('Rachas fuertes');
+  titular.textContent = sinCorte(v.headline);
+  arriba.replaceChildren(...consejo(v, fuertes));
+  dias.replaceChildren(...tarjetas);
   return v;
 }

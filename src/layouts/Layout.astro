@@ -16,6 +16,11 @@ interface Props {
   interfaz?: boolean;
   /** La portada con paisaje: sus colores (portada.css) y la hora del día antes de pintar (public/portada.js) */
   portada?: boolean;
+  /**
+   * Páginas interiores con el paisaje en la cabecera (layouts/Interior.astro, 0.23.0): como la
+   * portada, la hora del día antes de pintar (public/portada.js)
+   */
+  interior?: boolean;
 }
 
 const {
@@ -24,6 +29,7 @@ const {
   theme,
   interfaz = false,
   portada = false,
+  interior = false,
   description = 'Lluvia y rachas de viento hora a hora en Barcelona y alrededores pensadas para ir en moto: si llueve, si puede llover, si el suelo sigue mojado, si sopla fuerte y si puede haber hielo.',
 } = Astro.props;
 
@@ -59,7 +65,7 @@ const ogImage = new URL('/og.png', Astro.site);
     <link rel="manifest" href="/manifest.webmanifest" />
     <slot name="head" />
     <!-- Barra del sistema del color de la pantalla (--color-hero en global.css). La portada la cambia (scripts/portada.ts) -->
-    {portada ? (
+    {portada || interior ? (
       <>
         <meta name="theme-color" content="#1b62a6" />
         <script is:inline src="/portada.js"></script>
@@ -83,7 +89,7 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta property="og:image:alt" content="diademoto.com: ¿Llueve hoy? Para ir en moto por Barcelona y alrededores" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body class:list={['min-h-dvh font-sans antialiased', portada ? 'portada' : interfaz ? 'bg-fondo text-tinta' : 'bg-hero text-hero-fg']} data-theme={theme}>
+  <body class:list={['min-h-dvh font-sans antialiased', portada ? 'portada' : interior ? 'interior' : interfaz ? 'bg-fondo text-tinta' : 'bg-hero text-hero-fg']} data-theme={theme}>
     <Mudanza />
     <slot />
   </body>

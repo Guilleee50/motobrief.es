@@ -1,0 +1,370 @@
+/*
+ * Lluvia (/lluvia y la página de cada zona), 0.23.0: maquetas lluvia-*.html de ~/diseno-diademoto.
+ * La plantilla y los colores (--lluvia, --rachas...), en interior.css. Lo pinta src/lib/render.ts.
+ */
+
+/* Arriba: consejo, avisos y hora de la previsión. En iPad y PC, a 760 px como mucho */
+.ll-arriba {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 760px;
+}
+.ll-consejo {
+  font-size: 18px;
+  line-height: 1.5;
+}
+@media (min-width: 700px) {
+  .ll-consejo { font-size: 17px; }
+  .ll-arriba .int-recuadro-titulo { font-size: 18px; }
+  .ll-arriba .int-recuadro-texto { font-size: 15px; }
+}
+.ll-hora-prevision {
+  font-size: 15px;
+  color: var(--color-gris);
+}
+.ll-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+/* Hoy y Mañana: una debajo de otra; en iPad y PC, lado a lado */
+.ll-dias {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+.ll-dias:empty { display: none; }
+@media (min-width: 700px) {
+  .ll-dias {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+.ll-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 18px;
+  border: 1.5px solid var(--color-raya);
+  border-radius: 24px;
+}
+@media (min-width: 1100px) {
+  .ll-tarjeta { padding: 24px; }
+}
+.ll-tarjeta-titulo {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.ll-tarjeta-fecha {
+  margin-top: 2px !important;
+  font-size: 16px;
+  color: var(--color-gris);
+}
+.ll-nota {
+  margin-top: 8px !important;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--nota-manana);
+}
+
+/* La línea del día, la franja del viento y las horas */
+.ll-linea {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ll-dia,
+.ll-viento {
+  position: relative;
+  height: 30px;
+}
+.ll-viento {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--pista);
+}
+.ll-trozo {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 8px;
+}
+.ll-viento .ll-trozo { border-radius: 4px; }
+.t-lluvia { background: var(--lluvia); }
+.t-puede { background: var(--puede); }
+.t-seco { background: var(--seco); }
+.t-rachas { background: var(--rachas); }
+.t-fuertes { background: var(--fuertes); }
+.t-mojado { background: repeating-linear-gradient(135deg, var(--mojado) 0 6px, var(--mojado-claro) 6px 12px); }
+.ll-marcas {
+  position: relative;
+  height: 18px;
+  font-size: 14px;
+  line-height: 18px;
+  color: var(--color-gris);
+  font-variant-numeric: tabular-nums;
+}
+.ll-marcas span {
+  position: absolute;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.ll-marcas .ini { transform: none; }
+.ll-marcas .fin { transform: translateX(-100%); }
+
+/* La lista */
+.ll-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ll-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ll-fila-textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.ll-fila-titulo {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.ll-fila-horas {
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--color-gris);
+}
+.ll-fila-extra {
+  flex: none;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-gris);
+  font-variant-numeric: tabular-nums;
+}
+
+/* «Ver hora a hora» */
+.ll-ver svg { transition: transform 0.2s; }
+.ll-ver[aria-expanded="true"] svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .ll-ver svg { transition: none; }
+}
+.ll-horas {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ll-pista {
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--color-gris);
+}
+/*
+ * Una columna por hora. Con muchas horas (mañana, de 6 a 24 h), la fila se desplaza en
+ * horizontal: la página no. La línea discontinua del 40 % cruza todas las columnas.
+ */
+.ll-columnas {
+  --alto-barra: 90px;
+  display: flex;
+  gap: 6px;
+  margin: 0 -4px;
+  padding: 2px 4px 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+}
+.ll-hora {
+  position: relative;
+  display: flex;
+  flex: 1 0 58px;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 58px;
+  max-width: 92px;
+  min-height: 44px;
+  padding: 10px 2px 8px;
+  border: 1.5px solid var(--contorno);
+  border-radius: 16px;
+  background: var(--hoja);
+  color: var(--color-tinta);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  scroll-snap-align: start;
+  cursor: pointer;
+}
+.ll-hora[aria-pressed="true"] {
+  border: 2px solid var(--lluvia);
+  padding: 9.5px 1.5px 7.5px;
+  background: var(--seleccion);
+}
+.ll-hora-h { font-size: 16px; font-weight: 600; }
+.ll-hora-p { font-size: 14px; color: var(--color-gris); }
+.ll-hora-t { font-size: 16px; font-weight: 500; }
+.ll-barra {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: 22px;
+  height: var(--alto-barra);
+}
+/* La línea del 40 %: la dibuja cada barra, un poco más ancha que su columna para que se vea seguida */
+.ll-barra::before {
+  content: "";
+  position: absolute;
+  left: -40px;
+  right: -40px;
+  bottom: calc(var(--linea) * var(--alto-barra));
+  border-top: 1.5px dashed var(--linea-40);
+}
+.ll-hora:first-child .ll-barra::before { left: -22px; }
+.ll-hora:last-child .ll-barra::before { right: -22px; }
+.ll-relleno {
+  position: relative;
+  width: 100%;
+  border-radius: 6px;
+}
+.ll-racha {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 14px;
+  color: var(--color-gris);
+}
+.ll-racha.v-rachas { color: var(--rachas); font-weight: 600; }
+.ll-racha.v-fuertes { color: var(--fuertes); font-weight: 600; }
+
+.ll-detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--suave);
+}
+.ll-detalle-arriba {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ll-detalle-hora { font-size: 22px; font-weight: 600; }
+.ll-detalle-estado { font-size: 18px; font-weight: 600; text-align: right; }
+.e-lluvia { color: var(--lluvia); }
+.e-puede { color: var(--puede); }
+.e-mojado { color: var(--mojado); }
+.e-seco { color: var(--seco); }
+@media (prefers-color-scheme: dark) {
+  .e-mojado { color: #9db8a9; }
+}
+.ll-detalle-datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: 0;
+  font-size: 16px;
+  color: var(--color-gris);
+}
+.ll-detalle-datos dt,
+.ll-detalle-datos dd { display: inline; margin: 0; }
+.ll-detalle-datos dd { color: var(--color-tinta); font-weight: 600; }
+
+/* Abajo: zona, compartir, Ida y vuelta e instalar. En iPad y PC, a 760 px como mucho */
+.ll-abajo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 760px;
+}
+.ll-botones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ll-estado-compartir {
+  font-size: 15px;
+  color: var(--color-gris);
+}
+.ll-estado-compartir:empty { display: none; }
+.ll-zonas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ll-zonas a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--color-raya);
+  border-radius: 22px;
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.ll-zonas a[aria-current="page"] {
+  border-color: var(--color-tinta);
+  background: var(--color-tinta);
+  color: var(--hoja);
+}
+.ll-ida {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--fondo-probadores);
+  text-decoration: none;
+}
+.ll-ida-titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.ll-ida-texto {
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--texto-probadores);
+}
+.ll-instalar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border: 1.5px solid var(--color-raya);
+  border-radius: 20px;
+}
+.ll-instalar-titulo { font-size: 18px; font-weight: 600; }
+.ll-instalar-texto { font-size: 16px; line-height: 1.4; color: var(--color-gris); }
+.ll-instalar-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.ll-instalar .int-boton { min-height: 44px; }
+.ll-ahora-no {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--color-gris);
+  font-weight: 600;
+  cursor: pointer;
+}

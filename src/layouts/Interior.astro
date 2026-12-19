@@ -1,0 +1,85 @@
+---
+// Plantilla de las páginas interiores (0.23.0, diseño «Lluvia» y «Cómo funciona» de
+// ~/diseno-diademoto): cabecera baja con el paisaje de la portada (sus colores siguen la hora y,
+// donde hay previsión, la lluvia), «Inicio», el título en Barlow cursiva 800 y el dibujo del
+// tiempo; una hoja blanca que sube sobre la cabecera; y un pie azul con el pollito asomando, los
+// enlaces y de dónde salen los datos. Estilos en src/styles/interior.css. Sin style="" ni scripts
+// en línea: la CSP no los deja.
+//
+// Slots: "cabecera" (lo que va bajo «Inicio»: el título), "dibujo" (el del tiempo, arriba a la
+// derecha), el contenido de la hoja y "fuentes" (la frase del pie; por defecto, la de Open-Meteo).
+import '../styles/interior.css';
+import Layout from './Layout.astro';
+import Paisaje from '../components/portada/Paisaje.astro';
+import Icono from '../components/interfaz/Icono.astro';
+import { version } from '../../package.json';
+import titularWoff2 from '../assets/portada/letra/barlow-latin-800-italic.woff2?url';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** La página en la que se está: su enlace no sale en el pie */
+  actual?: string;
+  /** Hoja más ancha con índice a un lado (Cómo funciona) */
+  ancha?: boolean;
+}
+const { title, description, actual, ancha = false } = Astro.props;
+
+const ENLACES = [
+  { ruta: '/como-funciona', texto: 'Cómo funciona y privacidad' },
+  { ruta: '/hoja-de-ruta', texto: 'Hoja de ruta' },
+  { ruta: '/logs', texto: 'Novedades' },
+  { ruta: '/beta', texto: 'Probadores' },
+].filter((e) => e.ruta !== actual);
+---
+<Layout title={title} description={description} interior>
+  <link slot="head" rel="preload" as="font" type="font/woff2" href={titularWoff2} crossorigin />
+  <header class="int-cabecera">
+    <Paisaje />
+    <slot name="dibujo" />
+    <div class="int-textos">
+      <a href="/" class="int-inicio"><Icono nombre="atras" tam={18} trazo={2.4} />Inicio</a>
+      <slot name="cabecera" />
+    </div>
+  </header>
+
+  <div class:list={['int-hoja', ancha && 'int-hoja-ancha']}>
+    <slot />
+  </div>
+
+  <div class="int-pie">
+    {/* El pollito: el cuerpo detrás del pie y las alas delante (como en la portada). El disfraz lo pone el script */}
+    <img data-pollito="cuerpo" class="int-pollito" alt="" width="600" height="600" hidden />
+    <footer class="int-pie-dentro">
+      <nav aria-label="Sobre diademoto" class="int-pie-enlaces">
+        {ENLACES.map((e) => <a href={e.ruta}>{e.texto}</a>)}
+      </nav>
+      <p class="feliz-navidad int-pie-texto">🎄 Feliz Navidad. Por las mañanas, ojo con el hielo.</p>
+      <p class="int-pie-texto">
+        <slot name="fuentes">
+          Previsión de <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>
+          (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
+          con el modelo AROME de Météo-France. Es una previsión: mira el cielo antes de salir.
+        </slot>
+      </p>
+      <p class="int-pie-texto">
+        Hecho en Barcelona por <a href="https://guillermojaume.dev/">Guillermo</a> ·
+        <a href="/logs">v{version} · en pruebas</a> · Contacto: Discord <b>guilleee50</b>
+      </p>
+    </footer>
+    <img data-pollito="alas" class="int-pollito int-pollito-alas" alt="" width="600" height="600" hidden />
+  </div>
+</Layout>
+
+<script>
+  // El pollito, con gorro del 1 de diciembre al 6 de enero (?fecha=AAAA-MM-DD para probar)
+  import { disfraz } from '../lib/escena';
+  import { fechaDeHoy } from '../lib/navidad';
+  import { POLLITO } from '../scripts/dibujos';
+
+  const pollito = POLLITO[disfraz(fechaDeHoy(location.search))];
+  for (const img of document.querySelectorAll<HTMLImageElement>('[data-pollito]')) {
+    img.src = img.dataset.pollito === 'alas' ? pollito.alas : pollito.cuerpo;
+    img.hidden = false;
+  }
+</script>

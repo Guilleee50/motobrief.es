@@ -3,6 +3,7 @@
 
 Uso:
     python3 tools/umbrales-probabilidad.py [--desde 2025-12-01] [--hasta 2026-11-30] [--datos DIR]
+                                            [--dias src/data/acierto-dias.json]
 
 Usa los mismos datos y la misma descarga que tools/comparar-modelos.py (mm de AROME HD y
 probabilidad de best_match de la Historical Forecast API de Open-Meteo; pluviómetros de
@@ -14,8 +15,12 @@ Para cada combinación (lluvia desde P1 %, puede llover desde P2 %) da:
 - Seco: de las horas que se dan por secas, en cuántas llovió (te mojas sin aviso)
 - Días (de 6 a 23 h, hora local): días con aviso (lluvia o puede llover) en los que no llovió
   nada y días con lluvia sin ningún aviso. Es lo que nota quien mira la web cada mañana.
+
+Con --dias, escribe además cada día con lluvia y si tuvo aviso con los umbrales de la web
+(--lluvia y --puede, 90 y 40 %): son los puntos de «Cuánto acierta» en /como-funciona.
 """
 import argparse
+import json
 import importlib.util
 from datetime import datetime
 from pathlib import Path
@@ -33,6 +38,9 @@ def main():
     ap.add_argument('--desde', default='2025-12-01')
     ap.add_argument('--hasta', default='2026-11-30')
     ap.add_argument('--datos', default='/tmp/motobrief-comparar', type=Path)
+    ap.add_argument('--dias', type=Path, help='JSON con los días de lluvia y si tuvieron aviso')
+    ap.add_argument('--lluvia', type=int, default=90, help='umbral de «Lluvia» de la web (THRESHOLDS.rainProb)')
+    ap.add_argument('--puede', type=int, default=40, help='umbral de «Puede llover» de la web (THRESHOLDS.maybeProb)')
     args = ap.parse_args()
 
     m, obs_raw = cm.download(args.desde, args.hasta, args.datos)
@@ -84,6 +92,19 @@ def main():
             print(f'{name(rain_p):>6} {name(maybe_p):>5} | {len(warned):8d} {hits / len(rained):7.0%} {fa / len(warned):6.0%} {csi:4.2f} | '
                   f'{len(maybe):7d} {maybe_ok:6.0%} | {dry_wet:9.1%} | {len(warn_days):10d} {len(warn_days - rain_days):10d} '
                   f'{len(rain_days - warn_days):16d}')
+
+    if args.dias:
+        warn_days = {local[h].date() for h in day_hours
+                     if mm(h) >= RAIN_MM or bm_p[h] >= args.puede or bm_p[h] >= args.lluvia}
+        dias = [{'fecha': d.isoformat(), 'aviso': d in warn_days} for d in sorted(rain_days)]
+        out = {
+            'desde': args.desde,
+            'hasta': args.hasta,
+            'umbrales': {'lluvia': args.lluvia, 'puede': args.puede, 'mm': RAIN_MM},
+            'dias': dias,
+        }
+        args.dias.write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n')
+        print(f'\n{args.dias}: {len(dias)} días con lluvia, {sum(not d["aviso"] for d in dias)} sin aviso')
 
 
 if __name__ == '__main__':

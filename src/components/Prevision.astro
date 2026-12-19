@@ -1,10 +1,15 @@
 ---
-// Lluvia (la herramienta de siempre) con la plantilla común (layouts/Herramienta.astro): /lluvia
-// (Barcelona, o la zona guardada en este navegador) y la página de cada zona (/sabadell...). La
-// respuesta va en la tarjeta de arriba; la barra, los tramos y «Ver hora a hora» de hoy y mañana,
-// en «Por qué» (src/lib/render.ts). Ver src/lib/zones.ts y src/lib/zone-choice.ts.
-import Herramienta from '../layouts/Herramienta.astro';
+// Lluvia (0.23.0, diseño de ~/diseno-diademoto): /lluvia (Barcelona, o la zona guardada en este
+// navegador) y la página de cada zona (/sabadell...). Plantilla de las páginas interiores
+// (layouts/Interior.astro): en la cabecera, la respuesta que ya calcula la web (verdict.ts) con su
+// dibujo y el paisaje de la hora y la lluvia (escena.ts, como la portada); debajo, el consejo y los
+// avisos, Hoy y Mañana con su «Ver hora a hora» (src/lib/render.ts y lluvia.ts) y lo de siempre:
+// zona, compartir, Ida y vuelta e instalar. Ver src/lib/zones.ts y src/lib/zone-choice.ts.
+import '../styles/lluvia.css';
+import Interior from '../layouts/Interior.astro';
+import Icono from './interfaz/Icono.astro';
 import { zonePath, zonesForPicker, type Zone } from '../lib/zones';
+import { TIEMPO } from '../scripts/dibujos';
 
 interface Props {
   zone: Zone;
@@ -16,75 +21,88 @@ interface Props {
 
 const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, description } = Astro.props;
 ---
-<Herramienta id="lluvia" title={title} description={description}>
-  <Fragment slot="titulo">Lluvia en <span data-zone-name>{zone.name}</span></Fragment>
+<Interior title={title} description={description}>
+  <img slot="dibujo" data-dibujo class="int-dibujo" src={TIEMPO.dia} alt="" width="480" height="480" hidden />
+  <Fragment slot="cabecera">
+    <p class="int-antetitulo"><span data-zone-name>{zone.name}</span>, ahora</p>
+    <h1 id="respuesta" data-titular class="int-titulo"><span class="hueco" aria-hidden="true"></span><span class="sr-only">Lluvia en {zone.name}</span></h1>
+  </Fragment>
 
-  <div slot="respuesta" id="verdict" data-zone={zone.id} data-home={home ? '' : undefined} class="flex flex-col gap-2 pb-2.5">
-    <p class="flex flex-col gap-2" aria-hidden="true"><span class="hueco"></span><span class="hueco w-[16em]!"></span></p>
-    <p data-cargando role="status" class="text-sm text-gris">Cargando la previsión…</p>
-    <noscript><p class="text-base">Hace falta JavaScript para ver la previsión.</p></noscript>
-  </div>
-
-  <section aria-labelledby="porque" class="flex flex-col gap-2">
-    <h2 id="porque" class="titulo-grupo ml-1">Por qué</h2>
-    <div id="days" class="flex flex-col gap-2 empty:hidden"></div>
-    <div class="flex flex-col gap-2">
-      <button
-        data-zone-toggle
-        type="button"
-        aria-expanded="false"
-        aria-controls="zonas"
-        class="min-h-11 cursor-pointer self-start py-3 text-left text-sm font-bold underline underline-offset-2"
-      ><span data-zone-name>{zone.name}</span> · Cambiar de zona</button>
-      {/* Enlaces de verdad: los buscadores encuentran la página de cada zona */}
-      <nav id="zonas" data-zone-list aria-label="Zonas" class="hidden flex-wrap gap-2">
-        {zonesForPicker().map((z) => (
-          <a href={zonePath(z)} data-zone-id={z.id} class="flex min-h-11 items-center rounded-full bg-tarjeta px-3.5 text-sm font-semibold aria-[current=page]:bg-tinta aria-[current=page]:text-fondo">{z.name}</a>
-        ))}
-      </nav>
+  <section class="ll-arriba" aria-labelledby="respuesta">
+    <div id="verdict" data-zone={zone.id} data-home={home ? '' : undefined} class="ll-arriba">
+      <p class="flex flex-col gap-2" aria-hidden="true"><span class="int-hueco"></span><span class="int-hueco w-[16em]"></span></p>
+      <p data-cargando role="status" class="int-gris">Cargando la previsión…</p>
+      <noscript><p>Hace falta JavaScript para ver la previsión.</p></noscript>
     </div>
+    <p data-respuesta-hora class="ll-hora-prevision" aria-live="polite"></p>
   </section>
 
-  {/* Aviso de instalar: lo enseña el script si este navegador puede (ver lib/install.ts) */}
-  <section id="install" class="hidden flex-col gap-1 rounded-tarjeta bg-tarjeta p-4" aria-label="Instalar diademoto">
-    <p class="text-base font-extrabold">Tenla a mano</p>
-    <p data-install-text class="text-sm leading-[1.35] text-gris"></p>
-    <div class="mt-2 flex flex-wrap gap-2">
-      <button data-install-go type="button" class="hidden min-h-11 cursor-pointer rounded-full bg-tinta px-4 font-bold text-fondo">Instalar</button>
-      <button data-install-no type="button" class="min-h-11 cursor-pointer rounded-full px-3 font-bold text-gris">Ahora no</button>
+  <div id="days" class="ll-dias"></div>
+
+  <section class="ll-abajo" aria-label="Más">
+    <div class="ll-botones">
+      <button data-zone-toggle type="button" aria-expanded="false" aria-controls="zonas" class="int-boton int-boton-borde">
+        <Icono nombre="ubicacion" tam={16} />Cambiar de zona
+      </button>
+      <button data-share type="button" class="int-boton int-boton-oscuro"><Icono nombre="compartir" tam={16} />Compartir</button>
     </div>
+    <p data-share-status class="ll-estado-compartir" aria-live="polite"></p>
+    {/* Enlaces de verdad: los buscadores encuentran la página de cada zona */}
+    <nav id="zonas" data-zone-list aria-label="Zonas" class="ll-zonas" hidden>
+      {zonesForPicker().map((z) => (
+        <a href={zonePath(z)} data-zone-id={z.id}>{z.name}</a>
+      ))}
+    </nav>
+
+    {/* Ida y vuelta: a los probadores, la de verdad; al resto, qué es (rutaPublica en lib/herramientas.ts) */}
+    <a data-ida href="/ida-y-vuelta" class="ll-ida">
+      <span class="int-icono c-ida"><Icono nombre="ida-y-vuelta" tam={24} trazo={2} /></span>
+      <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span class="ll-ida-titulo">Ida y vuelta<Icono nombre="candado" tam={15} /><span class="sr-only">, solo para probadores</span></span>
+        <span class="ll-ida-texto">Tu salida y tu vuelta. De momento, solo para probadores.</span>
+      </span>
+    </a>
+
+    {/* Aviso de instalar: lo enseña el script si este navegador puede (ver lib/install.ts) */}
+    <section id="install" class="ll-instalar" aria-label="Instalar diademoto" hidden>
+      <p class="ll-instalar-titulo">Tenla a mano</p>
+      <p data-install-text class="ll-instalar-texto"></p>
+      <div class="ll-instalar-botones">
+        <button data-install-go type="button" class="int-boton int-boton-oscuro" hidden>Instalar</button>
+        <button data-install-no type="button" class="ll-ahora-no">Ahora no</button>
+      </div>
+    </section>
   </section>
-  <div id="share" class="hidden flex-wrap items-center gap-3">
-    <button data-share type="button" class="min-h-11 cursor-pointer rounded-full bg-tarjeta px-4 font-bold">Compartir la previsión</button>
-    <p data-share-status class="text-sm text-gris" aria-live="polite"></p>
-  </div>
 
   <Fragment slot="fuentes">
-    Previsión de <a class="underline underline-offset-2" href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
-    (<a class="underline underline-offset-2" href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
+    Previsión de <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>
+    (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
     con el modelo AROME de Météo-France, interpretada por diademoto para ir en moto. Es una previsión: mira el cielo antes de
-    salir. Las reglas, en <a class="underline underline-offset-2" href="/como-funciona">Cómo funciona</a>.
+    salir. Las reglas, en <a href="/como-funciona">Cómo funciona</a>.
   </Fragment>
-</Herramienta>
+</Interior>
 
 <script>
   import { fetchForecast } from '../lib/api';
+  import { nowInZone } from '../lib/commute';
+  import { escena, momento } from '../lib/escena';
   import { offlineStatus, theClock } from '../lib/offline';
+  import { conHora } from '../lib/portada';
   import { assess } from '../lib/rules';
-  import { selectView } from '../lib/view';
-  import { pideAtencion } from '../lib/portada';
-  import { ponerRespuesta } from '../scripts/herramienta';
-  /** "07:45" → "7:45" */
-  const reloj = (hhmm: string) => hhmm.replace(/^0(\d)/, '$1');
   import type { Forecast } from '../lib/forecast';
   import { renderForecast } from '../lib/render';
   import { shareText } from '../lib/share';
+  import { sol } from '../lib/sol';
   import { installHint, installSnoozed } from '../lib/install';
   import type { Verdict } from '../lib/verdict';
   import { currentHour } from '../lib/time';
   import { zonePath } from '../lib/zones';
   import { chooseZone, zonaPropia, ZONE_KEY } from '../lib/zone-choice';
+  import { TIEMPO } from '../scripts/dibujos';
+  import { esProbador } from '../scripts/hoy';
 
+  /** "07:45" → "7:45" */
+  const reloj = (hhmm: string) => hhmm.replace(/^0(\d)/, '$1');
   /** Cada cuánto se vuelve a pedir la previsión si la página sigue abierta */
   const REFRESH_MS = 15 * 60 * 1000;
   /** Sin conexión (o si falla), cada cuánto se reintenta */
@@ -98,7 +116,7 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
     }
   })();
 
-  // ── Zona: la de la página o, en la portada, la guardada (ver lib/zone-choice.ts) ──
+  // ── Zona: la de la página o, en /lluvia, la guardada (ver lib/zone-choice.ts) ──
   const main = document.querySelector<HTMLElement>('#verdict[data-zone]')!;
   const home = main.dataset.home !== undefined;
   const get = (k: string) => storage?.getItem(k) ?? null;
@@ -112,8 +130,7 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
   zoneToggle.addEventListener('click', () => {
     const open = zoneToggle.getAttribute('aria-expanded') !== 'true';
     zoneToggle.setAttribute('aria-expanded', String(open));
-    zoneList.classList.toggle('hidden', !open);
-    zoneList.classList.toggle('flex', open);
+    zoneList.hidden = !open;
   });
   zoneList.querySelectorAll<HTMLAnchorElement>('a[data-zone-id]').forEach((a) => {
     if (a.dataset.zoneId === zone.id) a.setAttribute('aria-current', 'page');
@@ -121,9 +138,11 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
     a.addEventListener('click', () => storage?.setItem(ZONE_KEY, a.dataset.zoneId!));
   });
 
-  const hero = document.getElementById('verdict')!;
+  const titular = document.querySelector<HTMLElement>('[data-titular]')!;
+  const arriba = document.getElementById('verdict')!;
   const days = document.getElementById('days')!;
-  // La hora de la previsión, arriba a la derecha de la tarjeta («Previsión de las 7:45»)
+  const dibujo = document.querySelector<HTMLImageElement>('[data-dibujo]')!;
+  // La hora de la previsión, debajo del consejo («Previsión de las 7:45»)
   const statusEl = document.querySelector<HTMLElement>('[data-respuesta-hora]')!;
   const setStatus = (text: string) => (statusEl.textContent = text);
   const clock = new Intl.DateTimeFormat('es-ES', { timeZone: zone.timezone, hour: '2-digit', minute: '2-digit' });
@@ -141,36 +160,56 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
   let loading = false;
   let shown: Verdict | null = null;
 
-  function showError(message: string) {
+  /** Colores del paisaje y dibujo del cielo: los de la portada (lib/escena.ts). Sin previsión, solo la hora */
+  function pintarCielo() {
+    const ahora = conHora(nowInZone(zone.timezone), location.search);
+    let paleta: string = momento(ahora.slice(11, 16), sol(ahora.slice(0, 10), zone));
+    dibujo.hidden = true;
+    if (forecast) {
+      try {
+        const e = escena(assess(forecast.hours, zone.gusts), zone, ahora);
+        paleta = e.paleta;
+        if (dibujo.getAttribute('src') !== TIEMPO[e.dibujo]) dibujo.src = TIEMPO[e.dibujo];
+        dibujo.hidden = false;
+      } catch {
+        // La copia guardada ya no llega a la hora actual: solo la hora
+      }
+    }
+    document.documentElement.dataset.escena = paleta;
+    const barra = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (barra) barra.content = getComputedStyle(document.documentElement).getPropertyValue('--cielo-arriba').trim();
+  }
+
+  function showError(corto: string, message: string) {
     const p = document.createElement('p');
-    p.id = 'respuesta';
-    p.className = 'text-[19px] leading-snug font-bold';
+    p.className = 'll-consejo';
     p.textContent = message;
     const retry = document.createElement('button');
     retry.type = 'button';
-    retry.className = 'min-h-11 cursor-pointer self-start rounded-full bg-pastilla px-4 font-bold';
+    retry.className = 'int-boton int-boton-claro';
     retry.textContent = 'Reintentar';
     retry.addEventListener('click', () => load());
-    delete document.body.dataset.state;
+    const box = document.createElement('div');
+    box.className = 'll-error';
+    box.append(p, retry);
+    titular.textContent = corto;
     days.replaceChildren();
     shown = null;
-    shareBox.classList.replace('flex', 'hidden');
-    hero.replaceChildren(p, retry);
-    ponerRespuesta({ atencion: false, hora: statusEl.textContent ?? '' });
+    arriba.replaceChildren(box);
+    pintarCielo();
   }
 
   function draw() {
     if (!forecast) return;
     const now = currentHour(zone.timezone);
     try {
-      shown = renderForecast(hero, days, forecast, now);
-      shareBox.classList.replace('hidden', 'flex');
-      const hoy = selectView(assess(forecast.hours, zone.gusts), now).today.hours;
-      ponerRespuesta({ atencion: pideAtencion(hoy), hora: statusEl.textContent ?? '' });
+      shown = renderForecast(titular, arriba, days, forecast, now);
       shownHour = now;
+      pintarCielo();
     } catch (err) {
       console.error(err);
       showError(
+        offline ? 'Sin conexión' : 'Sin datos',
         offline
           ? 'Sin conexión, y la última previsión guardada ya no sirve para ahora. Prueba cuando tengas cobertura.'
           : 'La previsión recibida no cubre la hora actual. Prueba de nuevo en unos minutos.',
@@ -199,6 +238,7 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
       } else {
         setStatus('');
         showError(
+          navigator.onLine ? 'Sin datos' : 'Sin conexión',
           navigator.onLine
             ? 'No se ha podido cargar la previsión. Puede ser un problema momentáneo de la fuente de datos.'
             : 'Sin conexión. Cuando tengas cobertura, diademoto guardará la previsión para la próxima vez.',
@@ -215,12 +255,12 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
     if (document.hidden) return;
     if (Date.now() - triedAt >= nextMs) load();
     else if (currentHour(zone.timezone) !== shownHour) draw();
+    else pintarCielo(); // el atardecer empieza a cualquier minuto
   }
 
   // ── Compartir: menú del sistema (móvil, Safari, Edge); si no hay, se copia al portapapeles ──
-  const shareBox = document.getElementById('share')!;
-  const shareStatus = shareBox.querySelector<HTMLElement>('[data-share-status]')!;
-  shareBox.querySelector('[data-share]')!.addEventListener('click', async () => {
+  const shareStatus = document.querySelector<HTMLElement>('[data-share-status]')!;
+  document.querySelector('[data-share]')!.addEventListener('click', async () => {
     const url = location.origin + zonePath(zone);
     const text = shown ? shareText(shown, zone.name, clock.format(fetchedAt)) : '¿Llueve para ir en moto?';
     shareStatus.textContent = '';
@@ -240,6 +280,11 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
     }
   });
 
+  // ── Ida y vuelta: a los probadores, la suya ──
+  esProbador().then((si) => {
+    if (si) document.querySelector<HTMLAnchorElement>('[data-ida]')!.href = '/beta/ida-y-vuelta';
+  });
+
   // ── Aviso de instalar ──
   const SNOOZE_KEY = 'motobrief-instalar-ahora-no';
   const installBox = document.getElementById('install')!;
@@ -254,7 +299,7 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
   function showInstall(text: string) {
     if (snoozed || standalone) return;
     installText.textContent = text;
-    installBox.classList.replace('hidden', 'flex');
+    installBox.hidden = false;
   }
 
   if (installHint({ userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, standalone }) === 'ios') {
@@ -263,7 +308,7 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault(); // sin la barra del navegador: el aviso es este
     installEvent = e as typeof installEvent;
-    installGo.classList.remove('hidden');
+    installGo.hidden = false;
     showInstall(
       mobile
         ? 'Instálala y se abrirá como una app, con un toque desde la pantalla de inicio.'
@@ -276,14 +321,15 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
     await installEvent.userChoice;
     // Instalada o rechazada en el diálogo del navegador: el evento ya no sirve otra vez
     installEvent = null;
-    installBox.classList.replace('flex', 'hidden');
+    installBox.hidden = true;
   });
   installBox.querySelector('[data-install-no]')!.addEventListener('click', () => {
     storage?.setItem(SNOOZE_KEY, String(Date.now()));
-    installBox.classList.replace('flex', 'hidden');
+    installBox.hidden = true;
   });
-  window.addEventListener('appinstalled', () => installBox.classList.replace('flex', 'hidden'));
+  window.addEventListener('appinstalled', () => (installBox.hidden = true));
 
+  pintarCielo();
   setInterval(tick, 60_000);
   document.addEventListener('visibilitychange', tick);
   window.addEventListener('online', () => load());

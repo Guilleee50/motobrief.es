@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const leer = (ruta: string) => readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
-const css = leer('src/styles/portada.css');
+const css = leer('src/styles/paisaje.css');
 const paisaje = leer('src/components/portada/Paisaje.astro');
 
 /** Variables de color de cada escena (la de día es la de :root) */
@@ -31,7 +31,7 @@ test('paisaje: las cuatro escenas cambian los mismos colores', () => {
 });
 
 test('paisaje: cada pieza del dibujo toma su color de las variables, sin colores fijos ni style', () => {
-  assert.ok(!/(fill|stroke|stop-color)="#/.test(paisaje), 'los colores, en portada.css');
+  assert.ok(!/(fill|stroke|stop-color)="#/.test(paisaje), 'los colores, en paisaje.css');
   for (const archivo of [paisaje, leer('src/components/portada/Cartel.astro')]) {
     const marcado = archivo.split('\n---\n')[1];
     assert.ok(!/\sstyle=|<style|<script/.test(marcado), 'la CSP bloquea los estilos y scripts en línea');

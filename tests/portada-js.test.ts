@@ -42,7 +42,7 @@ test('portada.js: el mismo momento del día que escena.ts, minuto a minuto y tod
 
 test('portada.js: sin ?hora=, la de Madrid; y la barra del sistema, del color del cielo', () => {
   assert.equal(ejecutar('2026-12-16', '').escena, 'dia', '10:00 UTC son las 11:00');
-  const css = readFileSync(new URL('../src/styles/portada.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles/paisaje.css', import.meta.url), 'utf8');
   for (const [hora, escena] of [['13:00', 'dia'], ['17:15', 'atardecer'], ['21:00', 'noche']]) {
     const r = ejecutar('2026-12-16', hora);
     assert.equal(r.escena, escena);
