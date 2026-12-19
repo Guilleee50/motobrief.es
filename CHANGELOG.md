@@ -7,6 +7,10 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.27.1 — 2026-12-19
+
+- La página de «Página no encontrada» (un enlace mal copiado o que ya no existe) tiene el diseño nuevo, con accesos a Lluvia y al inicio.
+
 ## 0.27.0 — 2026-12-19
 
 - **Resumen de la mañana, con diseño nuevo** (probadores): el paisaje arriba y, debajo, la hora, la zona y los días en una tarjeta como la de «Avísame» de Ida y vuelta. Funciona igual: actívalo, envía uno de prueba o desactívalo.
