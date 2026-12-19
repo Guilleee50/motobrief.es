@@ -7,6 +7,12 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.26.0 — 2026-12-19
+
+- **Probadores, con diseño nuevo**: el paisaje arriba con tu saludo, tu carné de probador en amarillo con el número en grande y tus funciones (Ida y vuelta y el resumen de la mañana) en recuadros que llevan a cada una.
+- «Usar en la app» igual que antes: el código sale en su recuadro, en grande.
+- También con diseño nuevo «Solo con invitación» (lo que ves en Probadores si no tienes invitación), con un botón a la previsión, y la página que se abre con el enlace de invitación.
+
 ## 0.25.0 — 2026-12-19
 
 - **Ida y vuelta, con diseño nuevo** (probadores): arriba, el paisaje de tu zona de salida con la respuesta en grande («Vuelta con lluvia»). Hoy y Mañana van en tarjetas como las de Lluvia, con un icono de color por trayecto y aparte las rachas y el frío. «Una franja» funciona igual, con las mismas tarjetas.

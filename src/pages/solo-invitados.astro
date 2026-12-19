@@ -1,18 +1,30 @@
 ---
-// nginx la sirve en lugar de /beta a quien no tiene invitación (en la misma URL)
-import Message from '../components/Message.astro';
+// nginx la sirve en lugar de /beta a quien no tiene invitación (en la misma URL). Diseño de las
+// páginas interiores desde la 0.26.0.
+import '../styles/probadores.css';
+import Interior from '../layouts/Interior.astro';
+import Icono from '../components/interfaz/Icono.astro';
 import CodeForm from '../components/CodeForm.astro';
 ---
-<Message title="Solo con invitación" heading="Solo con invitación">
-  <p>
-    Esta parte de diademoto está en pruebas y de momento solo entra quien tiene invitación.
-    La previsión sigue abierta para todo el mundo.
-  </p>
-  <div class="rounded-2xl bg-sheet p-5 text-base text-fg">
-    <CodeForm />
-    <p class="mt-4 text-sm text-muted">
-      ¿Ya eres probador en el navegador y quieres usar la app del móvil? Entra en Probadores desde el
-      navegador, toca «Usar en la app» y escribe aquí el código que te da.
+<Interior title="Solo con invitación — diademoto" actual="/beta" noindex>
+  <Fragment slot="cabecera">
+    <p class="int-antetitulo pr-candado"><Icono nombre="candado" tam={16} trazo={2.4} />Probadores</p>
+    <h1 class="int-titulo">Solo con invitación</h1>
+  </Fragment>
+
+  <div class="pr-marco">
+    <p class="pr-texto pr-grande">
+      Esta parte de diademoto está en pruebas y de momento solo entra quien tiene invitación.
+      La previsión sigue abierta para todo el mundo.
     </p>
+    <a href="/lluvia" class="int-boton int-boton-oscuro pr-boton"><Icono nombre="lluvia" tam={18} />Ver la previsión</a>
+
+    <div class="pr-caja">
+      <CodeForm />
+      <p class="pr-nota">
+        ¿Ya eres probador en el navegador y quieres usar la app del móvil? Entra en Probadores desde el
+        navegador, toca «Usar en la app» y escribe aquí el código que te da.
+      </p>
+    </div>
   </div>
-</Message>
+</Interior>

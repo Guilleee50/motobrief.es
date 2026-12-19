@@ -1,10 +1,11 @@
 ---
 // Campo para pegar el enlace de invitación o escribir el código para la app.
-// Sin envío de formulario (la CSP tiene form-action 'none'): lo manda JavaScript.
+// Sin envío de formulario (la CSP tiene form-action 'none'): lo manda JavaScript. Estilos en
+// probadores.css (0.26.0).
 ---
-<form id="code-form" class="flex flex-col gap-3" novalidate>
-  <label for="code" class="font-semibold">Enlace de invitación o código para la app</label>
-  <div class="flex gap-2">
+<form id="code-form" class="pr-form" novalidate>
+  <label for="code" class="pr-etiqueta">Enlace de invitación o código para la app</label>
+  <div class="pr-fila">
     <input
       id="code"
       name="code"
@@ -12,13 +13,11 @@
       autocapitalize="characters"
       spellcheck="false"
       placeholder="K7P4-QX2M"
-      class="min-h-12 w-full min-w-0 rounded-xl border-2 border-hero-fg/30 bg-sheet px-3 text-lg text-fg placeholder:text-muted focus:border-hero-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hero-fg"
+      class="pr-campo"
     />
-    <button type="submit" class="min-h-12 shrink-0 rounded-xl bg-hero-fg px-5 font-bold text-hero hover:opacity-85">
-      Entrar
-    </button>
+    <button type="submit" class="int-boton int-boton-oscuro">Entrar</button>
   </div>
-  <p id="code-error" class="font-semibold empty:hidden" aria-live="polite"></p>
+  <p id="code-error" class="pr-texto empty:hidden" aria-live="polite"></p>
 </form>
 
 <script>
