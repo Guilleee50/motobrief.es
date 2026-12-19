@@ -1,5 +1,5 @@
-// Decoración de Navidad del 13 de diciembre al 6 de enero (hora de Madrid): gorro en el logo,
-// guirnalda bajo la cabecera y felicitación en el pie. Se decide en el navegador para que se
+// Decoración de Navidad del 13 de diciembre al 6 de enero (hora de Madrid): favicon con gorro y
+// felicitación en el pie (la guirnalda iba en la cabecera vieja, quitada en la 0.29.0). Se decide en el navegador para que se
 // quite sola sin desplegar; todo depende de la clase "navidad" en <html> (estilos en
 // global.css). Para probar otra fecha: ?fecha=AAAA-MM-DD. Nunca toca el color de la respuesta.
 
