@@ -7,6 +7,10 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.28.0 — 2026-12-19
+
+- **Hoja de ruta, con diseño nuevo**: el paisaje arriba y, debajo, lo hecho, lo que está en marcha, lo siguiente y las ideas, cada estado con su color y su icono. En iPad y ordenador, las herramientas van en dos columnas. El contenido es el mismo.
+
 ## 0.27.3 — 2026-12-19
 
 - La página de bienvenida para quien llega desde motobrief.es tiene el diseño nuevo. Trae tus ajustes y tu invitación igual que antes.
