@@ -1,117 +1,85 @@
 ---
-// Zona de probadores. nginx solo la sirve con una sesión válida (auth_request a la API);
-// a los demás les enseña /solo-invitados.
-import Layout from '../layouts/Layout.astro';
-import Header from '../components/Header.astro';
-import Footer from '../components/Footer.astro';
+// Zona de probadores (diseño de las páginas interiores desde la 0.26.0). nginx solo la sirve con
+// una sesión válida (auth_request a la API); a los demás les enseña /solo-invitados. El nombre y el
+// número los pone el script con la API: el HTML es el mismo para todos.
+import '../styles/lluvia.css';
+import '../styles/probadores.css';
+import Interior from '../layouts/Interior.astro';
+import Icono from '../components/interfaz/Icono.astro';
 import { PAIR_MINUTES } from '../../api/db.ts';
 ---
-<Layout title="Probadores — diademoto" noindex theme="probadores">
-  <main class="flex min-h-dvh flex-col">
-    <div class="px-6 pt-3 pb-8 lg:px-12 lg:pb-14">
-      <div class="wrap">
-      <Header />
-      {/* En PC: el saludo a la izquierda y la tarjeta a la derecha */}
-      <div class="lg:mt-20 lg:flex lg:items-end lg:justify-between lg:gap-12">
-      <h1 id="hello" class="verdict mt-14 lg:mt-0">Hola</h1>
+<Interior title="Probadores — diademoto" actual="/beta" noindex>
+  <Fragment slot="cabecera">
+    <p class="int-antetitulo">Probadores</p>
+    <h1 id="hello" class="int-titulo">Hola</h1>
+  </Fragment>
 
-      {/* La tarjeta de probador: el número es lo que se enseña */}
-      <div class="mt-6 rounded-3xl bg-maybe p-5 text-ink lg:mt-0 lg:w-[26rem] lg:flex-none">
-        <div class="flex items-center justify-between text-xs font-bold tracking-[0.14em] uppercase">
-          <span>Probador</span>
-          <span>diademoto</span>
-        </div>
-        <p class="mt-3 text-[4.5rem] leading-none font-black tracking-tight [font-stretch:112%]">
-          nº <span id="number">—</span>
-        </p>
-        <div class="my-4 border-t-2 border-dashed border-ink/25"></div>
-        <p id="ticket-name" class="min-h-7 text-lg font-bold"></p>
-        <p class="text-sm">Acceso anticipado a las funciones nuevas</p>
-      </div>
-      </div>
-      </div>
+  <div class="pr-marco">
+    {/* La tarjeta de probador: el número es lo que se enseña */}
+    <div class="pr-tarjeta">
+      <p class="pr-tarjeta-arriba"><span>Probador</span><span>diademoto</span></p>
+      <p class="pr-numero">nº <span id="number">—</span></p>
+      <p id="ticket-name" class="pr-nombre"></p>
+      <p class="pr-lema">Acceso anticipado a las funciones nuevas</p>
     </div>
 
-    <div class="flex flex-1 flex-col rounded-t-[28px] bg-sheet px-6 pt-7 pb-6 text-fg lg:rounded-none lg:px-12 lg:pt-11 lg:pb-8">
-      <div class="wrap flex flex-1 flex-col gap-8">
-      <div class="grid gap-8 lg:grid-cols-2 lg:gap-x-12 lg:gap-y-10">
-      {/* Funciones para probadores: cada una en su página, dentro de /beta (protegidas por nginx) */}
-      <a href="/beta/resumen" class="group flex items-center justify-between gap-4 rounded-2xl bg-hero p-5 text-hero-fg hover:opacity-90 lg:col-span-2 lg:p-7">
-        <span class="space-y-1">
-          <span class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span class="text-2xl font-extrabold lg:text-3xl">Resumen de la mañana</span>
-            <span class="rounded-full bg-maybe px-2 py-0.5 text-xs font-bold text-ink">Nuevo</span>
-          </span>
-          <span class="block max-w-2xl">Cada mañana, a la hora que elijas, la previsión de tu zona en una notificación. Sin abrir nada.</span>
-        </span>
-        <span class="text-3xl font-black transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
-      </a>
-
-      <a href="/beta/ida-y-vuelta" class="group flex items-center justify-between gap-4 rounded-2xl bg-hero p-5 text-hero-fg hover:opacity-90 lg:col-span-2 lg:p-7">
-        <span class="space-y-1">
-          <span class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span class="text-2xl font-extrabold lg:text-3xl">Ida y vuelta</span>
-          </span>
-          <span class="block max-w-2xl">¿Te mojas en el trayecto o entre dos horas (de 8:00 a 16:00)? Para hoy y mañana. Y ahora, con avisos en el móvil antes de salir.</span>
-        </span>
-        <span class="text-3xl font-black transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
-      </a>
-
-
-      <section class="space-y-3">
-        <h2 class="text-2xl font-extrabold">Antes que nadie</h2>
-        <p>
-          Aquí aparecen las funciones nuevas de diademoto antes de llegar a todo el mundo. Pueden estar a medias o
-          cambiar de un día para otro.
-        </p>
-      </section>
-
-
-      <section class="space-y-3">
-        <h2 class="text-2xl font-extrabold">Usar en la app</h2>
-        <p>
-          Si tienes diademoto instalado en la pantalla de inicio, la app no sabe que tienes invitación (en iPhone no
-          comparte cookies con Safari). Pide un código y escríbelo en la app, en Probadores. Hay uno por invitación:
-          sirve para una sola app.
-        </p>
-        <button
-          id="app-code"
-          type="button"
-          class="min-h-12 rounded-xl bg-action px-5 font-bold text-white hover:opacity-85 disabled:opacity-60"
-        >
-          Pedir código para la app
-        </button>
-        <div id="app-code-result" class="hidden rounded-2xl bg-dry/40 p-4">
-          <p class="text-sm">Escríbelo en la app, en Probadores:</p>
-          <p id="app-code-value" class="mt-1 font-mono text-4xl font-bold tracking-widest select-all"></p>
-          <p class="mt-1 text-sm text-muted">
-            Vale {PAIR_MINUTES} minutos. Si caduca sin usarlo, pide otro: el nuevo anula el anterior.
-          </p>
-        </div>
-        <p id="app-linked" class="hidden rounded-2xl bg-dry/40 p-4 font-semibold">
-          Ya tienes la app: el código de esta invitación ya se ha usado. Si cambias de móvil, díselo a Guillermo.
-        </p>
-        <p id="app-code-error" class="font-semibold empty:hidden" aria-live="polite"></p>
-      </section>
-
-      <section class="space-y-3">
-        <h2 class="text-2xl font-extrabold">¿Algo falla o se te ocurre algo?</h2>
-        <p>
-          Cuéntaselo a Guillermo por Discord: <span class="font-semibold">guilleee50</span>.
-        </p>
-      </section>
-
-      </div>
-
-      <p class="mt-auto text-xs text-muted lg:border-t lg:border-line lg:pt-5">
-        Para saber que tienes invitación, este navegador guarda una cookie de diademoto. Solo sirve para eso: ni
-        publicidad ni seguimiento.
+    <section class="pr-seccion" aria-labelledby="funciones">
+      <h2 id="funciones" class="pr-h2">Antes que nadie</h2>
+      <p class="pr-texto">
+        Aquí aparecen las funciones nuevas de diademoto antes de llegar a todo el mundo. Pueden estar a medias o
+        cambiar de un día para otro.
       </p>
-      <Footer />
+      {/* Cada función en su página, dentro de /beta (protegidas por nginx) */}
+      <div class="pr-funciones">
+        <a href="/beta/ida-y-vuelta" class="ll-ida pr-funcion">
+          <span class="int-icono c-ida"><Icono nombre="ida-y-vuelta" tam={24} trazo={2} /></span>
+          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span class="ll-ida-titulo">Ida y vuelta</span>
+            <span class="ll-ida-texto">¿Te mojas en el trayecto o entre dos horas (de 8:00 a 16:00)? Para hoy y mañana, con avisos en el móvil antes de salir.</span>
+          </span>
+          <Icono nombre="adelante" tam={20} trazo={2.4} />
+        </a>
+        <a href="/beta/resumen" class="ll-ida pr-funcion">
+          <span class="int-icono c-aviso"><Icono nombre="campana" tam={24} trazo={2} /></span>
+          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span class="ll-ida-titulo">Resumen de la mañana</span>
+            <span class="ll-ida-texto">Cada mañana, a la hora que elijas, la previsión de tu zona en una notificación. Sin abrir nada.</span>
+          </span>
+          <Icono nombre="adelante" tam={20} trazo={2.4} />
+        </a>
       </div>
-    </div>
-  </main>
-</Layout>
+    </section>
+
+    <section class="pr-seccion" aria-labelledby="app">
+      <h2 id="app" class="pr-h2">Usar en la app</h2>
+      <p class="pr-texto">
+        Si tienes diademoto instalado en la pantalla de inicio, la app no sabe que tienes invitación (en iPhone no
+        comparte cookies con Safari). Pide un código y escríbelo en la app, en Probadores. Hay uno por invitación:
+        sirve para una sola app.
+      </p>
+      <button id="app-code" type="button" class="int-boton int-boton-oscuro pr-boton"><Icono nombre="movil" tam={18} />Pedir código para la app</button>
+      <div id="app-code-result" class="pr-codigo" hidden>
+        <p class="pr-codigo-titulo">Escríbelo en la app, en Probadores:</p>
+        <p id="app-code-value" class="pr-codigo-valor"></p>
+        <p class="pr-codigo-nota">Vale {PAIR_MINUTES} minutos. Si caduca sin usarlo, pide otro: el nuevo anula el anterior.</p>
+      </div>
+      <p id="app-linked" class="pr-codigo pr-codigo-titulo" hidden>
+        Ya tienes la app: el código de esta invitación ya se ha usado. Si cambias de móvil, díselo a Guillermo.
+      </p>
+      <p id="app-code-error" class="pr-texto empty:hidden" aria-live="polite"></p>
+    </section>
+
+    <section class="pr-seccion" aria-labelledby="falla">
+      <h2 id="falla" class="pr-h2">¿Algo falla o se te ocurre algo?</h2>
+      <p class="pr-texto">Cuéntaselo a Guillermo por Discord: <b class="font-semibold">guilleee50</b>.</p>
+    </section>
+
+    <p class="pr-nota">
+      Para saber que tienes invitación, este navegador guarda una cookie de diademoto. Solo sirve para eso: ni
+      publicidad ni seguimiento. Más en <a class="int-enlace" href="/como-funciona#privacidad">Cómo funciona y privacidad</a>.
+    </p>
+  </div>
+</Interior>
 
 <script>
   import { appCode, whoAmI } from '../lib/beta';
@@ -122,9 +90,9 @@ import { PAIR_MINUTES } from '../../api/db.ts';
   const error = document.getElementById('app-code-error')!;
 
   function showLinked() {
-    button.classList.add('hidden');
-    result.classList.add('hidden');
-    linked.classList.remove('hidden');
+    button.hidden = true;
+    result.hidden = true;
+    linked.hidden = false;
   }
 
   // El nombre y el número los da la API; el HTML es el mismo para todos los probadores
@@ -145,7 +113,7 @@ import { PAIR_MINUTES } from '../../api/db.ts';
       const code = await appCode();
       if (!code) return showLinked();
       document.getElementById('app-code-value')!.textContent = code.codigo;
-      result.classList.remove('hidden');
+      result.hidden = false;
       button.textContent = 'Pedir otro código';
     } catch {
       error.textContent = 'No se ha podido crear el código ahora mismo. Prueba de nuevo en un momento.';

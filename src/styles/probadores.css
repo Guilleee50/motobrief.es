@@ -1,0 +1,166 @@
+/*
+ * Probadores (/beta), «Solo con invitación» e invitación (/i/...), 0.26.0: sin maqueta propia, con
+ * las piezas de las páginas interiores (interior.css) y los recuadros de Lluvia (lluvia.css: .ll-ida).
+ * El amarillo es el de lo de probadores (--fondo-probadores), como el recuadro de Ida y vuelta.
+ */
+.pr-marco {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 640px;
+}
+.pr-texto {
+  font-size: 17px;
+  line-height: 1.5;
+}
+.pr-grande { font-size: 18px; }
+.pr-nota {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-gris);
+}
+.pr-boton { align-self: flex-start; }
+.pr-candado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pr-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pr-h2 {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+/* La tarjeta de probador: como un carné, con el número en grande */
+.pr-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 420px;
+  padding: 20px 22px;
+  border-radius: 24px;
+  background: var(--fondo-probadores);
+  color: var(--color-tinta);
+}
+.pr-tarjeta-arriba {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--texto-probadores);
+}
+.pr-numero {
+  margin-top: 6px !important;
+  padding-bottom: 14px;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--texto-probadores) 30%, transparent);
+  font-family: 'Barlow', sans-serif;
+  font-size: 72px;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.pr-nombre {
+  min-height: 1.4em;
+  margin-top: 10px !important;
+  font-size: 20px;
+  font-weight: 600;
+}
+.pr-lema {
+  font-size: 15px;
+  color: var(--texto-probadores);
+}
+
+/* Funciones: recuadros como el de Ida y vuelta en Lluvia, en verde suave y con flecha */
+.pr-funciones {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pr-funcion { background: var(--suave); }
+.pr-funcion .ll-ida-texto { color: var(--color-gris); }
+.pr-funcion > svg {
+  flex: none;
+  color: var(--color-gris);
+}
+
+/* El código para la app */
+.pr-codigo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--suave);
+}
+.pr-codigo-titulo {
+  font-size: 16px;
+  font-weight: 600;
+}
+.pr-codigo-valor {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  user-select: all;
+}
+.pr-codigo-nota {
+  font-size: 15px;
+  color: var(--color-gris);
+}
+
+/* «Solo con invitación»: el campo del enlace o el código */
+.pr-caja {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+  border: 1.5px solid var(--color-raya);
+  border-radius: 24px;
+}
+@media (min-width: 700px) {
+  .pr-caja { padding: 24px; }
+}
+.pr-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pr-etiqueta {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-gris);
+}
+.pr-fila {
+  display: flex;
+  gap: 8px;
+}
+.pr-campo {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0 14px;
+  border: 1.5px solid var(--borde-boton);
+  border-radius: 14px;
+  background: var(--hoja);
+  color: var(--color-tinta);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+}
+.pr-campo::placeholder {
+  color: var(--color-gris);
+  font-weight: 400;
+}
+.pr-campo:focus-visible {
+  outline: 3px solid #ff7a1a;
+  outline-offset: 2px;
+}
