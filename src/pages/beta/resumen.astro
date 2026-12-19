@@ -1,72 +1,85 @@
 ---
-// «Resumen de la mañana» (probadores). Está bajo /beta, así que nginx solo la sirve con invitación.
-// A la hora elegida, una notificación con la respuesta de la portada para una zona. Lo envía
-// diademoto-avisos (api/avisos.ts); aquí se activa y se elige hora, zona y días.
-import Layout from '../../layouts/Layout.astro';
-import Header from '../../components/Header.astro';
-import Footer from '../../components/Footer.astro';
+// «Resumen de la mañana» (probadores), con la plantilla de las páginas interiores desde la 0.27.0.
+// Está bajo /beta, así que nginx solo la sirve con invitación. A la hora elegida, una notificación
+// con la respuesta de la portada para una zona. Lo envía diademoto-avisos (api/avisos.ts); aquí se
+// activa y se elige hora, zona y días. Campos y días de trayecto.css; la tarjeta, la de «Avísame»
+// de Ida y vuelta (ida-vuelta.css).
+import '../../styles/lluvia.css';
+import '../../styles/trayecto.css';
+import '../../styles/ida-vuelta.css';
+import '../../styles/probadores.css';
+import Interior from '../../layouts/Interior.astro';
+import Icono from '../../components/interfaz/Icono.astro';
 import { DAY_LABELS } from '../../lib/avisos.ts';
 import { clock, DEFAULT_SUMMARY, SUMMARY_TIMES } from '../../lib/resumen.ts';
 import { zonesForPicker } from '../../lib/zones.ts';
-
-const field = 'min-h-12 w-full min-w-0 rounded-xl border-2 border-line bg-sheet px-2 text-base font-normal text-fg sm:px-3';
-const label = 'flex min-w-0 flex-col gap-1 text-sm font-semibold';
-const dayBox =
-  'flex size-11 cursor-pointer items-center justify-center rounded-lg border-2 border-line font-bold has-checked:border-transparent has-checked:bg-fg has-checked:text-sheet has-focus-visible:outline-2';
-const button = 'min-h-11 rounded-xl px-4 font-bold hover:opacity-85 disabled:opacity-60';
 ---
-<Layout title="Resumen de la mañana — diademoto" noindex theme="probadores">
-  <main class="flex min-h-dvh flex-col">
-    <div class="px-6 pt-3 pb-8 lg:px-12 lg:pb-14">
-      <div class="wrap">
-        <Header />
-        <a href="/beta" class="mt-10 inline-block text-sm font-semibold underline underline-offset-2 lg:mt-16">← Probadores</a>
-        <h1 class="verdict mt-3">Resumen de la mañana</h1>
-        <p class="mt-4 max-w-2xl text-lg">
-          Cada mañana, a la hora que elijas, una notificación con la previsión de tu zona: lo mismo que verías al abrir
-          diademoto, sin abrirla. Aunque esté seco.
-        </p>
-      </div>
-    </div>
+<Interior title="Resumen de la mañana — diademoto" noindex>
+  <Fragment slot="cabecera">
+    <p class="int-antetitulo">Probadores</p>
+    <h1 class="int-titulo">Resumen de la mañana</h1>
+  </Fragment>
 
-    <div class="flex flex-1 flex-col rounded-t-[28px] bg-sheet px-6 pt-7 pb-6 text-fg lg:rounded-none lg:px-12 lg:pt-11 lg:pb-8">
-      <div class="wrap flex flex-1 flex-col gap-6">
-        <section id="resumen" class="max-w-2xl rounded-2xl border-2 border-line p-4 lg:p-5" aria-label="Resumen de la mañana">
-          <form class="grid max-w-md grid-cols-[6.5rem_minmax(0,1fr)] items-end gap-2 sm:gap-3">
-            <label class={label}>Hora
-              <select name="hora" class={field}>
-                {SUMMARY_TIMES.map((t) => <option value={t} selected={t === DEFAULT_SUMMARY.hora}>{clock(t)}</option>)}
-              </select>
-            </label>
-            <label class={label}>Zona
-              <select name="zona" class={field}>{zonesForPicker().map((z) => <option value={z.id}>{z.name}</option>)}</select>
-            </label>
-          </form>
-          <fieldset data-dias class="mt-4 flex flex-wrap gap-1.5">
-            <legend class="mb-2 text-sm font-semibold">Qué días</legend>
-            {DAY_LABELS.map(([short, long], i) => (
-              <label class={dayBox} title={long}>
-                <input class="sr-only" type="checkbox" value={i} aria-label={long} checked={DEFAULT_SUMMARY.dias[i] === '1'} />{short}
-              </label>
-            ))}
-          </fieldset>
-          <div class="mt-4 flex flex-wrap items-center gap-2">
-            <button data-activar type="button" hidden class={`${button} bg-action text-white`}>Activar resumen</button>
-            <button data-prueba type="button" hidden class={`${button} bg-fg text-sheet`}>Enviar uno ahora</button>
-            <button data-quitar type="button" hidden class={`${button} text-muted hover:text-fg`}>Desactivar</button>
-          </div>
-          <p data-estado class="mt-3 text-sm empty:hidden" aria-live="polite">Comprobando…</p>
-          <p class="mt-3 text-xs text-muted">
-            Si tienes avisos en «Ida y vuelta» en este dispositivo, el resumen añade cómo pintan tus trayectos de hoy.
-            Para enviártelo, diademoto guarda en el servidor la hora, la zona y los días de este dispositivo. Al
-            desactivarlo se borran.
-          </p>
-        </section>
-        <Footer />
+  <div class="pr-marco">
+    <p class="pr-texto pr-grande">
+      Cada mañana, a la hora que elijas, una notificación con la previsión de tu zona: lo mismo que verías al abrir
+      diademoto, sin abrirla. Aunque esté seco.
+    </p>
+
+    <section id="resumen" class="iv-avisos" aria-labelledby="resumen-titulo">
+      <div class="iv-avisos-cabeza">
+        <span class="int-icono c-aviso"><Icono nombre="campana" tam={22} trazo={2} /></span>
+        <h2 id="resumen-titulo" class="iv-avisos-titulo">Cuándo y dónde</h2>
       </div>
-    </div>
-  </main>
-</Layout>
+      <form class="tr-campos tr-dos">
+        <label class="tr-etiqueta">Hora
+          <span class="tr-lista">
+            <select name="hora" class="tr-campo">
+              {SUMMARY_TIMES.map((t) => <option value={t} selected={t === DEFAULT_SUMMARY.hora}>{clock(t)}</option>)}
+            </select>
+            <Icono nombre="abajo" tam={18} trazo={2.4} />
+          </span>
+        </label>
+        <label class="tr-etiqueta">Zona
+          <span class="tr-lista">
+            <select name="zona" class="tr-campo">{zonesForPicker().map((z) => <option value={z.id}>{z.name}</option>)}</select>
+            <Icono nombre="abajo" tam={18} trazo={2.4} />
+          </span>
+        </label>
+      </form>
+      <fieldset data-dias class="tr-dias">
+        <legend class="tr-etiqueta">Qué días</legend>
+        <div class="tr-dias-lista">
+          {DAY_LABELS.map(([short, long], i) => (
+            <label class="tr-dia" title={long}>
+              <input class="sr-only" type="checkbox" value={i} aria-label={long} checked={DEFAULT_SUMMARY.dias[i] === '1'} /><span aria-hidden="true">{short}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div class="iv-avisos-botones">
+        <button data-activar type="button" hidden class="int-boton int-boton-oscuro">Activar resumen</button>
+        <button data-prueba type="button" hidden class="int-boton int-boton-borde">Enviar uno ahora</button>
+        <button data-quitar type="button" hidden class="iv-quitar">Desactivar</button>
+      </div>
+      <p data-estado class="iv-avisos-estado empty:hidden" aria-live="polite">Comprobando…</p>
+      <p class="iv-avisos-nota">
+        Si tienes avisos en «Ida y vuelta» en este dispositivo, el resumen añade cómo pintan tus trayectos de hoy.
+        Para enviártelo, diademoto guarda en el servidor la hora, la zona y los días de este dispositivo. Al
+        desactivarlo se borran.
+      </p>
+    </section>
+
+    <a href="/beta" class="ll-ida pr-funcion">
+      <span class="int-icono c-ida"><Icono nombre="estrella" tam={24} trazo={2} /></span>
+      <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span class="ll-ida-titulo">Probadores</span>
+        <span class="ll-ida-texto">Tu carné y las demás funciones nuevas.</span>
+      </span>
+      <Icono nombre="adelante" tam={20} trazo={2.4} />
+    </a>
+  </div>
+</Interior>
 
 <script>
   import { pushSupport, keyBytes, validDays } from '../../lib/avisos';
