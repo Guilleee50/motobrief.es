@@ -7,6 +7,10 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.27.3 — 2026-12-19
+
+- La página de bienvenida para quien llega desde motobrief.es tiene el diseño nuevo. Trae tus ajustes y tu invitación igual que antes.
+
 ## 0.27.2 — 2026-12-19
 
 - La página que sale si la zona de probadores no está disponible un momento («Ahora no») tiene el diseño nuevo, con acceso a Lluvia.
