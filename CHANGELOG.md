@@ -7,6 +7,12 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.24.0 — 2026-12-19
+
+- **Tu trayecto, con diseño nuevo**: el paisaje arriba, como en la portada y en Lluvia, y el formulario con campos más grandes. Funciona igual y guarda lo mismo.
+- En el móvil, los siete días caben en una fila. Y si la pantalla es estrecha o tienes la letra grande, los campos van uno debajo de otro y los nombres de zona ya no se cortan.
+- Abajo, qué se queda en tu móvil y qué no, con enlace a Cómo funciona y privacidad.
+
 ## 0.23.0 — 2026-12-19
 
 - **Lluvia, con diseño nuevo**: arriba, el mismo paisaje que la portada (cambia con la hora y con la lluvia) con la respuesta en grande y su dibujo. Debajo, qué hacer y, si hay rachas o frío, un recuadro con el aviso.

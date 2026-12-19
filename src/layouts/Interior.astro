@@ -22,8 +22,10 @@ interface Props {
   actual?: string;
   /** Hoja más ancha con índice a un lado (Cómo funciona) */
   ancha?: boolean;
+  /** Fuera de los buscadores (Tu trayecto) */
+  noindex?: boolean;
 }
-const { title, description, actual, ancha = false } = Astro.props;
+const { title, description, actual, ancha = false, noindex = false } = Astro.props;
 
 const ENLACES = [
   { ruta: '/como-funciona', texto: 'Cómo funciona y privacidad' },
@@ -32,7 +34,7 @@ const ENLACES = [
   { ruta: '/beta', texto: 'Probadores' },
 ].filter((e) => e.ruta !== actual);
 ---
-<Layout title={title} description={description} interior>
+<Layout title={title} description={description} noindex={noindex} interior>
   <link slot="head" rel="preload" as="font" type="font/woff2" href={titularWoff2} crossorigin />
   <header class="int-cabecera">
     <Paisaje />
