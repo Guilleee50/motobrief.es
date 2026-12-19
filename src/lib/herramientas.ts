@@ -1,7 +1,7 @@
 /**
- * Registro de herramientas: de aquí salen el grupo, el icono y las vecinas de cada una en su página
- * (layouts/Herramienta.astro) y la línea «Pronto» de cada grupo. En la portada solo están las que
- * funcionan, con una fila cada una (filasPortada en portada.ts).
+ * Registro de herramientas: grupo, icono, rutas y estado de cada una. En la portada solo están las
+ * que funcionan, con una fila cada una (filasPortada en portada.ts). Las ideas de «Pronto» (pronto())
+ * ya no salen en ninguna página desde la 0.25.0: están en la hoja de ruta.
  *
  * - `lista`: abierta a todo el mundo.
  * - `probadores`: con candado. `ruta` es la de los probadores (/beta/...) y `rutaPublica`, la

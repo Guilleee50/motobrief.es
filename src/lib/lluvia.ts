@@ -24,8 +24,10 @@ export interface Trozo {
 
 export interface FilaDia {
   tono: Tono;
-  /** Icono (src/components/interfaz/Icono.astro) */
-  icono: 'gota' | 'puede-llover' | 'suelo-mojado' | 'sol' | 'rachas' | 'helada';
+  /** Icono (src/components/interfaz/iconos.ts); reloj, en Ida y vuelta, si la previsión no llega */
+  icono: 'gota' | 'puede-llover' | 'suelo-mojado' | 'sol' | 'rachas' | 'helada' | 'reloj';
+  /** Sin datos: círculo gris (Ida y vuelta) */
+  apagada?: boolean;
   titulo: string;
   /** «19 a 20 h» */
   horas: string;

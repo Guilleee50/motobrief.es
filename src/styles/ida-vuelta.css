@@ -1,0 +1,171 @@
+/*
+ * Ida y vuelta (/ida-y-vuelta y /beta/ida-y-vuelta), 0.25.0: sin maqueta propia, con las piezas de
+ * Lluvia (lluvia.css: tarjetas, lista, recuadro amarillo) y de Tu trayecto (trayecto.css: campos y
+ * días). Aquí, lo que solo tiene esta página.
+ */
+
+/* Botón de arriba («Pon tu trayecto», «Ver Lluvia»): a su tamaño, no a todo el ancho */
+.iv-poner { align-self: flex-start; }
+
+/* Tus trayectos / Una franja: dos pastillas, la elegida rellena */
+.iv-porque {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.iv-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 600px;
+}
+.iv-modos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 400px;
+  margin: 0;
+  padding: 4px;
+  border: 1.5px solid var(--color-raya);
+  border-radius: 28px;
+}
+.iv-modos label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 22px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.iv-modos label:has(:checked) {
+  background: var(--boton-texto);
+  color: var(--hoja);
+}
+.iv-modos label:has(:focus-visible) {
+  outline: 3px solid #ff7a1a;
+  outline-offset: 2px;
+}
+.iv-franja {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+}
+.iv-franja[hidden] { display: none; }
+.iv-donde { grid-column: 1 / -1; }
+@media (min-width: 520px) {
+  .iv-franja { grid-template-columns: 2fr 1fr 1fr; }
+  .iv-donde { grid-column: auto; }
+}
+
+/* En cada tarjeta: las horas de la franja y la frase del día («Te mojas a la vuelta») */
+.iv-cuando {
+  margin-top: 2px !important;
+  font-size: 16px;
+  color: var(--color-gris);
+}
+.iv-frase {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.c-apagado { --color: #8a948f; }
+
+.iv-cambiar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  min-height: 44px;
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.iv-cambiar[hidden] { display: none; }
+.iv-cambiar svg { flex: none; }
+
+/* Avísame: una tarjeta con borde, como las de los días */
+.iv-avisos {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 600px;
+  padding: 18px;
+  border: 1.5px solid var(--color-raya);
+  border-radius: 24px;
+}
+.iv-avisos[hidden] { display: none; }
+@media (min-width: 700px) {
+  .iv-avisos { padding: 24px; }
+}
+.iv-avisos-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.iv-avisos-titulo {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.iv-avisos-texto {
+  font-size: 17px;
+  line-height: 1.5;
+}
+.iv-avisos-botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.iv-avisos-botones:not(:has(button:not([hidden]))) { display: none; }
+.iv-quitar {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.iv-avisos-estado {
+  font-size: 16px;
+  line-height: 1.4;
+}
+.iv-avisos-nota {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-gris);
+}
+
+/* Abajo, Lluvia: como el recuadro de Ida y vuelta de Lluvia, en verde suave y no en amarillo */
+.iv-lluvia {
+  max-width: 600px;
+  background: var(--suave);
+}
+.iv-lluvia .ll-ida-texto { color: var(--color-gris); }
+
+/* Página pública */
+.iv-candado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.iv-que-hace {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 640px;
+}
+.iv-h2 {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.iv-que-hace .ll-fila { align-items: flex-start; }
