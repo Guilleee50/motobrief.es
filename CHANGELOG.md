@@ -7,6 +7,11 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.27.0 — 2026-12-19
+
+- **Resumen de la mañana, con diseño nuevo** (probadores): el paisaje arriba y, debajo, la hora, la zona y los días en una tarjeta como la de «Avísame» de Ida y vuelta. Funciona igual: actívalo, envía uno de prueba o desactívalo.
+- Abajo, un recuadro para volver a Probadores.
+
 ## 0.26.0 — 2026-12-19
 
 - **Probadores, con diseño nuevo**: el paisaje arriba con tu saludo, tu carné de probador en amarillo con el número en grande y tus funciones (Ida y vuelta y el resumen de la mañana) en recuadros que llevan a cada una.
