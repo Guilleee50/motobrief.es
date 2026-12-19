@@ -1,0 +1,62 @@
+/*
+ * Hoja de ruta (/hoja-de-ruta), 0.28.0: sin maqueta propia, con las filas de Lluvia (lluvia.css) y
+ * los textos de Probadores (probadores.css). Cada estado, su color y su icono.
+ */
+.hr-marco {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  max-width: 1000px;
+}
+.hr-objetivo { max-width: 680px; }
+.hr-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.hr-intro {
+  margin-top: 4px !important;
+  font-size: 16px;
+  color: var(--color-gris);
+}
+/* En iPad y PC, dos columnas de herramientas */
+.hr-lista { gap: 18px; }
+@media (min-width: 900px) {
+  .hr-lista {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 32px;
+  }
+}
+.hr-lista .ll-fila { align-items: flex-start; }
+.hr-nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+.hr-enlace {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hr-nota {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 9px;
+  border-radius: 12px;
+  background: var(--fondo-probadores);
+  color: var(--texto-probadores);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hr-hecho { --color: var(--seco); }
+.hr-marcha { --color: #b8500f; }
+.hr-siguiente { --color: #1f62b5; }
+.hr-idea { --color: #7c8681; }
+
+/* Abajo: ¿qué echas en falta? (el recuadro amarillo de lo de probadores de Lluvia) */
+.hr-falta {
+  max-width: 680px;
+  align-items: flex-start;
+}
