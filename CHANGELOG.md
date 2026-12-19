@@ -7,6 +7,10 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.29.1 — 2026-12-19
+
+- Hoja de ruta al día: «Diseño nuevo» en lo hecho (el paisaje en todas las páginas) y en qué punto está el cambio de nombre a diademoto.
+
 ## 0.29.0 — 2026-12-19
 
 - **Novedades, con diseño nuevo**: el paisaje arriba y cada versión separada por una raya, con su número y su fecha (a la izquierda en el ordenador). Con esta, **todas las páginas** de diademoto tienen ya el diseño nuevo.

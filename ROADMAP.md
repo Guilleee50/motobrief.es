@@ -12,14 +12,14 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 - **[¿Llueve para ir en moto?](/lluvia)**: Lluvia, rachas de viento y frío hora a hora en Barcelona y 16 municipios de alrededor, hoy y mañana, con aviso de suelo mojado.
 - **[Acierto medido](/como-funciona)**: Cada día comparamos lo que dijimos con lo que midió Meteocat.
 - **App y sin conexión**: Se instala en el móvil y enseña la última previsión aunque no haya cobertura.
-- **Interfaz renovada**: Una portada que dice de un vistazo si hoy y mañana toca lluvia, en tu zona o en tu trayecto, con las herramientas debajo.
+- **Diseño nuevo**: Un paisaje de Barcelona que cambia con la hora y la lluvia, en todas las páginas. La portada dice de un vistazo si hoy y mañana toca lluvia, en tu zona o en tu trayecto, con las herramientas debajo.
 - **[Ida y vuelta](/ida-y-vuelta)** (probadores): ¿Te mojas en el trayecto de ida o en el de vuelta?, con zona de salida y de llegada.
 - **Avisos en el móvil** (probadores): 45 minutos antes de cada trayecto, si va a llover, sopla fuerte o hace frío.
 - **Resumen de la mañana** (probadores): La previsión de tu zona en una notificación, a la hora que elijas.
 
 ## En marcha
 
-- **Nuevo nombre: diademoto**: motobrief pasa a diademoto.com, un nombre que da para más que la lluvia.
+- **Nuevo nombre: diademoto**: diademoto.com ya es la web, con un nombre que da para más que la lluvia. motobrief.es sigue funcionando con un aviso para traerte tus ajustes; pronto solo llevará aquí.
 
 ## Siguiente
 
