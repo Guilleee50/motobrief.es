@@ -1,4 +1,39 @@
 ---
-import Message from '../components/Message.astro';
+// nginx la sirve para cualquier dirección que no existe (error_page 404 en deploy/nginx.conf), en
+// la URL que se pidió: por eso todo va con rutas absolutas. Diseño de las páginas interiores desde
+// la 0.27.1.
+import '../styles/lluvia.css';
+import '../styles/probadores.css';
+import Interior from '../layouts/Interior.astro';
+import Icono from '../components/interfaz/Icono.astro';
 ---
-<Message title="Página no encontrada" heading="Página no encontrada" />
+<Interior title="Página no encontrada — diademoto" noindex>
+  <Fragment slot="cabecera">
+    <p class="int-antetitulo">Error 404</p>
+    <h1 class="int-titulo">Página no encontrada</h1>
+  </Fragment>
+
+  <div class="pr-marco">
+    <p class="pr-texto pr-grande">
+      Puede que el enlace esté mal copiado o que esta página ya no exista. La previsión sigue en su sitio.
+    </p>
+    <div class="pr-funciones">
+      <a href="/lluvia" class="ll-ida pr-funcion">
+        <span class="int-icono c-lluvia"><Icono nombre="lluvia" tam={24} trazo={2} /></span>
+        <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span class="ll-ida-titulo">Lluvia</span>
+          <span class="ll-ida-texto">Tu zona hora a hora, hoy y mañana.</span>
+        </span>
+        <Icono nombre="adelante" tam={20} trazo={2.4} />
+      </a>
+      <a href="/" class="ll-ida pr-funcion">
+        <span class="int-icono c-ida"><Icono nombre="trayecto" tam={24} trazo={2} /></span>
+        <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span class="ll-ida-titulo">Inicio</span>
+          <span class="ll-ida-texto">El tiempo de hoy y de mañana y todas las herramientas.</span>
+        </span>
+        <Icono nombre="adelante" tam={20} trazo={2.4} />
+      </a>
+    </div>
+  </div>
+</Interior>
