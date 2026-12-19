@@ -164,3 +164,6 @@
   outline: 3px solid #ff7a1a;
   outline-offset: 2px;
 }
+
+/* Mudanza: los pasos, con el texto arriba (son largos) */
+.pr-pasos .ll-fila { align-items: flex-start; }
