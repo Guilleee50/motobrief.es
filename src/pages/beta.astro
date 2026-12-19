@@ -57,7 +57,7 @@ import { PAIR_MINUTES } from '../../api/db.ts';
         comparte cookies con Safari). Pide un código y escríbelo en la app, en Probadores. Hay uno por invitación:
         sirve para una sola app.
       </p>
-      <button id="app-code" type="button" class="int-boton int-boton-oscuro pr-boton"><Icono nombre="movil" tam={18} />Pedir código para la app</button>
+      <button id="app-code" type="button" class="int-boton int-boton-oscuro pr-boton"><Icono nombre="movil" tam={18} /><span data-texto>Pedir código para la app</span></button>
       <div id="app-code-result" class="pr-codigo" hidden>
         <p class="pr-codigo-titulo">Escríbelo en la app, en Probadores:</p>
         <p id="app-code-value" class="pr-codigo-valor"></p>
@@ -114,7 +114,7 @@ import { PAIR_MINUTES } from '../../api/db.ts';
       if (!code) return showLinked();
       document.getElementById('app-code-value')!.textContent = code.codigo;
       result.hidden = false;
-      button.textContent = 'Pedir otro código';
+      button.querySelector('[data-texto]')!.textContent = 'Pedir otro código';
     } catch {
       error.textContent = 'No se ha podido crear el código ahora mismo. Prueba de nuevo en un momento.';
     } finally {
