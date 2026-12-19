@@ -249,16 +249,6 @@ html.navidad .luces::before {
     font-stretch: 125%;
   }
 
-  /* Testigo del grupo: apagado (aro gris) o encendido (naranja con halo, se distingue por relleno) */
-  .testigo {
-    border: 2.5px solid var(--color-apagado);
-  }
-  .testigo.encendido {
-    border: 0;
-    background: var(--color-atencion);
-    box-shadow: 0 0 0 4px rgb(236 106 31 / 0.25);
-  }
-
   /* Hueco gris mientras carga la respuesta: fijo, sin animación (el lector oye «Cargando…» aparte) */
   .hueco {
     display: inline-block;

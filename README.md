@@ -28,8 +28,7 @@ src/lib/hoja.ts                Hoja del móvil: abrir o cerrar según el gesto (
 src/lib/trayecto.ts            «Tu trayecto» (dm-trayecto): leer, migrar de mb-ida-vuelta y guardar en los dos formatos
 src/pages/index.astro          Portada con paisaje (scripts/portada.ts, styles/portada.css); public/portada.js antes de pintar
 src/components/portada/        Sus piezas: Paisaje, Cartel, Fila, Pollito y Zonas
-src/layouts/Herramienta.astro  Plantilla común de herramienta (scripts/herramienta.ts)
-src/components/interfaz/       Piezas de la interfaz: Icono (dibujos en iconos.ts), Atencion, Candado, Testigo y Pie
+src/components/interfaz/       Piezas de la interfaz: Icono (dibujos en iconos.ts) y Pie (portada)
 src/lib/time.ts                Hora local de la zona y formato de fechas
 deploy/nginx.conf              nginx de producción: web estática + /api/lluvia con caché + rutas de probadores
 api/                           API de invitaciones (contenedor motobrief-api; ver «Probadores»)
@@ -76,7 +75,7 @@ Diseño «opción H» (paisaje, hoja y pollito). Estática: `public/portada.js` 
 
 ## Páginas interiores (0.23.0)
 
-Diseño en `~/diseno-diademoto` (maquetas `lluvia-*` y `como-funciona-*`). Plantilla `src/layouts/Interior.astro` con `src/styles/interior.css`: el mismo paisaje que la portada en una cabecera baja (horizonte abajo, `--u` y `--tibidabo` por ancho), hoja que sube 24/26 px y pie azul con el pollito. Tres anchos: móvil (< 700 px), iPad (700-1099) y PC (1100+). Tu trayecto también (0.24.0, `styles/trayecto.css`, con `noindex`); las siguientes (Ida y vuelta, Hoja de ruta, Novedades, Probadores) la usarán.
+Diseño en `~/diseno-diademoto` (maquetas `lluvia-*` y `como-funciona-*`). Plantilla `src/layouts/Interior.astro` con `src/styles/interior.css`: el mismo paisaje que la portada en una cabecera baja (horizonte abajo, `--u` y `--tibidabo` por ancho), hoja que sube 24/26 px y pie azul con el pollito. Tres anchos: móvil (< 700 px), iPad (700-1099) y PC (1100+). Tu trayecto también (0.24.0, `styles/trayecto.css`, con `noindex`) e Ida y vuelta (0.25.0, `styles/ida-vuelta.css`; las tarjetas son las de Lluvia, con las filas de `lib/ida-vuelta.ts`). Las siguientes (Hoja de ruta, Novedades, Probadores) la usarán.
 
 - **Lluvia** (`Prevision.astro`, `lib/render.ts`, `lib/lluvia.ts`, `styles/lluvia.css`): titular = `verdict()`, colores y dibujo = `escena()` (como la portada). Hoy y Mañana con línea del día, franja de viento y lista; «Ver hora a hora» son `<button aria-pressed>` con el detalle en `aria-live`, y lo abierto y la hora elegida se mantienen al repintar.
 - **Cómo funciona** (`pages/como-funciona.astro`, `styles/como-funciona.css`): los puntos de «Cuánto acierta» salen de `src/data/acierto-dias.json`, que escribe `python3 tools/umbrales-probabilidad.py --dias src/data/acierto-dias.json`. Índice fijo en PC; dos botones de salto en móvil e iPad.
@@ -86,8 +85,8 @@ Diseño en `~/diseno-diademoto` (maquetas `lluvia-*` y `como-funciona-*`). Plant
 Diseño en el lienzo «III1 pulida» (aspecto) y «III1 revisada» (estados); plan en `plan-0.21.0.md` del repo homelab.
 
 - **Tu trayecto** (`/trayecto`, `dm-trayecto` en `localStorage`): la única fuente de salida, llegada, horas, minutos y días. La primera vez se rellena con `mb-ida-vuelta` y `mb-avisos-dias`; las claves viejas se siguen escribiendo (`guardarTrayecto`) y nunca se borran. «Quitar mi trayecto» guarda `ninguno`. Si el dispositivo tiene avisos, guardar los actualiza en la API. Va en `MOVE_KEYS` de la mudanza.
-- **Plantilla de herramienta** (`src/layouts/Herramienta.astro`): «Inicio», grupo y nombre, respuesta con «Atención» y hora, «Por qué», vecinas del grupo con su «Atención» (misma lógica que la portada) y pie. Lluvia e Ida y vuelta la usan; `/ida-y-vuelta` es la página pública para quien no es probador (`rutaPublica`).
-- **Herramienta nueva**: añadirla a `HERRAMIENTAS` (y quitar su idea de «Pronto» en `ROADMAP.md`), su icono en `iconos.ts`, su respuesta en `estadoHerramienta` y su página con la plantilla.
+- **Páginas de herramienta**: desde la 0.25.0 todas usan la plantilla interior (ver «Páginas interiores»); la de la 0.21.0 (`Herramienta.astro`, con grupo, «Atención» y vecinas) se ha quitado. `/ida-y-vuelta` es la página pública para quien no es probador (`rutaPublica`).
+- **Herramienta nueva**: añadirla a `HERRAMIENTAS` (y quitar su idea de «Pronto» en `ROADMAP.md`), su icono en `iconos.ts`, su respuesta en `estadoHerramienta` y su página con `Interior.astro`.
 - Reglas de acabado: esquinas de 12 y 20 px, sin bordes de color en tarjetas, como mucho una etiqueta por fila (los de probadores, candado), mayúsculas espaciadas solo en títulos de grupo, nada discontinuo, espacio duro entre número y unidad, naranja solo para «Atención».
 
 ## Zonas

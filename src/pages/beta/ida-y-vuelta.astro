@@ -1,95 +1,112 @@
 ---
-// «Ida y vuelta» (probadores), con la plantilla común (layouts/Herramienta.astro). Está bajo
-// /beta, así que nginx solo la sirve con invitación; quien no la tiene llega a /ida-y-vuelta.
-// Arriba, la respuesta para tu trayecto («Ida seca · vuelta con lluvia», la misma lógica que la
-// portada); en «Por qué», cada trayecto de hoy y mañana o, en «Una franja», unas horas en una
-// zona. El trayecto se cambia en /trayecto (src/lib/trayecto.ts); la franja se guarda aquí. Si
-// se activan los avisos, las horas de este dispositivo van también al servidor (api/avisos.ts).
-import Herramienta from '../../layouts/Herramienta.astro';
+// «Ida y vuelta» (probadores), con la plantilla de las páginas interiores desde la 0.25.0
+// (layouts/Interior.astro). Está bajo /beta, así que nginx solo la sirve con invitación; quien no
+// la tiene llega a /ida-y-vuelta. En la cabecera, la respuesta para tu trayecto («Ida seca ·
+// vuelta con lluvia», la misma lógica que la portada) con el paisaje y el dibujo de la zona de
+// salida; debajo, cada trayecto de hoy y mañana o, en «Una franja», unas horas en una zona (con las
+// tarjetas de Lluvia: src/lib/commute-render.ts). El trayecto se cambia en /trayecto
+// (src/lib/trayecto.ts); la franja se guarda aquí. Si se activan los avisos, las horas de este
+// dispositivo van también al servidor (api/avisos.ts).
+import '../../styles/lluvia.css';
+import '../../styles/trayecto.css';
+import '../../styles/ida-vuelta.css';
+import Interior from '../../layouts/Interior.astro';
+import Icono from '../../components/interfaz/Icono.astro';
 import { DEFAULT_SPAN } from '../../lib/commute.ts';
 import { DAY_LABELS, LEAD_MINUTES } from '../../lib/avisos.ts';
 import { zonesForPicker } from '../../lib/zones.ts';
+import { TIEMPO } from '../../scripts/dibujos';
 
 const zones = zonesForPicker();
-
-const field = 'min-h-12 w-full min-w-0 rounded-pieza border-2 border-raya bg-tarjeta px-2 text-base font-normal text-tinta sm:px-3';
-const label = 'flex min-w-0 flex-col gap-1 text-sm font-semibold';
-const dayBox =
-  'flex size-10 cursor-pointer items-center justify-center rounded-full bg-pastilla font-bold has-checked:bg-tinta has-checked:text-fondo has-focus-visible:outline-2';
-const button = 'min-h-11 cursor-pointer rounded-full px-4 font-bold disabled:opacity-60';
-const tab =
-  'flex min-h-11 cursor-pointer items-center justify-center rounded-full px-3 text-sm font-bold has-checked:bg-tinta has-checked:text-fondo has-focus-visible:outline-2';
 const volver = '/trayecto?volver=/beta/ida-y-vuelta';
 ---
-<Herramienta id="ida-y-vuelta" title="Ida y vuelta — diademoto" noindex>
-  <div slot="respuesta" class="flex flex-col gap-2 pb-2.5">
-    <h2 id="respuesta" data-iv-titular class="titular"><span class="hueco" aria-hidden="true"></span></h2>
-    <p data-iv-detalle class="text-base leading-[1.35] text-gris empty:hidden"></p>
-    <a data-iv-poner hidden href={volver} class="min-h-11 self-start rounded-full bg-tinta px-4 py-2.5 font-bold text-fondo">Pon tu trayecto</a>
-  </div>
+<Interior title="Ida y vuelta — diademoto" noindex>
+  <img slot="dibujo" data-dibujo class="int-dibujo" src={TIEMPO.dia} alt="" width="480" height="480" hidden />
+  <Fragment slot="cabecera">
+    <p class="int-antetitulo" data-iv-antetitulo>Ida y vuelta</p>
+    <h1 id="respuesta" data-iv-titular class="int-titulo"><span class="hueco" aria-hidden="true"></span></h1>
+  </Fragment>
 
-  <section aria-labelledby="porque" class="flex flex-col gap-2">
-    <h2 id="porque" class="titulo-grupo ml-1">Por qué</h2>
-    <form id="iv-form" class="flex flex-col gap-3">
-      <fieldset class="grid max-w-sm grid-cols-2 gap-1 rounded-full bg-tarjeta p-1">
+  <section class="ll-arriba" aria-labelledby="respuesta">
+    <p data-iv-detalle class="ll-consejo empty:hidden"></p>
+    <a data-iv-poner hidden href={volver} class="int-boton int-boton-oscuro iv-poner"><Icono nombre="trayecto" tam={18} />Pon tu trayecto</a>
+    <p data-respuesta-hora class="ll-hora-prevision empty:hidden" aria-live="polite"></p>
+  </section>
+
+  <section aria-label="Hoy y mañana" class="iv-porque">
+    <form id="iv-form" class="iv-form">
+      <fieldset class="iv-modos">
         <legend class="sr-only">Qué quieres mirar</legend>
-        <label class={tab}><input class="sr-only" type="radio" name="modo" value="trayectos" checked />Tus trayectos</label>
-        <label class={tab}><input class="sr-only" type="radio" name="modo" value="franja" />Una franja</label>
+        <label><input class="sr-only" type="radio" name="modo" value="trayectos" checked />Tus trayectos</label>
+        <label><input class="sr-only" type="radio" name="modo" value="franja" />Una franja</label>
       </fieldset>
-      <div data-modo="franja" hidden class="grid max-w-md grid-cols-2 items-end gap-2 rounded-tarjeta bg-tarjeta p-4 sm:gap-3">
-        <label class={`${label} col-span-2`}>Dónde
-          <select name="zone" class={field}>{zones.map((z) => <option value={z.id}>{z.name}</option>)}</select>
+      <div data-modo="franja" hidden class="iv-franja">
+        <label class="tr-etiqueta iv-donde">Dónde
+          <span class="tr-lista">
+            <select name="zone" class="tr-campo">{zones.map((z) => <option value={z.id}>{z.name}</option>)}</select>
+            <Icono nombre="abajo" tam={18} trazo={2.4} />
+          </span>
         </label>
-        <label class={label}>Desde<input name="desde" type="time" step="300" value={DEFAULT_SPAN.desde} class={field} /></label>
-        <label class={label}>Hasta<input name="hasta" type="time" step="300" value={DEFAULT_SPAN.hasta} class={field} /></label>
+        <label class="tr-etiqueta">Desde<input name="desde" type="time" step="300" value={DEFAULT_SPAN.desde} class="tr-campo" /></label>
+        <label class="tr-etiqueta">Hasta<input name="hasta" type="time" step="300" value={DEFAULT_SPAN.hasta} class="tr-campo" /></label>
       </div>
     </form>
-    <div id="iv-days" class="grid gap-2 lg:grid-cols-2" aria-live="polite">
-      <p class="text-gris">Cargando la previsión…</p>
+    <div id="iv-days" class="ll-dias" aria-live="polite">
+      <p class="int-gris">Cargando la previsión…</p>
     </div>
-    <a data-modo-enlace="trayectos" href={volver} class="flex min-h-11 items-center self-start text-sm font-bold underline underline-offset-2">
-      <span><span data-iv-ruta></span> Cambiar trayecto</span>
+    <a data-modo-enlace="trayectos" href={volver} class="iv-cambiar">
+      <Icono nombre="trayecto" tam={18} /><span><span data-iv-ruta></span> Cambiar trayecto</span>
     </a>
   </section>
 
   {/* Avisos: con las horas de tu trayecto (en «Una franja» no sale) */}
-  <section id="avisos" class="flex flex-col gap-3 rounded-tarjeta bg-tarjeta p-4 lg:p-5" aria-labelledby="avisos-titulo">
-    <div class="flex items-center gap-3">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-none"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" /><path d="M10 21h4" /></svg>
-      <h2 id="avisos-titulo" class="text-base font-extrabold">Avísame</h2>
+  <section id="avisos" class="iv-avisos" aria-labelledby="avisos-titulo">
+    <div class="iv-avisos-cabeza">
+      <span class="int-icono c-aviso"><Icono nombre="campana" tam={22} trazo={2} /></span>
+      <h2 id="avisos-titulo" class="iv-avisos-titulo">Avísame</h2>
     </div>
-    <p class="text-sm leading-[1.35]">
+    <p class="iv-avisos-texto">
       Una notificación {LEAD_MINUTES} minutos antes de la ida y de la vuelta si va a llover, el suelo está mojado,
       hay rachas o puede haber hielo. Si está seco, no te molesta.
     </p>
-    <fieldset data-avisos-dias class="flex flex-wrap gap-1">
-      <legend class="mb-2 text-sm font-semibold">Qué días</legend>
-      {DAY_LABELS.map(([short, long], i) => (
-        <label class={dayBox} title={long}>
-          <input class="sr-only" type="checkbox" value={i} aria-label={long} />{short}
-        </label>
-      ))}
+    <fieldset data-avisos-dias class="tr-dias">
+      <legend class="tr-etiqueta">Qué días</legend>
+      <div class="tr-dias-lista">
+        {DAY_LABELS.map(([short, long], i) => (
+          <label class="tr-dia" title={long}>
+            <input class="sr-only" type="checkbox" value={i} aria-label={long} /><span aria-hidden="true">{short}</span>
+          </label>
+        ))}
+      </div>
     </fieldset>
-    <div class="flex flex-wrap items-center gap-2">
-      <button data-avisos-activar type="button" hidden class={`${button} bg-tinta text-fondo`}>Activar avisos</button>
-      <button data-avisos-prueba type="button" hidden class={`${button} bg-pastilla`}>Enviar uno de prueba</button>
-      <button data-avisos-quitar type="button" hidden class={`${button} text-gris`}>Desactivar</button>
+    <div class="iv-avisos-botones">
+      <button data-avisos-activar type="button" hidden class="int-boton int-boton-oscuro">Activar avisos</button>
+      <button data-avisos-prueba type="button" hidden class="int-boton int-boton-borde">Enviar uno de prueba</button>
+      <button data-avisos-quitar type="button" hidden class="iv-quitar">Desactivar</button>
     </div>
-    <p data-avisos-estado class="text-sm empty:hidden" aria-live="polite">Comprobando…</p>
-    <p class="text-[13px] leading-normal text-gris">
+    <p data-avisos-estado class="iv-avisos-estado empty:hidden" aria-live="polite">Comprobando…</p>
+    <p class="iv-avisos-nota">
       Para avisarte, diademoto guarda en el servidor las horas, lo que tardas, las zonas y los días de este dispositivo. Al
       desactivarlos se borran. Cada dispositivo va por separado: si los activas en dos, te llegan a los dos.
     </p>
   </section>
 
+  <a href="/lluvia" class="ll-ida iv-lluvia">
+    <span class="int-icono c-lluvia"><Icono nombre="lluvia" tam={24} trazo={2} /></span>
+    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span class="ll-ida-titulo">Lluvia</span>
+      <span class="ll-ida-texto">Tu zona hora a hora, hoy y mañana.</span>
+    </span>
+  </a>
+
   <Fragment slot="fuentes">
     Mismas reglas que Lluvia. Un trayecto mira todas las horas que toca (salir a las 8:45 y tardar 30 min mira las de 8 y
     9 h), en la zona de salida y en la de llegada, y se queda con lo peor. Previsión de
-    <a class="underline underline-offset-2" href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
-    (<a class="underline underline-offset-2" href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
+    <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
+    (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
     modelo AROME de Météo-France.
   </Fragment>
-</Herramienta>
+</Interior>
 
 <script>
   import { fetchForecast } from '../../lib/api';
@@ -103,7 +120,9 @@ const volver = '/trayecto?volver=/beta/ida-y-vuelta';
   import { ZONE_KEY } from '../../lib/zone-choice';
   import { aCommute, guardarTrayecto, leerTrayecto, type Trayecto } from '../../lib/trayecto';
   import { conHora, esNoche, respuestaIdaVuelta, rutaTrayecto, textoTrayecto } from '../../lib/portada';
-  import { ponerRespuesta } from '../../scripts/herramienta';
+  import { escena, momento } from '../../lib/escena';
+  import { sol } from '../../lib/sol';
+  import { TIEMPO } from '../../scripts/dibujos';
 
   const KEYS = { franja: 'mb-franja', modo: 'mb-ida-vuelta-modo', dias: 'mb-avisos-dias' };
   const REFRESH_MS = 15 * 60 * 1000;
@@ -151,12 +170,40 @@ const volver = '/trayecto?volver=/beta/ida-y-vuelta';
 
   function message(text: string) {
     const p = document.createElement('p');
-    p.className = 'text-gris';
+    p.className = 'int-gris';
     p.textContent = text;
     days.replaceChildren(p);
   }
 
-  /** La tarjeta de arriba: tu trayecto con la lógica de la portada (de noche, mañana) */
+  const hora = $('[data-respuesta-hora]');
+  const dibujo = $<HTMLImageElement>('[data-dibujo]');
+
+  /**
+   * El paisaje: la hora del día y, con la previsión de la zona de salida, la lluvia y el dibujo
+   * (como la portada con tu trayecto). Sin trayecto, la zona de la franja.
+   */
+  function pintarCielo() {
+    const ahora = conHora(nowInZone(zone.timezone), location.search);
+    let paleta: string = momento(ahora.slice(11, 16), sol(ahora.slice(0, 10), zone));
+    const id = trayecto?.salida ?? span()?.zone ?? home;
+    const horas = statuses.get(id);
+    dibujo.hidden = true;
+    if (horas) {
+      try {
+        const e = escena(horas, zoneById(id) ?? DEFAULT_ZONE, ahora);
+        paleta = e.paleta;
+        if (dibujo.getAttribute('src') !== TIEMPO[e.dibujo]) dibujo.src = TIEMPO[e.dibujo];
+        dibujo.hidden = false;
+      } catch {
+        // La copia guardada ya no llega a la hora actual: solo la hora
+      }
+    }
+    document.documentElement.dataset.escena = paleta;
+    const barra = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (barra) barra.content = getComputedStyle(document.documentElement).getPropertyValue('--cielo-arriba').trim();
+  }
+
+  /** Arriba: tu trayecto con la lógica de la portada (de noche, mañana) */
   function drawAnswer() {
     const titular = $('[data-iv-titular]');
     const poner = $('[data-iv-poner]');
@@ -164,7 +211,7 @@ const volver = '/trayecto?volver=/beta/ida-y-vuelta';
       titular.textContent = 'Falta tu trayecto';
       $('[data-iv-detalle]').textContent = 'Salida, llegada y horas: así te decimos cómo irán la ida y la vuelta. Mientras, mira una franja.';
       poner.hidden = false;
-      ponerRespuesta({ atencion: false, hora: '' });
+      hora.textContent = '';
       return;
     }
     poner.hidden = true;
@@ -176,11 +223,12 @@ const volver = '/trayecto?volver=/beta/ida-y-vuelta';
     titular.textContent = r.texto;
     $('[data-iv-detalle]').textContent = textoTrayecto(trayecto);
     const llegada = Math.min(...zonas.map((z) => fetchedAt.get(z)!));
-    ponerRespuesta({ atencion: r.atencion, hora: `Previsión de ${theClock(clock.format(llegada).replace(/^0(\d)/, '$1'))}` });
+    hora.textContent = `Previsión de ${theClock(clock.format(llegada).replace(/^0(\d)/, '$1'))}`;
   }
 
   function draw() {
     const m = modo();
+    pintarCielo();
     form.querySelectorAll<HTMLElement>('[data-modo]').forEach((g) => (g.hidden = g.dataset.modo !== m));
     $('[data-modo-enlace]').hidden = m !== 'trayectos' || !trayecto;
     alertsBox.hidden = m !== 'trayectos' || !trayecto;

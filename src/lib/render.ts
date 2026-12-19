@@ -1,15 +1,15 @@
 /**
  * La página Lluvia en el navegador (0.23.0): el consejo y los avisos de debajo de la cabecera, y
  * las tarjetas de Hoy y Mañana con su línea del día, su lista y «Ver hora a hora». Qué va en cada
- * una lo decide src/lib/lluvia.ts; los estilos, src/styles/lluvia.css. `el`, `windIcon` y
- * `coldIcon` los usa también Ida y vuelta (commute-render.ts).
+ * una lo decide src/lib/lluvia.ts; los estilos, src/styles/lluvia.css. `el` y `listaFilas` los usa
+ * también Ida y vuelta (commute-render.ts).
  */
 import type { Forecast } from './forecast.ts';
 import { zoneById } from './zones.ts';
 import { assess } from './rules.ts';
 import { verdict, type Verdict } from './verdict.ts';
 import { selectView, TOMORROW_NOTE } from './view.ts';
-import { LINEA_PUEDE, PISTA_HORAS, tarjetaDia, type Columna, type TarjetaDia, type Trozo } from './lluvia.ts';
+import { LINEA_PUEDE, PISTA_HORAS, tarjetaDia, type Columna, type FilaDia, type TarjetaDia, type Trozo } from './lluvia.ts';
 import { ICONOS, type NombreIcono } from '../components/interfaz/iconos.ts';
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string) {
@@ -17,41 +17,6 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = ''
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
-}
-
-/** Icono de viento (tres líneas curvas), del color del texto que lo rodea */
-export function windIcon(className: string): SVGSVGElement {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('class', className);
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', 'M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7');
-  path.setAttribute('fill', 'none');
-  path.setAttribute('stroke', 'currentColor');
-  path.setAttribute('stroke-width', '2.2');
-  path.setAttribute('stroke-linecap', 'round');
-  svg.append(path);
-  return svg;
-}
-
-/** Icono de frío (copo de nieve), del color del texto que lo rodea */
-export function coldIcon(className: string): SVGSVGElement {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('class', className);
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', 'M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3');
-  path.setAttribute('fill', 'none');
-  path.setAttribute('stroke', 'currentColor');
-  path.setAttribute('stroke-width', '2');
-  path.setAttribute('stroke-linecap', 'round');
-  path.setAttribute('stroke-linejoin', 'round');
-  svg.append(path);
-  return svg;
 }
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -122,18 +87,21 @@ function lineaDia(t: TarjetaDia): HTMLElement {
   return wrap;
 }
 
-function lista(t: TarjetaDia): HTMLElement {
+/** La lista de una tarjeta de día (también la de Ida y vuelta, src/lib/commute-render.ts) */
+export function listaFilas(filas: FilaDia[]): HTMLElement {
   const ul = el('ul', 'll-lista');
-  for (const f of t.filas) {
+  for (const f of filas) {
     const li = el('li', 'll-fila');
     const textos = el('div', 'll-fila-textos');
     textos.append(el('p', 'll-fila-titulo', f.titulo), el('p', 'll-fila-horas', f.horas));
-    li.append(circulo(f.icono, f.tono), textos);
+    li.append(circulo(f.icono, f.apagada ? 'apagado' : f.tono), textos);
     if (f.extra) li.append(el('span', 'll-fila-extra', f.extra));
     ul.append(li);
   }
   return ul;
 }
+
+const lista = (t: TarjetaDia) => listaFilas(t.filas);
 
 /** Una hora del hora a hora: un botón que se pulsa */
 function botonHora(c: Columna, elegida: boolean): HTMLButtonElement {

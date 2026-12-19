@@ -1,6 +1,6 @@
 /**
  * La respuesta de hoy de cada herramienta, las filas de la portada y la fecha de su cabecera. Sin
- * DOM: lo pintan scripts/portada.ts y scripts/herramienta.ts. El titular, los carteles y los
+ * DOM: lo pintan scripts/portada.ts y la página de Ida y vuelta. El titular, los carteles y los
  * colores de la portada están en escena.ts.
  *
  * - Lluvia: con trayecto, mira las horas de tus trayectos en la salida y la llegada («Llueve a la
