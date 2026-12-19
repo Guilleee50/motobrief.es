@@ -13,11 +13,13 @@ src/lib/sources/open-meteo.ts  Consulta a Open-Meteo y adaptador: respuesta -> f
 src/lib/rules.ts               Reglas del veredicto y umbrales (THRESHOLDS)
 src/lib/view.ts                Qué horas se enseñan (hoy desde ahora, mañana de 6 a 23 h)
 src/lib/verdict.ts             La respuesta en una frase ("Seco hasta las 18 h"), qué hacer y el aviso de viento
-src/lib/render.ts              Pinta la respuesta y los días en la página (en el navegador)
-src/styles/global.css          Colores (claro y oscuro), piezas de la interfaz y fuente (la portada, aparte: src/styles/portada.css)
+src/lib/render.ts              Lluvia en el navegador: titular, consejo, Hoy y Mañana y «Ver hora a hora»
+src/lib/lluvia.ts              Lluvia: línea del día, franja de viento, lista y columnas del hora a hora (sin DOM)
+src/styles/global.css          Colores (claro y oscuro), piezas de la interfaz y fuente (la portada y las interiores, aparte: src/styles/paisaje.css, portada.css, interior.css...)
 src/lib/zones.ts               Zonas disponibles (coordenadas, dirección, umbrales de rachas propios)
 src/lib/zone-choice.ts         Qué zona enseña /lluvia y cuándo se guarda la de cada uno
-src/components/Prevision.astro Lluvia: /lluvia (lluvia.astro) y /<zona> ([zona].astro), con la plantilla de herramienta
+src/components/Prevision.astro Lluvia: /lluvia (lluvia.astro) y /<zona> ([zona].astro), con la plantilla interior
+src/layouts/Interior.astro     Plantilla de las páginas interiores (0.23.0): cabecera con paisaje, hoja y pie con pollito
 src/lib/herramientas.ts        Registro de herramientas: grupos, orden, estado (lista, probadores, pronto), rutas
 src/lib/portada.ts             Respuesta de hoy de cada herramienta, filas de la portada, modo noche y fecha (portada y vecinas)
 src/lib/escena.ts              Portada: momento del día, dibujo, titular, «cuándo» y carteles
@@ -27,7 +29,7 @@ src/lib/trayecto.ts            «Tu trayecto» (dm-trayecto): leer, migrar de mb
 src/pages/index.astro          Portada con paisaje (scripts/portada.ts, styles/portada.css); public/portada.js antes de pintar
 src/components/portada/        Sus piezas: Paisaje, Cartel, Fila, Pollito y Zonas
 src/layouts/Herramienta.astro  Plantilla común de herramienta (scripts/herramienta.ts)
-src/components/interfaz/       Piezas de la interfaz 0.21.0: Icono, Atencion, Candado, Testigo y Pie
+src/components/interfaz/       Piezas de la interfaz: Icono (dibujos en iconos.ts), Atencion, Candado, Testigo y Pie
 src/lib/time.ts                Hora local de la zona y formato de fechas
 deploy/nginx.conf              nginx de producción: web estática + /api/lluvia con caché + rutas de probadores
 api/                           API de invitaciones (contenedor motobrief-api; ver «Probadores»)
@@ -63,7 +65,7 @@ tools/comparar-zonas.py        Las reglas de Barcelona contra una estación de M
 
 Diseño «opción H» (paisaje, hoja y pollito). Estática: `public/portada.js` (script clásico en `<head>`, por la CSP) pone en `<html>` el momento del día (`data-escena`) antes de pintar, y `src/scripts/portada.ts` trae los datos; mientras, huecos grises.
 
-- **Momento del día** (`src/lib/escena.ts`, `sol.ts`): `dia`, `atardecer`, `noche` o `lluvia` (solo si hoy el nivel es `rain`). Los colores de cada uno, en `portada.css`; la barra del sistema toma `--cielo-arriba`.
+- **Momento del día** (`src/lib/escena.ts`, `sol.ts`): `dia`, `atardecer`, `noche` o `lluvia` (solo si hoy el nivel es `rain`). Los colores de cada uno, en `paisaje.css` (compartido con las páginas interiores); la barra del sistema toma `--cielo-arriba`.
 - **Zona**: la elegida; si no hay, la salida del trayecto. «Tu trayecto» está en el mismo selector.
 - **Filas** (`filasPortada` en `src/lib/portada.ts`): solo lo que funciona. Rachas y frío, solo cuando los hay; Ida y vuelta, para probadores.
 - **Estados**: cargando, sin conexión o datos de más de 1 h (aviso con su hora), y fuente caída («Sin datos»).
@@ -72,13 +74,20 @@ Diseño «opción H» (paisaje, hoja y pollito). Estática: `public/portada.js` 
 - **Para probar**: `?hora=HH:MM` y `?fecha=AAAA-MM-DD` (el disfraz y la decoración de Navidad).
 - `dm-favoritas` (favoritas de la 0.21.0) ya no se lee ni se escribe; no se borra de quien la tenga.
 
+## Páginas interiores (0.23.0)
+
+Diseño en `~/diseno-diademoto` (maquetas `lluvia-*` y `como-funciona-*`). Plantilla `src/layouts/Interior.astro` con `src/styles/interior.css`: el mismo paisaje que la portada en una cabecera baja (horizonte abajo, `--u` y `--tibidabo` por ancho), hoja que sube 24/26 px y pie azul con el pollito. Tres anchos: móvil (< 700 px), iPad (700-1099) y PC (1100+). Las siguientes páginas (Tu trayecto, Ida y vuelta, Hoja de ruta, Novedades, Probadores) la usarán también.
+
+- **Lluvia** (`Prevision.astro`, `lib/render.ts`, `lib/lluvia.ts`, `styles/lluvia.css`): titular = `verdict()`, colores y dibujo = `escena()` (como la portada). Hoy y Mañana con línea del día, franja de viento y lista; «Ver hora a hora» son `<button aria-pressed>` con el detalle en `aria-live`, y lo abierto y la hora elegida se mantienen al repintar.
+- **Cómo funciona** (`pages/como-funciona.astro`, `styles/como-funciona.css`): los puntos de «Cuánto acierta» salen de `src/data/acierto-dias.json`, que escribe `python3 tools/umbrales-probabilidad.py --dias src/data/acierto-dias.json`. Índice fijo en PC; dos botones de salto en móvil e iPad.
+
 ## Herramientas (0.21.0)
 
 Diseño en el lienzo «III1 pulida» (aspecto) y «III1 revisada» (estados); plan en `plan-0.21.0.md` del repo homelab.
 
 - **Tu trayecto** (`/trayecto`, `dm-trayecto` en `localStorage`): la única fuente de salida, llegada, horas, minutos y días. La primera vez se rellena con `mb-ida-vuelta` y `mb-avisos-dias`; las claves viejas se siguen escribiendo (`guardarTrayecto`) y nunca se borran. «Quitar mi trayecto» guarda `ninguno`. Si el dispositivo tiene avisos, guardar los actualiza en la API. Va en `MOVE_KEYS` de la mudanza.
 - **Plantilla de herramienta** (`src/layouts/Herramienta.astro`): «Inicio», grupo y nombre, respuesta con «Atención» y hora, «Por qué», vecinas del grupo con su «Atención» (misma lógica que la portada) y pie. Lluvia e Ida y vuelta la usan; `/ida-y-vuelta` es la página pública para quien no es probador (`rutaPublica`).
-- **Herramienta nueva**: añadirla a `HERRAMIENTAS` (y quitar su idea de «Pronto» en `ROADMAP.md`), su icono en `Icono.astro`, su respuesta en `estadoHerramienta` y su página con la plantilla.
+- **Herramienta nueva**: añadirla a `HERRAMIENTAS` (y quitar su idea de «Pronto» en `ROADMAP.md`), su icono en `iconos.ts`, su respuesta en `estadoHerramienta` y su página con la plantilla.
 - Reglas de acabado: esquinas de 12 y 20 px, sin bordes de color en tarjetas, como mucho una etiqueta por fila (los de probadores, candado), mayúsculas espaciadas solo en títulos de grupo, nada discontinuo, espacio duro entre número y unidad, naranja solo para «Atención».
 
 ## Zonas

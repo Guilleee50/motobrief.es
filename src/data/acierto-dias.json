@@ -1,0 +1,263 @@
+{
+ "desde": "2025-12-01",
+ "hasta": "2026-11-30",
+ "umbrales": {
+  "lluvia": 90,
+  "puede": 40,
+  "mm": 0.2
+ },
+ "dias": [
+  {
+   "fecha": "2025-12-14",
+   "aviso": true
+  },
+  {
+   "fecha": "2025-12-16",
+   "aviso": true
+  },
+  {
+   "fecha": "2025-12-19",
+   "aviso": true
+  },
+  {
+   "fecha": "2025-12-20",
+   "aviso": true
+  },
+  {
+   "fecha": "2025-12-23",
+   "aviso": true
+  },
+  {
+   "fecha": "2025-12-25",
+   "aviso": true
+  },
+  {
+   "fecha": "2025-12-26",
+   "aviso": true
+  },
+  {
+   "fecha": "2025-12-27",
+   "aviso": true
+  },
+  {
+   "fecha": "2025-12-29",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-01-03",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-01-04",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-01-17",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-01-18",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-01-19",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-01-20",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-01-21",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-01-22",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-01-24",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-01-25",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-01-27",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-02-02",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-02-05",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-02-09",
+   "aviso": false
+  },
+  {
+   "fecha": "2026-02-11",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-02-13",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-03-05",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-03-06",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-03-08",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-03-14",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-03-22",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-04-12",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-04-29",
+   "aviso": false
+  },
+  {
+   "fecha": "2026-05-03",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-05-04",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-05-09",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-05-12",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-05-15",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-05-18",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-06-04",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-07-25",
+   "aviso": false
+  },
+  {
+   "fecha": "2026-08-06",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-08-20",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-09-09",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-09-16",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-09-18",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-09-29",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-09-30",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-10-01",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-10-02",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-10-03",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-10-05",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-10-06",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-10-17",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-10-18",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-10-19",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-11-02",
+   "aviso": false
+  },
+  {
+   "fecha": "2026-11-03",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-11-09",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-11-11",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-11-14",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-11-18",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-11-24",
+   "aviso": true
+  },
+  {
+   "fecha": "2026-11-25",
+   "aviso": true
+  }
+ ]
+}

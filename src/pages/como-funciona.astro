@@ -1,13 +1,19 @@
 ---
-// «Cómo funciona y privacidad»: de dónde salen los datos, qué significa cada respuesta, cuánto
-// acierta (medido) y qué se guarda. Las cifras salen de los scripts de tools/ y de THRESHOLDS
-// (src/lib/rules.ts) y de las zonas con rachas propias (src/lib/zones.ts): si cambian allí,
-// cambiarlas aquí.
-import Layout from '../layouts/Layout.astro';
-import Header from '../components/Header.astro';
-import Footer from '../components/Footer.astro';
+// «Cómo funciona y privacidad» (0.23.0, diseño de ~/diseno-diademoto con la plantilla interior):
+// qué significa cada respuesta, cuánto acierta (medido), de dónde salen los datos, que no es
+// oficial y qué se guarda. El texto es el de antes, ordenado así; cambiarlo de fondo, sobre todo
+// en privacidad, lo aprueba Guillermo.
+//
+// Las cifras salen de los scripts de tools/ y de THRESHOLDS (src/lib/rules.ts) y de las zonas con
+// rachas propias (src/lib/zones.ts): si cambian allí, cambiarlas aquí. Los puntos de «Cuánto
+// acierta» son src/data/acierto-dias.json (tools/umbrales-probabilidad.py --dias).
+import '../styles/como-funciona.css';
+import Interior from '../layouts/Interior.astro';
+import Icono from '../components/interfaz/Icono.astro';
+import type { NombreIcono } from '../components/interfaz/iconos';
 import { THRESHOLDS } from '../lib/rules';
 import { ZONES } from '../lib/zones';
+import acierto from '../data/acierto-dias.json';
 
 const t = THRESHOLDS;
 const windy = ZONES.filter((z) => z.gusts);
@@ -15,189 +21,283 @@ const windyNames = new Intl.ListFormat('es', { type: 'conjunction' }).format(win
 const windyGusts = windy[0]?.gusts;
 const repo = 'https://github.com/Guilleee50/motobrief.es';
 const tool = (name: string) => `${repo}/blob/main/tools/${name}`;
-const link = 'underline underline-offset-2 hover:opacity-75';
+
+const dias = acierto.dias;
+const sinAviso = dias.filter((d) => !d.aviso).length;
+const conAviso = dias.length - sinAviso;
+// Primero los que tuvieron aviso: así los vacíos se ven juntos al final
+const puntos = [...dias].sort((a, b) => Number(b.aviso) - Number(a.aviso));
+
+const RESPUESTAS: { icono: NombreIcono; tono: string; titulo: string }[] = [
+  { icono: 'gota', tono: 'lluvia', titulo: 'Lluvia' },
+  { icono: 'puede-llover', tono: 'puede', titulo: 'Puede llover' },
+  { icono: 'suelo-mojado', tono: 'mojado', titulo: 'Suelo mojado' },
+  { icono: 'rachas', tono: 'rachas', titulo: 'Rachas' },
+  { icono: 'helada', tono: 'frio', titulo: 'Frío' },
+];
+const INDICE = [
+  { id: 'respuestas', texto: 'Qué significa cada respuesta' },
+  { id: 'acierto', texto: 'Cuánto acierta' },
+  { id: 'datos', texto: 'De dónde salen los datos' },
+  { id: 'oficial', texto: 'No es oficial' },
+  { id: 'privacidad', texto: 'Privacidad' },
+];
 ---
-<Layout
+<Interior
   title="Cómo funciona y privacidad — diademoto"
   description="De dónde sale la previsión de diademoto, qué significa cada respuesta, cuánto acierta y qué datos se guardan."
-  theme="marca"
+  actual="/como-funciona"
+  ancha
 >
-  <main class="flex min-h-dvh flex-col">
-    <div class="px-6 pt-3 pb-7 lg:px-12 lg:pb-14">
-      <div class="wrap">
-        <Header />
-        <h1 class="verdict mt-16 lg:mt-20">Cómo funciona</h1>
-        <p class="mt-4 text-[19px] lg:max-w-3xl lg:text-[22px]">
-          diademoto mira si llueve, sopla fuerte o hace frío en las horas en que vas en moto, en
-          Barcelona y 16 municipios de alrededor. La hace una persona, en su propio servidor: sin
-          anuncios, sin cuentas y sin cookies. Hasta diciembre de 2026 se llamaba motobrief.
+  <Fragment slot="cabecera">
+    <h1 class="int-titulo int-titulo-grande">Cómo funciona</h1>
+    <p class="int-subtitulo">y qué hacemos con tus datos</p>
+  </Fragment>
+
+  <div class="cf-marco">
+    {/* En PC, índice fijo a la izquierda; en móvil e iPad, dos botones para saltar */}
+    <nav aria-label="En esta página" class="cf-indice">
+      {INDICE.map((e, i) => <a href={`#${e.id}`} aria-current={i === 0 ? 'location' : undefined}>{e.texto}</a>)}
+    </nav>
+    <nav aria-label="Saltar a" class="cf-saltos">
+      <a href="#respuestas" class="int-boton int-boton-oscuro">Cómo funciona</a>
+      <a href="#privacidad" class="int-boton int-boton-claro">Privacidad</a>
+    </nav>
+
+    <main class="cf-texto">
+      <p>
+        diademoto mira si llueve, sopla fuerte o hace frío <strong>en las horas en que vas en moto</strong>, en
+        Barcelona y 16 municipios de alrededor. La hace una persona, en su propio servidor: sin
+        anuncios, sin cuentas y sin cookies. Hasta diciembre de 2026 se llamaba motobrief.
+      </p>
+
+      <section aria-labelledby="respuestas" class="cf-seccion">
+        <h2 id="respuestas">Qué significa cada respuesta</h2>
+        <p class="int-gris">Cada hora se mira por separado, con estas reglas:</p>
+        <ul class="cf-rejilla">
+          {RESPUESTAS.map((r) => (
+            <li class="cf-item">
+              <span class:list={['int-icono', `c-${r.tono}`]}><Icono nombre={r.icono} tam={24} trazo={2} /></span>
+              <div class="cf-item-textos">
+                <h3>{r.titulo}</h3>
+                <p class="int-gris">
+                  {r.titulo === 'Lluvia' && <>AROME prevé {String(t.rainMm).replace('.', ',')} mm o más en esa hora, o la probabilidad es del {t.rainProb} % o más.</>}
+                  {r.titulo === 'Puede llover' && <>La probabilidad está entre el {t.maybeProb} y el {t.rainProb - 1} %.</>}
+                  {r.titulo === 'Suelo mojado' && <>Ha llovido en las {t.wetRoadHours} horas anteriores, aunque ya no llueva.</>}
+                  {r.titulo === 'Rachas' && (
+                    <>
+                      Rachas de {t.gustKmh} km/h o más, y fuertes desde {t.strongGustKmh}.
+                      {windyGusts && <> En {windyNames}, desde {windyGusts.gustKmh} y {windyGusts.strongGustKmh}: ahí el modelo se queda corto.</>}
+                    </>
+                  )}
+                  {r.titulo === 'Frío' && <>{t.coldC} °C o menos: puede haber hielo en zonas de sombra, puentes y rotondas.</>}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p class="int-gris">
+          Los umbrales no se han elegido a ojo: cada uno se midió con un año de datos de Meteocat
+          antes de ponerlo.
         </p>
-      </div>
-    </div>
+      </section>
 
-    <div class="flex flex-1 flex-col rounded-t-[28px] bg-sheet px-6 pt-6 pb-6 text-fg lg:rounded-none lg:px-12 lg:pt-11 lg:pb-8">
-      <div class="wrap flex flex-1 flex-col gap-10 lg:gap-12">
-        <div class="space-y-10 lg:max-w-3xl lg:space-y-12 lg:text-[17px]">
-          <section aria-labelledby="datos" class="space-y-3">
-            <h2 id="datos" class="text-2xl font-extrabold">De dónde salen los datos</h2>
-            <p>
-              La previsión es de <a class={link} href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
-              (<a class={link} href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
-              que reúne los modelos de los servicios meteorológicos:
+      <section aria-labelledby="acierto" class="cf-seccion">
+        <h2 id="acierto">Cuánto acierta</h2>
+        <div class="cf-puntos-caja">
+          <div>
+            <p class="cf-puntos-titulo">Avisó en {conAviso} de los {dias.length} días con lluvia</p>
+            <p class="int-gris">Cada punto es un día con lluvia. En los {sinAviso} vacíos llovió sin ningún aviso.</p>
+          </div>
+          <div class="cf-puntos" role="img" aria-label={`${dias.length} días con lluvia: ${conAviso} con aviso y ${sinAviso} sin aviso`}>
+            {puntos.map((d) => <span class:list={['cf-punto', !d.aviso && 'cf-punto-vacio']}></span>)}
+          </div>
+        </div>
+        <div class="cf-cifras">
+          <div>
+            <p class="cf-cifra">86 %</p>
+            <p class="int-gris">de las horas en que llovió tenían aviso de «Lluvia».</p>
+          </div>
+          <div>
+            <p class="cf-cifra">28 %</p>
+            <p class="int-gris">de las horas con «Lluvia» no llovió.</p>
+          </div>
+          <div>
+            <p class="cf-cifra">1 de cada 3</p>
+            <p class="int-gris">veces que dijo «Puede llover», llovió.</p>
+          </div>
+        </div>
+        <p class="int-gris">
+          <strong class="cf-tinta">La previsión de mañana falla más</strong> que la de hoy: deja sin avisar unos 15 días
+          de lluvia al año, frente a 9. Vuelve a mirarla por la mañana. Medido en Barcelona de diciembre de 2025
+          a noviembre de 2026, con los pluviómetros de Meteocat en el Raval y en Zona Universitària.
+        </p>
+        <details class="cf-plegable">
+          <summary>Cómo lo medimos<Icono nombre="abajo" tam={16} trazo={2.4} /></summary>
+          <div class="cf-plegable-dentro">
+            <p class="int-gris">
+              Cuenta como acierto que la lluvia llegue como mucho una hora antes o después de lo avisado.
             </p>
-            <ul class="list-disc space-y-1.5 pl-5">
-              <li>
-                <strong>Lluvia, rachas y temperatura</strong>: AROME HD, de Météo-France, el modelo con más
-                detalle que hay para Cataluña (1,5 km).
-              </li>
-              <li>
-                <strong>Probabilidad de lluvia y nubes</strong>: el modelo por defecto de Open-Meteo, porque
-                AROME no las da.
-              </li>
-              <li>
-                Para comprobar cuánto acierta: las estaciones de
-                <a class={link} href="https://www.meteo.cat/" rel="noopener">Meteocat</a>, con los datos
-                abiertos de la Generalitat.
-              </li>
-            </ul>
-            <p>
-              Se actualiza cada 15 minutos. Tu navegador le pide la previsión a diademoto, no a Open-Meteo:
-              Open-Meteo no sabe quién la mira.
+            <p class="int-gris">
+              En los valles (Sabadell, Mollet, Granollers, Martorell), la previsión da las mañanas frías entre
+              1 y 2 °C más templadas de lo que son. Por eso el aviso de frío empieza en {t.coldC} °C y no en 0.
             </p>
-          </section>
-
-          <section aria-labelledby="respuestas" class="space-y-3">
-            <h2 id="respuestas" class="text-2xl font-extrabold">Qué significa cada respuesta</h2>
-            <p>Cada hora se mira por separado, con estas reglas:</p>
-            <dl class="space-y-3">
-              <div>
-                <dt class="font-bold">Lluvia</dt>
-                <dd>AROME prevé {String(t.rainMm).replace('.', ',')} mm o más en esa hora, o la probabilidad es del {t.rainProb} % o más.</dd>
-              </div>
-              <div>
-                <dt class="font-bold">Puede llover</dt>
-                <dd>La probabilidad está entre el {t.maybeProb} y el {t.rainProb - 1} %.</dd>
-              </div>
-              <div>
-                <dt class="font-bold">Suelo mojado</dt>
-                <dd>Ha llovido en las {t.wetRoadHours} horas anteriores, aunque ya no llueva.</dd>
-              </div>
-              <div>
-                <dt class="font-bold">Rachas</dt>
-                <dd>
-                  Rachas de {t.gustKmh} km/h o más, y fuertes desde {t.strongGustKmh}.
-                  {windyGusts && <>En {windyNames}, desde {windyGusts.gustKmh} y {windyGusts.strongGustKmh}: ahí el modelo se queda corto.</>}
-                </dd>
-              </div>
-              <div>
-                <dt class="font-bold">Frío</dt>
-                <dd>{t.coldC} °C o menos: puede haber hielo en zonas de sombra, puentes y rotondas.</dd>
-              </div>
-            </dl>
-            <p>
-              Los umbrales no se han elegido a ojo: cada uno se midió con un año de datos de Meteocat
-              antes de ponerlo.
-            </p>
-          </section>
-
-          <section aria-labelledby="acierto" class="space-y-3">
-            <h2 id="acierto" class="text-2xl font-extrabold">Cuánto acierta</h2>
-            <p>
-              Medido en Barcelona de diciembre de 2025 a noviembre de 2026, con los pluviómetros de Meteocat
-              en el Raval y en Zona Universitària. Cuenta como acierto que la lluvia llegue como mucho una
-              hora antes o después de lo avisado.
-            </p>
-            <ul class="list-disc space-y-1.5 pl-5">
-              <li>«Lluvia» avisó del <strong>86 %</strong> de las horas en que llovió. En el 28 % de las horas con «Lluvia», no llovió.</li>
-              <li>Con «Puede llover», llovió una de cada tres veces.</li>
-              <li>De 63 días con lluvia, <strong>4 no tuvieron ningún aviso</strong>.</li>
-              <li>
-                <strong>La previsión de mañana falla más</strong> que la de hoy: deja sin avisar unos 15 días
-                de lluvia al año, frente a 9. Vuelve a mirarla por la mañana.
-              </li>
-              <li>
-                En los valles (Sabadell, Mollet, Granollers, Martorell), la previsión da las mañanas frías entre
-                1 y 2 °C más templadas de lo que son. Por eso el aviso de frío empieza en {t.coldC} °C y no en 0.
-              </li>
-            </ul>
-            <p>
+            <p class="int-gris">
               Desde diciembre de 2026, diademoto guarda cada día lo que enseñó y lo compara con lo que
               midió Meteocat en 11 zonas, para ver si sigue acertando. Los scripts con los que se midió
               todo son públicos, en
-              <a class={link} href={`${repo}/tree/main/tools`} rel="noopener">GitHub</a>
-              (por ejemplo, <a class={link} href={tool('umbrales-probabilidad.py')} rel="noopener">el de la lluvia</a>).
+              <a class="int-enlace" href={`${repo}/tree/main/tools`} rel="noopener">GitHub</a>
+              (por ejemplo, <a class="int-enlace" href={tool('umbrales-probabilidad.py')} rel="noopener">el de la lluvia</a>).
             </p>
-          </section>
+          </div>
+        </details>
+      </section>
 
-          <section aria-labelledby="oficial" class="space-y-3">
-            <h2 id="oficial" class="text-2xl font-extrabold">No es una previsión oficial</h2>
-            <p>
-              Es una previsión, y a veces falla. Para los avisos oficiales de lluvia intensa, viento o nieve,
-              mira <a class={link} href="https://www.meteo.cat/" rel="noopener">Meteocat</a> y
-              <a class={link} href="https://www.aemet.es/" rel="noopener">AEMET</a>. diademoto no valora el
-              estado de las carreteras ni el tráfico. Antes de salir, mira el cielo.
-            </p>
-          </section>
+      <section aria-labelledby="datos" class="cf-seccion">
+        <h2 id="datos">De dónde salen los datos</h2>
+        <p class="int-gris">
+          La previsión es de <a class="int-enlace" href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
+          (<a class="int-enlace" href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
+          que reúne los modelos de los servicios meteorológicos:
+        </p>
+        <ul class="cf-puntos-lista int-gris">
+          <li>
+            <strong class="cf-tinta">Lluvia, rachas y temperatura</strong>: AROME HD, de Météo-France, el modelo con más
+            detalle que hay para Cataluña (1,5 km).
+          </li>
+          <li>
+            <strong class="cf-tinta">Probabilidad de lluvia y nubes</strong>: el modelo por defecto de Open-Meteo, porque
+            AROME no las da.
+          </li>
+          <li>
+            Para comprobar cuánto acierta: las estaciones de
+            <a class="int-enlace" href="https://www.meteo.cat/" rel="noopener">Meteocat</a>, con los datos
+            abiertos de la Generalitat.
+          </li>
+        </ul>
+        <p class="int-gris">
+          Se actualiza cada 15 minutos. Tu navegador le pide la previsión a diademoto, no a Open-Meteo:
+          Open-Meteo no sabe quién la mira.
+        </p>
+      </section>
 
-          <section aria-labelledby="privacidad" class="space-y-3">
-            <h2 id="privacidad" class="text-2xl font-extrabold">Privacidad</h2>
-            <p>
-              diademoto no tiene anuncios, ni analítica, ni cookies, y no vende ni comparte ningún dato.
-              Quien la hace y responde de los datos es Guillermo Jaume (contacto al final de la página).
-            </p>
+      <section aria-labelledby="oficial" class="cf-oficial">
+        <h2 id="oficial">No es una previsión oficial</h2>
+        <p>
+          Es una previsión, y a veces falla. Para los avisos oficiales de lluvia intensa, viento o nieve,
+          mira <a class="int-enlace" href="https://www.meteo.cat/" rel="noopener">Meteocat</a> y
+          <a class="int-enlace" href="https://www.aemet.es/" rel="noopener">AEMET</a>. diademoto no valora el
+          estado de las carreteras ni el tráfico. Antes de salir, mira el cielo.
+        </p>
+      </section>
 
-            <h3 class="pt-2 text-lg font-bold">En tu navegador</h3>
-            <p>
-              Se guarda la zona que eliges, tu trayecto si lo pones (zona de salida y de llegada, horas
-              de ida y vuelta, lo que tardas y qué días), si dijiste «Ahora no» al aviso de instalar, y la
-              última previsión, para poder enseñarla sin conexión. Todo se queda
-              solo en tu navegador, en este móvil u ordenador: no sale de él ni se copia a otros. Lo borras
-              con «Quitar mi trayecto» o borrando los datos del sitio.
-            </p>
+      <hr class="cf-raya" />
 
-            <h3 class="pt-2 text-lg font-bold">En el servidor, para todo el mundo</h3>
-            <p>
-              Como cualquier web, el servidor anota cada visita: la dirección IP, la página, el navegador y
-              desde dónde llegaste. Se usa para la seguridad del servidor y para saber cuántas personas
-              vuelven, y se borra a los 30 días. La web pasa por
-              <a class={link} href="https://www.cloudflare.com/es-es/privacypolicy/" rel="noopener">Cloudflare</a>,
-              que protege y entrega la conexión.
-            </p>
+      <section aria-labelledby="privacidad" class="cf-seccion">
+        <h2 id="privacidad">Privacidad</h2>
+        <p>
+          diademoto no tiene anuncios, ni analítica, ni cookies, y no vende ni comparte ningún dato.
+          Quien la hace y responde de los datos es Guillermo Jaume (contacto al final de esta parte).
+        </p>
 
-            <h3 class="pt-2 text-lg font-bold">Si eres probador</h3>
-            <p>Para que la zona de probadores funcione, también se guarda:</p>
-            <ul class="list-disc space-y-1.5 pl-5">
-              <li>Tu nombre de pila (el de la invitación) y el último día que entraste. Una cookie mantiene la sesión: es la única, y solo la tienen los probadores.</li>
-              <li>
+        <h3 class="cf-grupo">Para todo el mundo</h3>
+        <ul class="cf-rejilla">
+          <li class="cf-item">
+            <span class="int-icono c-movil"><Icono nombre="movil" tam={24} trazo={2} /></span>
+            <div class="cf-item-textos">
+              <h4>En tu navegador</h4>
+              <p class="int-gris">
+                Se guarda la zona que eliges, tu trayecto si lo pones (zona de salida y de llegada, horas
+                de ida y vuelta, lo que tardas y qué días), si dijiste «Ahora no» al aviso de instalar, y la
+                última previsión, para poder enseñarla sin conexión. Todo se queda solo en tu navegador, en
+                este móvil u ordenador: no sale de él ni se copia a otros.
+              </p>
+              <p><strong>Cuándo se borra:</strong> con «Quitar mi trayecto» o borrando los datos del sitio.</p>
+            </div>
+          </li>
+          <li class="cf-item">
+            <span class="int-icono c-servidor"><Icono nombre="servidor" tam={24} trazo={2} /></span>
+            <div class="cf-item-textos">
+              <h4>En el servidor</h4>
+              <p class="int-gris">
+                Como cualquier web, el servidor anota cada visita: la dirección IP, la página, el navegador y
+                desde dónde llegaste. Se usa para la seguridad del servidor y para saber cuántas personas
+                vuelven. La web pasa por
+                <a class="int-enlace" href="https://www.cloudflare.com/es-es/privacypolicy/" rel="noopener">Cloudflare</a>,
+                que protege y entrega la conexión.
+              </p>
+              <p><strong>Cuándo se borra:</strong> a los 30 días.</p>
+            </div>
+          </li>
+          <li class="cf-item">
+            <span class="int-icono c-copias"><Icono nombre="copias" tam={24} trazo={2} /></span>
+            <div class="cf-item-textos">
+              <h4>Copias de seguridad</h4>
+              <p class="int-gris">
+                El servidor hace copias de seguridad cifradas cada noche, una en casa y otra en la nube
+                (Backblaze, en la Unión Europea).
+              </p>
+              <p><strong>Cuándo se borra:</strong> lo borrado puede seguir en ellas como mucho 12 meses, hasta que caducan.</p>
+            </div>
+          </li>
+        </ul>
+
+        <h3 class="cf-grupo">Si eres probador</h3>
+        <p class="int-gris">Para que la zona de probadores funcione, también se guarda:</p>
+        <ul class="cf-rejilla">
+          <li class="cf-item">
+            <span class="int-icono c-llave"><Icono nombre="llave" tam={24} trazo={2} /></span>
+            <div class="cf-item-textos">
+              <h4>Tu acceso</h4>
+              <p class="int-gris">
+                Tu nombre de pila (el de la invitación) y el último día que entraste. Una cookie mantiene la
+                sesión: es la única, y solo la tienen los probadores.
+              </p>
+              <p><strong>Cuándo se borra:</strong> al retirar la invitación.</p>
+            </div>
+          </li>
+          <li class="cf-item">
+            <span class="int-icono c-aviso"><Icono nombre="aviso" tam={24} trazo={2} /></span>
+            <div class="cf-item-textos">
+              <h4>Avisos y resumen</h4>
+              <p class="int-gris">
                 Si activas los avisos o el resumen de la mañana: tus horas, lo que tardas, los días, las zonas
                 y la suscripción de avisos de tu navegador. Si cambias tu trayecto con los avisos activos,
                 también se cambia allí. Sin avisos, tu trayecto se queda solo en tu navegador.
-              </li>
-              <li>
+              </p>
+              <p class="int-gris">
                 Los avisos llegan a través del servicio de tu móvil o navegador (Apple, Google, Mozilla o
                 Microsoft), cifrados: ellos los entregan, pero no pueden leerlos.
-              </li>
-            </ul>
-            <p>
-              Los avisos y el resumen se borran al desactivarlos, y todo lo demás al retirar la invitación.
-            </p>
+              </p>
+              <p><strong>Cuándo se borra:</strong> al desactivarlos; y todo lo demás, al retirar la invitación.</p>
+            </div>
+          </li>
+        </ul>
 
-            <h3 class="pt-2 text-lg font-bold">Copias de seguridad</h3>
-            <p>
-              El servidor hace copias de seguridad cifradas cada noche, una en casa y otra en la nube
-              (Backblaze, en la Unión Europea). Lo borrado puede seguir en ellas como mucho 12 meses, hasta
-              que caducan.
-            </p>
+        <h3 class="cf-grupo">Tus derechos</h3>
+        <p class="int-gris">Puedes pedir ver, corregir o borrar tus datos escribiendo a Guillermo.</p>
+        <p class="cf-contacto">Por Discord: <strong>guilleee50</strong></p>
+      </section>
+    </main>
+  </div>
+</Interior>
 
-            <h3 class="pt-2 text-lg font-bold">Tus derechos</h3>
-            <p>
-              Puedes pedir ver, corregir o borrar tus datos escribiendo por cualquiera de los contactos de
-              abajo.
-            </p>
-          </section>
-        </div>
-        <div class="lg:border-t lg:border-line lg:pt-5"><Footer /></div>
-      </div>
-    </div>
-  </main>
-</Layout>
+<script>
+  // Índice de PC: en negrita, la parte que se está leyendo
+  const enlaces = [...document.querySelectorAll<HTMLAnchorElement>('.cf-indice a')];
+  const partes = enlaces.map((a) => document.getElementById(a.hash.slice(1))!);
+  const visibles = new Set<Element>();
+  const marcar = () => {
+    const actual = partes.find((p) => visibles.has(p)) ?? null;
+    if (!actual) return;
+    enlaces.forEach((a, i) => (partes[i] === actual ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
+  };
+  const obs = new IntersectionObserver(
+    (entradas) => {
+      for (const e of entradas) e.isIntersecting ? visibles.add(e.target) : visibles.delete(e.target);
+      marcar();
+    },
+    { rootMargin: '0px 0px -60% 0px' },
+  );
+  partes.forEach((p) => obs.observe(p));
+</script>

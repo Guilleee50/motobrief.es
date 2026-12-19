@@ -1,0 +1,213 @@
+/*
+ * Cómo funciona y privacidad (0.23.0): maquetas como-funciona-*.html de ~/diseno-diademoto. La
+ * plantilla y los colores, en interior.css.
+ */
+.cf-marco {
+  display: flex;
+  flex-direction: column;
+  gap: 38px;
+}
+/* PC: índice fijo a la izquierda y el texto a 780 px */
+@media (min-width: 1100px) {
+  .cf-marco {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 780px);
+    gap: 72px;
+    padding-top: 16px;
+  }
+}
+.cf-indice { display: none; }
+@media (min-width: 1100px) {
+  .cf-indice {
+    position: sticky;
+    top: 32px;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .cf-indice a {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    font-size: 17px;
+    text-decoration: none;
+  }
+  .cf-indice a[aria-current] { font-weight: 600; }
+  .cf-saltos { display: none !important; }
+}
+.cf-saltos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 700px) {
+  .cf-saltos { max-width: 520px; }
+}
+
+.cf-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 38px;
+  min-width: 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+@media (min-width: 700px) {
+  .cf-texto { gap: 46px; }
+}
+@media (min-width: 1100px) {
+  .cf-texto { gap: 50px; }
+}
+.cf-texto strong { font-weight: 600; }
+.cf-tinta { color: var(--color-tinta); }
+/* Al saltar desde el índice, el título no se queda pegado arriba */
+.cf-texto h2 { scroll-margin-top: 20px; }
+.cf-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.cf-seccion h2 {
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+@media (min-width: 700px) {
+  .cf-seccion h2 { font-size: 32px; }
+}
+.cf-grupo {
+  margin-top: 10px !important;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* Lista con icono en su círculo: una columna en el móvil, dos en iPad y PC */
+.cf-rejilla {
+  display: grid;
+  gap: 20px 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 700px) {
+  .cf-rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.cf-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.cf-item-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-top: 1px;
+}
+.cf-item-textos :is(h3, h4) {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* Cuánto acierta: un punto por día con lluvia; vacío si no hubo aviso */
+.cf-puntos-caja {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--seleccion);
+}
+.cf-puntos-titulo {
+  margin-bottom: 4px !important;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+@media (min-width: 700px) {
+  .cf-puntos-titulo { font-size: 24px; }
+}
+.cf-puntos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.cf-punto {
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--lluvia);
+}
+.cf-punto-vacio {
+  border: 2px solid var(--fuertes);
+  background: none;
+}
+.cf-cifras {
+  display: grid;
+  gap: 18px 28px;
+}
+@media (min-width: 700px) {
+  .cf-cifras { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.cf-cifra {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.cf-plegable {
+  border-block: 1px solid var(--color-raya);
+}
+.cf-plegable summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.cf-plegable summary::-webkit-details-marker { display: none; }
+.cf-plegable[open] summary svg { transform: rotate(180deg); }
+.cf-plegable-dentro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 18px;
+}
+
+.cf-puntos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 22px;
+  list-style: disc;
+}
+
+.cf-oficial {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--fondo-aviso);
+  color: var(--texto-aviso);
+}
+.cf-oficial h2 {
+  color: var(--color-tinta);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.cf-raya {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--color-raya);
+}
+.cf-contacto { font-size: 18px; }

@@ -1,0 +1,135 @@
+/*
+ * Lo común de la portada y de las páginas interiores (0.23.0): la letra y los colores del paisaje
+ * (src/components/portada/Paisaje.astro). Dónde va cada capa lo dice cada página: portada.css e
+ * interior.css.
+ *
+ * Barlow, servida desde aquí y solo en latin: 400, 500 y 600 para los textos, cursiva 700 para el
+ * nombre y cursiva 800 para el titular. Licencia OFL en /licencias/barlow.txt y junto a los
+ * archivos (tiene que ir con la letra; ellos solo llevan el autor y el enlace). No tiene flechas: una «→» saldría con otra letra.
+ */
+@font-face {
+  font-family: "Barlow";
+  src: url("../assets/portada/letra/barlow-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("../assets/portada/letra/barlow-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("../assets/portada/letra/barlow-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("../assets/portada/letra/barlow-latin-700-italic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("../assets/portada/letra/barlow-latin-800-italic.woff2") format("woff2");
+  font-weight: 800;
+  font-style: italic;
+  font-display: swap;
+}
+
+/*
+ * El paisaje (src/components/portada/Paisaje.astro). Los colores, según data-escena en <html>: lo
+ * pone public/portada.js antes de pintar (por la hora) y lo corrige scripts/portada.ts al llegar la
+ * previsión (lluvia). Cambian con una transición para que ese paso no sea un salto.
+ */
+:root {
+  --cielo-arriba: #1b62a6;
+  /* En el diseño, #2f7dbd y al 62 % del cielo: algo más oscuro y al 72 % para que se lea la segunda
+     línea de «hoy; mañana, lluvia de 14 a 21 h» */
+  --cielo-medio: #2a73b0;
+  --cielo-horizonte: #b5ddf3;
+  --monte: #4e8c86;
+  --cerca: #3c7672;
+  --ciudad: #cfe0e6;
+  --ventana: #8fb4c4;
+  /* Las del Tibidabo, de día, no se ven */
+  --ventana-templo: var(--cerca);
+  --campo: #6da567;
+  --campo-cerca: #82b777;
+  --carretera: #4a545c;
+  --borde: #e9eef0;
+}
+:root[data-escena="atardecer"] {
+  --cielo-arriba: #3b2a63;
+  --cielo-medio: #8c3f70;
+  --cielo-horizonte: #f6a860;
+  --monte: #5c3560;
+  --cerca: #482850;
+  --ciudad: #33204a;
+  --ventana: #ffcf7a;
+  --ventana-templo: var(--ventana);
+  --campo: #4b5348;
+  --campo-cerca: #5c6150;
+  --carretera: #3c3a48;
+  --borde: #e7c9b0;
+}
+:root[data-escena="noche"] {
+  --cielo-arriba: #0e1940;
+  --cielo-medio: #1a2b64;
+  --cielo-horizonte: #3a5299;
+  --monte: #16234f;
+  --cerca: #111b40;
+  --ciudad: #0b1330;
+  --ventana: #ffdc8a;
+  --ventana-templo: var(--ventana);
+  --campo: #15343d;
+  --campo-cerca: #1b404a;
+  --carretera: #38415a;
+  --borde: #a9b4d0;
+}
+:root[data-escena="lluvia"] {
+  --cielo-arriba: #26394e;
+  --cielo-medio: #3c566f;
+  --cielo-horizonte: #8fa6b8;
+  --monte: #4a6273;
+  --cerca: #3c5263;
+  --ciudad: #2e4252;
+  --ventana: #f2d58f;
+  --ventana-templo: var(--ventana);
+  --campo: #4c6b5a;
+  --campo-cerca: #587a66;
+  --carretera: #33485a;
+  --borde: #c9d8e2;
+}
+
+.cielo-arriba { stop-color: var(--cielo-arriba); }
+.cielo-medio { stop-color: var(--cielo-medio); }
+.cielo-horizonte { stop-color: var(--cielo-horizonte); }
+.monte { fill: var(--monte); }
+.cerca { fill: var(--cerca); }
+.ciudad { fill: var(--ciudad); }
+.ventana { fill: var(--ventana); }
+.ventana-templo { fill: var(--ventana-templo); }
+.campo { fill: var(--campo); }
+.campo-cerca { fill: var(--campo-cerca); }
+.carretera { fill: var(--carretera); }
+.borde { fill: var(--borde); opacity: 0.75; }
+.linea { fill: #fff; }
+.estrellas { fill: #fff; }
+.gota { fill: none; stroke: #cfe6f7; stroke-width: 1.1; stroke-linecap: round; }
+.estrellas,
+.capa-gotas { opacity: 0; }
+:root[data-escena="noche"] .estrellas { opacity: 1; }
+:root[data-escena="lluvia"] .capa-gotas { opacity: 0.42; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .paisaje :is(stop, path, g, .capa-gotas) {
+    transition: fill 0.6s, stop-color 0.6s, opacity 0.6s;
+  }
+}

@@ -1,6 +1,6 @@
-// Portada (0.22.0): de día, atardecer o noche ANTES de pintar, para que el paisaje no salga de día
+// Portada (0.22.0) y páginas interiores (0.23.0): de día, atardecer o noche ANTES de pintar, para que el paisaje no salga de día
 // y cambie al cargar. Script propio y no en línea (la CSP no deja scripts incrustados); va en
-// <head>, sin defer. Pone data-escena en <html> (los colores están en portada.css) y el color de la
+// <head>, sin defer. Pone data-escena en <html> (los colores están en paisaje.css) y el color de la
 // barra del sistema. La lluvia y la zona de cada uno las pone después src/scripts/portada.ts.
 //
 // Misma cuenta que momento() y sol() de src/lib/ con el sol de Barcelona: en las demás zonas sale y

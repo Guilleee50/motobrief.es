@@ -7,6 +7,15 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.23.0 — 2026-12-19
+
+- **Lluvia, con diseño nuevo**: arriba, el mismo paisaje que la portada (cambia con la hora y con la lluvia) con la respuesta en grande y su dibujo. Debajo, qué hacer y, si hay rachas o frío, un recuadro con el aviso.
+- **Hoy y Mañana**, cada uno en su tarjeta (lado a lado en iPad y ordenador): una línea del día con la lluvia, el suelo mojado y lo seco, una franja fina con las rachas y la lista de lo que hay que saber.
+- **«Ver hora a hora»** sustituye al gráfico y a la tabla: una columna por hora con la probabilidad, la temperatura y la racha. Toca una para ver su detalle. La línea discontinua marca el 40 %, desde donde dice «Puede llover». Mañana también lo tiene, de 6 a 24 h.
+- **Cómo funciona y privacidad**, con diseño nuevo y el mismo texto, ordenado así: qué significa cada respuesta, cuánto acierta (con un punto por cada día de lluvia medido), de dónde salen los datos, que no es oficial y privacidad. En privacidad, cada dato dice cuándo se borra. En el ordenador, un índice a la izquierda.
+- En las dos, el pollito se asoma al pie. El contacto es ahora solo por Discord.
+- En la portada, rachas en verde azulado y frío en morado, igual que en el resto de la web.
+
 ## 0.22.0 — 2026-12-16
 
 - **Portada nueva, con paisaje**: el Tibidabo, la ciudad y la carretera cambian con la hora (día, atardecer y noche, según el sol de Barcelona) y con la lluvia. Arriba, en grande, lo que toca: «Seco», «Lluvia», «Puede llover» o «Suelo mojado», y hasta cuándo. En la carretera, dos carteles con hoy y mañana y su temperatura.
