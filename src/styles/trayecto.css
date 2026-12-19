@@ -1,0 +1,153 @@
+/*
+ * Tu trayecto (0.24.0): formulario con las piezas de las páginas interiores (interior.css). Sin
+ * maqueta propia: campos de 50 px, días en círculos de 44 px (algo menos en el móvil), «Guardar» como el botón oscuro de
+ * Lluvia y la nota de privacidad en un recuadro. En iPad y PC, a 600 px como mucho.
+ */
+.tr-marco {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 600px;
+}
+.tr-intro {
+  font-size: 18px;
+  line-height: 1.5;
+}
+.tr-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 18px;
+  border: 1.5px solid var(--color-raya);
+  border-radius: 24px;
+}
+@media (min-width: 700px) {
+  .tr-form { padding: 24px; }
+}
+.tr-campos {
+  display: grid;
+  gap: 16px 12px;
+}
+.tr-dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tr-tres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tr-tres > :last-child { grid-column: 1 / -1; }
+@media (min-width: 520px) {
+  .tr-tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tr-tres > :last-child { grid-column: auto; }
+}
+/* Móviles estrechos (o con la letra grande): uno debajo de otro y sin marco, para que quepan los
+   nombres de zona y los siete días */
+@media (max-width: 379px) {
+  .tr-form {
+    padding: 0;
+    border: 0;
+  }
+  .tr-dos,
+  .tr-tres { grid-template-columns: minmax(0, 1fr); }
+  .tr-tres > :last-child { grid-column: auto; }
+}
+.tr-etiqueta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-gris);
+}
+.tr-campo {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 14px;
+  border: 1.5px solid var(--borde-boton);
+  border-radius: 14px;
+  background: var(--hoja);
+  color: var(--color-tinta);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color-scheme: light dark;
+}
+.tr-campo:focus-visible {
+  outline: 3px solid #ff7a1a;
+  outline-offset: 2px;
+}
+/* Desplegables: sin la flecha del sistema y con la de la web */
+.tr-lista {
+  position: relative;
+  display: block;
+}
+.tr-lista select {
+  padding-right: 38px;
+  appearance: none;
+  text-overflow: ellipsis;
+}
+.tr-lista svg {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  color: var(--color-tinta);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.tr-dias {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tr-dias legend { margin-bottom: 8px; }
+.tr-dias-lista {
+  /* Los siete en una fila: 44 px si caben y, en el móvil, lo que dé el ancho (unos 39 px) */
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 44px));
+  gap: 6px;
+}
+@media (min-width: 520px) {
+  .tr-dias-lista { gap: 8px; }
+}
+.tr-dia {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border: 1.5px solid var(--borde-boton);
+  border-radius: 50%;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tr-dia:has(:checked) {
+  border-color: var(--boton-texto);
+  background: var(--boton-texto);
+  color: var(--hoja);
+}
+.tr-dia:has(:focus-visible) {
+  outline: 3px solid #ff7a1a;
+  outline-offset: 2px;
+}
+.tr-botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+.tr-guardar { min-width: 150px; }
+.tr-quitar {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.tr-estado {
+  font-size: 16px;
+  line-height: 1.4;
+}
+.tr-estado:empty { display: none; }
+.tr-nota { --fondo: var(--suave); }

@@ -1,73 +1,85 @@
 ---
-// «Tu trayecto» (0.21.0): salida, llegada, horas, lo que tardas y qué días. Lo usan todas las
-// herramientas; se guarda solo en este navegador (src/lib/trayecto.ts). Si este dispositivo tiene
-// los avisos de Ida y vuelta, al guardar se actualizan también (misma llamada de siempre a la API).
+// «Tu trayecto» (0.21.0; diseño de las páginas interiores desde la 0.24.0): salida, llegada,
+// horas, lo que tardas y qué días. Lo usan todas las herramientas; se guarda solo en este
+// navegador (src/lib/trayecto.ts). Si este dispositivo tiene los avisos de Ida y vuelta, al guardar
+// se actualizan también (misma llamada de siempre a la API).
 // ?volver=/ruta: al guardar, vuelve ahí (solo rutas de esta web).
-import Layout from '../layouts/Layout.astro';
+import '../styles/trayecto.css';
+import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
 import { zonesForPicker } from '../lib/zones';
 import { MINUTES_OPTIONS } from '../lib/commute';
 import { DAY_LABELS } from '../lib/avisos';
-
-const campo = 'min-h-12 w-full rounded-pieza bg-pastilla px-3 text-base font-bold text-tinta';
-const etiqueta = 'flex flex-col gap-1.5 text-[13px] font-bold text-gris';
 ---
-<Layout title="Tu trayecto — diademoto" description="Tu salida, tu llegada y tus horas, para todas las herramientas de diademoto." noindex interfaz>
-  <main class="mx-auto flex max-w-[30rem] flex-col gap-4 px-3.5 pt-3 pb-8">
-    <div class="flex min-h-11 items-center">
-      <a href="/" class="flex min-h-11 items-center gap-1.5 pr-2 text-base font-bold text-tinta">
-        <Icono nombre="atras" />Inicio
-      </a>
-    </div>
-    <div class="flex items-center gap-3">
-      <span class="flex size-[52px] flex-none items-center justify-center rounded-pieza bg-tinta text-fondo max-[239px]:hidden"><Icono nombre="trayecto" tam={26} /></span>
-      <h1 class="text-[26px] leading-none font-black [font-stretch:125%] max-[239px]:text-[22px]">Tu trayecto</h1>
-    </div>
-    <p class="text-[15px] leading-[1.4]">Por dónde vas y a qué hora. Lo usan todas las herramientas y se guarda solo en este móvil.</p>
+<Interior title="Tu trayecto — diademoto" description="Tu salida, tu llegada y tus horas, para todas las herramientas de diademoto." noindex>
+  <Fragment slot="cabecera">
+    <h1 class="int-titulo">Tu trayecto</h1>
+    <p class="int-subtitulo">por dónde vas y a qué hora</p>
+  </Fragment>
 
-    <form id="trayecto" class="flex flex-col gap-4 rounded-tarjeta bg-tarjeta p-4">
-      <div class="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
-        <label class={etiqueta}>Salida
-          <select name="salida" class={campo}>{zonesForPicker().map((z) => <option value={z.id}>{z.name}</option>)}</select>
+  <div class="tr-marco">
+    <p class="tr-intro">Lo usan todas las herramientas.</p>
+
+    <form id="trayecto" class="tr-form">
+      <div class="tr-campos tr-dos">
+        <label class="tr-etiqueta">Salida
+          <span class="tr-lista">
+            <select name="salida" class="tr-campo">{zonesForPicker().map((z) => <option value={z.id}>{z.name}</option>)}</select>
+            <Icono nombre="abajo" tam={18} trazo={2.4} />
+          </span>
         </label>
-        <label class={etiqueta}>Llegada
-          <select name="llegada" class={campo}>{zonesForPicker().map((z) => <option value={z.id}>{z.name}</option>)}</select>
-        </label>
-        <label class={etiqueta}>Sales a las
-          <input name="ida" type="time" required class={campo} />
-        </label>
-        <label class={etiqueta}>Vuelves a las
-          <input name="vuelta" type="time" required class={campo} />
-        </label>
-        <label class={etiqueta}>Lo que tardas
-          <select name="minutos" class={campo}>{MINUTES_OPTIONS.map((m) => <option value={m}>{m} min</option>)}</select>
+        <label class="tr-etiqueta">Llegada
+          <span class="tr-lista">
+            <select name="llegada" class="tr-campo">{zonesForPicker().map((z) => <option value={z.id}>{z.name}</option>)}</select>
+            <Icono nombre="abajo" tam={18} trazo={2.4} />
+          </span>
         </label>
       </div>
-      <fieldset class="flex flex-col gap-1.5">
-        <legend class="mb-1.5 text-[13px] font-bold text-gris">Qué días</legend>
-        <div class="flex flex-wrap gap-1" data-dias>
+      <div class="tr-campos tr-tres">
+        <label class="tr-etiqueta">Sales a las
+          <input name="ida" type="time" required class="tr-campo" />
+        </label>
+        <label class="tr-etiqueta">Vuelves a las
+          <input name="vuelta" type="time" required class="tr-campo" />
+        </label>
+        <label class="tr-etiqueta">Lo que tardas
+          <span class="tr-lista">
+            <select name="minutos" class="tr-campo">{MINUTES_OPTIONS.map((m) => <option value={m}>{m} min</option>)}</select>
+            <Icono nombre="abajo" tam={18} trazo={2.4} />
+          </span>
+        </label>
+      </div>
+      <fieldset class="tr-dias">
+        <legend class="tr-etiqueta">Qué días</legend>
+        <div class="tr-dias-lista" data-dias>
           {DAY_LABELS.map(([letra, nombre]) => (
-            <label class="flex size-10 cursor-pointer items-center justify-center rounded-full bg-pastilla text-[15px] font-extrabold text-tinta has-checked:bg-tinta has-checked:text-fondo has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-tinta">
+            <label class="tr-dia">
               <input type="checkbox" class="sr-only" aria-label={nombre} />
               <span aria-hidden="true">{letra}</span>
             </label>
           ))}
         </div>
       </fieldset>
-      <div class="flex flex-wrap items-center gap-3">
-        <button type="submit" class="min-h-12 cursor-pointer rounded-full bg-tinta px-6 text-[15px] font-extrabold text-fondo">Guardar</button>
-        <button type="button" data-quitar hidden class="min-h-11 cursor-pointer rounded-full px-3 text-sm font-bold text-tinta underline underline-offset-2">Quitar mi trayecto</button>
+      <div class="tr-botones">
+        <button type="submit" class="int-boton int-boton-oscuro tr-guardar">Guardar</button>
+        <button type="button" data-quitar hidden class="tr-quitar">Quitar mi trayecto</button>
       </div>
-      <p data-estado role="status" class="text-sm leading-[1.35] empty:hidden"></p>
+      <p data-estado role="status" class="tr-estado"></p>
     </form>
 
-    <p class="text-[13px] leading-normal text-gris">
-      Si tienes activados los avisos de Ida y vuelta, el servidor ya guarda sus horas, zonas y días para enviártelos:
-      al guardar aquí se actualizan. Lo demás no sale de este móvil.
-    </p>
-  </main>
-</Layout>
-
+    <div class="int-recuadro tr-nota">
+      <span class="int-icono c-movil"><Icono nombre="movil" tam={24} trazo={2} /></span>
+      <div class="int-recuadro-textos">
+        <p class="int-recuadro-titulo">Se queda en este móvil</p>
+        <p class="int-recuadro-texto">
+          Si tienes activados los avisos de Ida y vuelta, el servidor ya guarda sus horas, zonas y días para
+          enviártelos: al guardar aquí se actualizan. Lo demás no sale de este móvil. Más en
+          <a class="int-enlace" href="/como-funciona#privacidad">Cómo funciona y privacidad</a>.
+        </p>
+      </div>
+    </div>
+  </div>
+</Interior>
 <script>
   import { aCommute, guardarTrayecto, leerTrayecto, parseTrayecto, quitarTrayecto, trayectoInicial, type Trayecto } from '../lib/trayecto';
   import { getAlerts, saveAlerts } from '../lib/avisos';

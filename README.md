@@ -76,7 +76,7 @@ Diseño «opción H» (paisaje, hoja y pollito). Estática: `public/portada.js` 
 
 ## Páginas interiores (0.23.0)
 
-Diseño en `~/diseno-diademoto` (maquetas `lluvia-*` y `como-funciona-*`). Plantilla `src/layouts/Interior.astro` con `src/styles/interior.css`: el mismo paisaje que la portada en una cabecera baja (horizonte abajo, `--u` y `--tibidabo` por ancho), hoja que sube 24/26 px y pie azul con el pollito. Tres anchos: móvil (< 700 px), iPad (700-1099) y PC (1100+). Las siguientes páginas (Tu trayecto, Ida y vuelta, Hoja de ruta, Novedades, Probadores) la usarán también.
+Diseño en `~/diseno-diademoto` (maquetas `lluvia-*` y `como-funciona-*`). Plantilla `src/layouts/Interior.astro` con `src/styles/interior.css`: el mismo paisaje que la portada en una cabecera baja (horizonte abajo, `--u` y `--tibidabo` por ancho), hoja que sube 24/26 px y pie azul con el pollito. Tres anchos: móvil (< 700 px), iPad (700-1099) y PC (1100+). Tu trayecto también (0.24.0, `styles/trayecto.css`, con `noindex`); las siguientes (Ida y vuelta, Hoja de ruta, Novedades, Probadores) la usarán.
 
 - **Lluvia** (`Prevision.astro`, `lib/render.ts`, `lib/lluvia.ts`, `styles/lluvia.css`): titular = `verdict()`, colores y dibujo = `escena()` (como la portada). Hoy y Mañana con línea del día, franja de viento y lista; «Ver hora a hora» son `<button aria-pressed>` con el detalle en `aria-live`, y lo abierto y la hora elegida se mantienen al repintar.
 - **Cómo funciona** (`pages/como-funciona.astro`, `styles/como-funciona.css`): los puntos de «Cuánto acierta» salen de `src/data/acierto-dias.json`, que escribe `python3 tools/umbrales-probabilidad.py --dias src/data/acierto-dias.json`. Índice fijo en PC; dos botones de salto en móvil e iPad.
