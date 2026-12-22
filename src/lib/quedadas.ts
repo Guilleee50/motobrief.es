@@ -179,8 +179,10 @@ export interface Mia {
   codigo: string;
   /** Solo si la creaste tú: para cambiarla */
   clave?: string;
-  /** Lo último que se vio de ella, para la lista y sin conexión */
+  /** Lo último que se supo de ella, para la lista y sin conexión */
   q: Quedada;
+  /** `cambiada` la última vez que abriste su página: si ha cambiado después, la lista lo marca */
+  visto?: string | null;
 }
 
 export function leerMias(raw: string | null): Mia[] {
@@ -192,7 +194,8 @@ export function leerMias(raw: string | null): Mia[] {
       const q = leerQuedada(x?.q);
       if (!q || x.codigo !== q.codigo) return [];
       const clave = typeof x.clave === 'string' && CLAVE_RE.test(x.clave) ? x.clave : undefined;
-      return [{ codigo: q.codigo, ...(clave ? { clave } : {}), q }];
+      const visto = typeof x.visto === 'string' && x.visto.length <= 30 ? x.visto : x.visto === null ? null : undefined;
+      return [{ codigo: q.codigo, ...(clave ? { clave } : {}), q, ...(visto !== undefined ? { visto } : {}) }];
     });
   } catch {
     return [];
@@ -206,7 +209,9 @@ export function leerMias(raw: string | null): Mia[] {
 export function conMia(mias: Mia[], nueva: Mia | null, hoy: string): Mia[] {
   const otras = mias.filter((m) => m.codigo !== nueva?.codigo);
   const antes = mias.find((m) => m.codigo === nueva?.codigo);
-  const todas = nueva ? [...otras, { ...nueva, ...(nueva.clave ?? antes?.clave ? { clave: nueva.clave ?? antes?.clave } : {}) }] : otras;
+  const clave = nueva?.clave ?? antes?.clave;
+  const visto = nueva?.visto !== undefined ? nueva.visto : antes?.visto;
+  const todas = nueva ? [...otras, { ...nueva, ...(clave ? { clave } : {}), ...(visto !== undefined ? { visto } : {}) }] : otras;
   let xs = todas
     .filter((m) => diasEntre(hoy, m.q.dia) >= 0)
     .sort((a, b) => `${a.q.dia}${a.q.salida}`.localeCompare(`${b.q.dia}${b.q.salida}`))
@@ -222,6 +227,31 @@ export function proxima(mias: Mia[], ahora: string): Mia | null {
   const hoy = ahora.slice(0, 10);
   const hh = ahora.slice(11, 16);
   return mias.find((m) => !m.q.cancelada && (m.q.dia > hoy || (m.q.dia === hoy && m.q.vuelta > hh))) ?? null;
+}
+
+/** Ha cambiado (día, hora o ruta) desde la última vez que abriste su página */
+export function cambiadaSinVer(m: Mia): boolean {
+  return !m.q.cancelada && m.q.antes !== null && m.q.cambiada !== null && m.visto !== undefined && m.q.cambiada !== m.visto;
+}
+
+/** Cuánto falta: «en 40 min», «en 2 h», «en marcha», «mañana», «en 3 días». `ahora`: "YYYY-MM-DDTHH:MM" en Madrid */
+export function falta(q: Datos, ahora: string): string {
+  const n = diasEntre(ahora.slice(0, 10), q.dia);
+  if (n < 0) return 'ya pasó';
+  if (n === 1) return 'mañana';
+  if (n > 1) return `en ${n} días`;
+  const m = minutos(q.salida) - minutos(ahora.slice(11, 16));
+  if (m <= 0) return minutos(q.vuelta) > minutos(ahora.slice(11, 16)) ? 'en marcha' : 'ya pasó';
+  if (m < 60) return `en ${m} min`;
+  return `en ${Math.floor(m / 60)} h`;
+}
+
+/** La previsión en una línea, para la lista: el texto y su nota (para el color), o null si no hay que decir nada */
+export function lineaPrevision(p: Prevision, hoy: string): { texto: string; nota: Nota | null } | null {
+  if (p.tipo === 'ok') return { texto: p.respuesta, nota: p.nota };
+  if (p.tipo === 'pronto') return { texto: `La previsión sale el ${cuando(p.sale, hoy)}`, nota: null };
+  if (p.tipo === 'sin-datos') return { texto: 'Sin previsión todavía', nota: null };
+  return null;
 }
 
 // ── Previsión ──

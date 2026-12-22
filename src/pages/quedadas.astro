@@ -1,11 +1,13 @@
 ---
 // «Quedadas» (0.40.0): crear una (ruta de Ruta del finde, día y horas) y ver las tuyas. La quedada en
 // sí, con su previsión, está en /q/<código> (quedada.astro). Lógica: src/lib/quedadas.ts y quedadas-web.ts.
+import '../styles/rutas.css';
 import '../styles/trayecto.css';
 import '../styles/quedadas.css';
 import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
 import FormQuedada from '../components/quedadas/FormQuedada.astro';
+import MiniRutas from '../components/quedadas/MiniRutas.astro';
 ---
 <Interior
   title="Quedadas en moto: comparte ruta, día y hora con la previsión — diademoto"
@@ -25,8 +27,10 @@ import FormQuedada from '../components/quedadas/FormQuedada.astro';
 
     <section data-mias class="qd-bloque" aria-labelledby="tus-quedadas" hidden>
       <h2 id="tus-quedadas" class="qd-titulo">Tus quedadas</h2>
-      <ul data-lista class="qd-lista"></ul>
+      <ul data-lista class="qd-tarjetas"></ul>
+      <p data-lista-estado role="status" class="tr-estado"></p>
     </section>
+    <MiniRutas />
 
     <section class="qd-bloque" aria-labelledby="nueva">
       <h2 id="nueva" class="qd-titulo">Nueva quedada</h2>
@@ -55,42 +59,120 @@ import FormQuedada from '../components/quedadas/FormQuedada.astro';
 </Interior>
 
 <script>
-  import { el } from '../lib/render';
-  import { cuando, horario, hora, type Mia } from '../lib/quedadas';
-  import { rutaPorId } from '../lib/rutas';
-  import { crear, hoy, leerForm, mias, porQue, prepararForm, recordar } from '../lib/quedadas-web';
+  import { nowInZone } from '../lib/commute';
+  import { el, icono } from '../lib/render';
+  import { cambiadaSinVer, cuando, falta, hora, lineaPrevision, previsionQuedada, TZ, type Mia } from '../lib/quedadas';
+  import { pedirRutas, rutaPorId, type PorRuta } from '../lib/rutas';
+  import { conHora } from '../lib/portada';
+  import { compartir, crear, ErrorApi, hoy, leerForm, mias, olvidar, porQue, prepararForm, recordar, ver } from '../lib/quedadas-web';
 
   const form = document.getElementById('crear') as HTMLFormElement;
   const estado = form.querySelector<HTMLElement>('[data-estado]')!;
   const boton = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const ahora = () => conHora(nowInZone(TZ), location.search);
+  const semana = (dia: string) => new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', weekday: 'short' }).format(new Date(`${dia}T12:00:00Z`)).replace('.', '').toUpperCase();
+  let porRuta: PorRuta | null = null;
 
-  function fila(m: Mia): HTMLLIElement {
-    const li = el('li');
-    const a = el('a', 'qd-fila');
+  function tarjeta(m: Mia): HTMLLIElement {
+    const { q } = m;
+    const a0 = ahora();
+    const h = a0.slice(0, 10);
+    const ruta = rutaPorId(q.ruta);
+    const esHoy = q.dia === h;
+    const cambiada = cambiadaSinVer(m);
+    const li = el('li', 'qd-tarjeta');
+    if (esHoy) li.dataset.hoy = '';
+    if (q.cancelada) li.dataset.cancelada = '';
+
+    const a = el('a', 'qd-tarjeta-enlace');
     a.href = `/q/${m.codigo}`;
-    const textos = el('span', 'qd-fila-textos');
-    const nombre = `${rutaPorId(m.q.ruta)?.nombre ?? 'Ruta'}, ${cuando(m.q.dia, hoy())}`;
-    textos.append(el('span', 'qd-fila-nombre', nombre), el('span', 'qd-fila-horas', `${hora(m.q.salida)} a ${hora(m.q.vuelta)}`));
-    a.append(textos);
-    const marcas = el('span', 'qd-fila-marcas');
-    if (m.q.cancelada) marcas.append(el('span', 'qd-marca qd-marca-cancelada', 'Cancelada'));
-    if (m.clave) marcas.append(el('span', 'qd-marca', 'Tuya'));
-    a.append(marcas);
-    a.setAttribute('aria-label', `${nombre}. ${horario(m.q)}${m.q.cancelada ? '. Cancelada' : ''}${m.clave ? '. Creada por ti' : ''}`);
+    const fecha = el('span', 'qd-fecha');
+    fecha.append(el('span', 'qd-fecha-dia', esHoy ? 'HOY' : semana(q.dia)), el('span', 'qd-fecha-num', String(Number(q.dia.slice(8)))));
+
+    const textos = el('span', 'qd-tarjeta-textos');
+    const nombre = el('span', 'qd-tarjeta-nombre', ruta?.nombre ?? 'Ruta');
+    nombre.append(el('span', 'qd-tarjeta-km', ` · ${ruta?.km ?? '?'} km`));
+    textos.append(nombre, el('span', 'qd-tarjeta-horario', `Salida ${hora(q.salida)} · vuelta ${hora(q.vuelta)}`));
+    const p = !q.cancelada && porRuta ? lineaPrevision(previsionQuedada(q, porRuta.get(q.ruta) ?? [], a0), h) : null;
+    if (p) {
+      const linea = el('span', 'qd-tarjeta-prevision');
+      if (p.nota) {
+        linea.dataset.nota = p.nota;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 26 6');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.innerHTML = '<path class="ru-linea" d="M2 3H24" />';
+        linea.append(svg);
+      }
+      linea.append(el('span', '', p.texto));
+      textos.append(linea);
+    }
+    const meta = el('span', 'qd-tarjeta-meta');
+    if (q.cancelada) meta.append(el('span', 'qd-marca qd-marca-cancelada', 'Cancelada'));
+    if (cambiada) meta.append(el('span', 'qd-marca qd-marca-cambiada', 'Cambiada'));
+    meta.append(el('span', '', `${m.clave ? 'Tuya' : 'De tu grupo'} · ${falta(q, a0)}`));
+    textos.append(meta);
+
+    a.append(fecha, textos);
+    const mini = document.querySelector<HTMLTemplateElement>(`template[data-mini-ruta="${q.ruta}"]`);
+    if (mini) a.append(mini.content.cloneNode(true));
+    const dice = [
+      `${ruta?.nombre ?? 'Ruta'}, ${cuando(q.dia, h)}`,
+      `salida a las ${hora(q.salida)}, vuelta a las ${hora(q.vuelta)}`,
+      p?.texto,
+      q.cancelada && 'cancelada',
+      cambiada && 'ha cambiado',
+      m.clave ? 'creada por ti' : 'de tu grupo',
+    ].filter(Boolean);
+    a.setAttribute('aria-label', `${dice.join('. ')}.`);
     li.append(a);
+
+    if (m.clave && !q.cancelada) {
+      const b = el('button', 'qd-tarjeta-compartir');
+      b.type = 'button';
+      b.setAttribute('aria-label', `Compartir ${ruta?.nombre ?? 'la quedada'}, ${cuando(q.dia, h)}`);
+      b.append(icono('compartir', 20, 2.2));
+      b.addEventListener('click', async () => {
+        const msg = await compartir(q);
+        if (msg) document.querySelector('[data-lista-estado]')!.textContent = msg;
+      });
+      li.append(b);
+    }
     return li;
   }
 
   function pintarMias() {
     const xs = mias();
     document.querySelector<HTMLElement>('[data-mias]')!.hidden = xs.length === 0;
-    document.querySelector('[data-lista]')!.replaceChildren(...xs.map(fila));
+    document.querySelector('[data-lista]')!.replaceChildren(...xs.map(tarjeta));
+  }
+
+  /** Lo último de cada una (la ha podido cambiar o cancelar quien la creó) y la previsión de las rutas */
+  async function actualizar() {
+    const xs = mias();
+    if (!xs.length) return;
+    await Promise.all([
+      pedirRutas().then((r) => (porRuta = r.porRuta)).catch((err) => console.error(err)),
+      ...xs.map((m) =>
+        ver(m.codigo)
+          .then((q) => recordar(q))
+          .catch((err) => {
+            if (err instanceof ErrorApi && err.status === 404) olvidar(m.codigo);
+            else console.error(err);
+          }),
+      ),
+    ]);
+    pintarMias();
   }
 
   prepararForm(form);
   pintarMias();
+  actualizar();
   // La cuenta puede traer las de otro dispositivo al poco de abrir
   addEventListener('storage', pintarMias);
+  // «Cuánto falta» y la previsión, al volver a la página
+  document.addEventListener('visibilitychange', () => !document.hidden && actualizar());
+  setInterval(() => !document.hidden && pintarMias(), 60_000);
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -103,7 +185,7 @@ import FormQuedada from '../components/quedadas/FormQuedada.astro';
     estado.textContent = 'Creando…';
     try {
       const { quedada, clave } = await crear(datos);
-      recordar(quedada, clave);
+      recordar(quedada, { clave, visto: true });
       location.assign(`/q/${quedada.codigo}?nueva`);
     } catch (err) {
       console.error(err);

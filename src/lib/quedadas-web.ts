@@ -3,7 +3,7 @@
  * Lo comparten /quedadas y /q/<código>. La lógica sin DOM, en quedadas.ts.
  */
 import { nowInZone } from './commute.ts';
-import { leerDatos, leerMias, leerQuedada, conMia, sinMia, MAX_DIAS_ANTES, QUEDADAS_API, QUEDADAS_KEY, sumarDias, TZ, type Datos, type Mia, type Quedada } from './quedadas.ts';
+import { leerDatos, leerMias, leerQuedada, conMia, sinMia, MAX_DIAS_ANTES, QUEDADAS_API, QUEDADAS_KEY, sumarDias, textoCompartir, TZ, type Datos, type Mia, type Quedada } from './quedadas.ts';
 
 export const hoy = () => nowInZone(TZ).slice(0, 10);
 
@@ -28,8 +28,13 @@ function guardarMias(xs: Mia[]): void {
   }
 }
 
-/** Guarda (o actualiza) una en «Tus quedadas»; con `clave`, es tuya */
-export const recordar = (q: Quedada, clave?: string) => guardarMias(conMia(mias(), { codigo: q.codigo, ...(clave ? { clave } : {}), q }, hoy()));
+/**
+ * Guarda (o actualiza) una en «Tus quedadas»; con `clave`, es tuya. `visto`: la estás viendo en su página
+ * (la lista deja de marcarla como cambiada); desde la lista, no
+ */
+export function recordar(q: Quedada, { clave, visto = false }: { clave?: string; visto?: boolean } = {}): void {
+  guardarMias(conMia(mias(), { codigo: q.codigo, ...(clave ? { clave } : {}), q, ...(visto ? { visto: q.cambiada } : {}) }, hoy()));
+}
 export const olvidar = (codigo: string) => guardarMias(sinMia(mias(), codigo, hoy()));
 export const claveDe = (codigo: string) => mias().find((m) => m.codigo === codigo)?.clave;
 
@@ -99,6 +104,29 @@ export function leerForm(form: HTMLFormElement): Datos | string {
   if (typeof raw.dia === 'string' && raw.dia > sumarDias(hoy(), MAX_DIAS_ANTES)) return `Como mucho, con ${MAX_DIAS_ANTES} días de antelación.`;
   if (!raw.salida || !raw.vuelta) return 'Pon la hora de salida y la de vuelta.';
   return 'La vuelta tiene que ser al menos media hora después de la salida, el mismo día.';
+}
+
+/**
+ * Comparte con el menú del móvil o, si no hay, copia el texto. Devuelve qué decir (null si se compartió
+ * o se canceló). Solo `text` (con el enlace dentro): con `url` aparte, WhatsApp lo pone dos veces
+ */
+export async function compartir(q: Quedada): Promise<string | null> {
+  const url = `${location.origin}/q/${q.codigo}`;
+  const texto = textoCompartir(q, hoy(), url);
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'Quedada en moto', text: texto });
+      return null;
+    } catch (err) {
+      if ((err as Error).name === 'AbortError') return null;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(texto);
+    return 'Copiado. Pégalo en el grupo.';
+  } catch {
+    return `Copia el enlace: ${url}`;
+  }
 }
 
 /** Por qué no ha ido una llamada, en palabras */

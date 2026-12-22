@@ -107,8 +107,8 @@ import { zonesForPicker } from '../lib/zones';
   import { offlineStatus, theClock } from '../lib/offline';
   import { conHora } from '../lib/portada';
   import { el } from '../lib/render';
-  import { caminoQuedada, CODIGO_RE, cuando, horario, previsionQuedada, textoCambio, textoCompartir, titulo, TZ, type Quedada } from '../lib/quedadas';
-  import { cambiar, claveDe, ErrorApi, hoy, leerForm, mias, olvidar, porQue, prepararForm, recordar, ver } from '../lib/quedadas-web';
+  import { caminoQuedada, CODIGO_RE, cuando, horario, previsionQuedada, textoCambio, titulo, TZ, type Quedada } from '../lib/quedadas';
+  import { cambiar, claveDe, compartir, ErrorApi, hoy, leerForm, mias, olvidar, porQue, prepararForm, recordar, ver } from '../lib/quedadas-web';
   import { pedirRutas, RUTAS, rutaPorId, type PorRuta } from '../lib/rutas';
   import { sol } from '../lib/sol';
   import { cargarPrevision, contextoGuardado } from '../scripts/hoy';
@@ -248,7 +248,7 @@ import { zonesForPicker } from '../lib/zones';
     try {
       q = await ver(codigo);
       deGuardada = false;
-      recordar(q);
+      recordar(q, { visto: true });
       if (!formListo && claveDe(q.codigo)) {
         prepararForm(formCambiar, q);
         formListo = true;
@@ -331,23 +331,7 @@ import { zonesForPicker } from '../lib/zones';
 
   $('[data-compartir]').addEventListener('click', async () => {
     if (!q) return;
-    const estado = $('[data-compartir-estado]');
-    const texto = textoCompartir(q, hoy(), `${location.origin}/q/${q.codigo}`);
-    if (navigator.share) {
-      try {
-        // Solo `text` (con el enlace dentro): con `url` aparte, WhatsApp lo pone dos veces
-        await navigator.share({ title: 'Quedada en moto', text: texto });
-        return;
-      } catch (err) {
-        if ((err as Error).name === 'AbortError') return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(texto);
-      estado.textContent = 'Copiado. Pégalo en el grupo.';
-    } catch {
-      estado.textContent = `Copia el enlace: ${location.origin}/q/${q.codigo}`;
-    }
+    $('[data-compartir-estado]').textContent = (await compartir(q)) ?? '';
   });
 
   formCambiar.addEventListener('submit', async (e) => {
@@ -361,7 +345,7 @@ import { zonesForPicker } from '../lib/zones';
     try {
       q = await cambiar(q.codigo, clave, datos);
       deGuardada = false;
-      recordar(q);
+      recordar(q, { visto: true });
       prepararForm(formCambiar, q);
       estado.textContent = 'Guardado. Quien abra el enlace verá el cambio.';
       pintar();
@@ -380,7 +364,7 @@ import { zonesForPicker } from '../lib/zones';
     try {
       q = await cambiar(q.codigo, clave, { cancelada: cancelar });
       deGuardada = false;
-      recordar(q);
+      recordar(q, { visto: true });
       estado.textContent = cancelar ? 'Cancelada. Si cambiáis de idea, puedes recuperarla.' : 'Recuperada.';
       pintar();
     } catch (err) {
