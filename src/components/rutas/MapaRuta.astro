@@ -2,14 +2,12 @@
 // Una ruta: su trazado, los pueblos y el punto más alto, y debajo el perfil de altura
 import datos from '../../data/rutas.json';
 import { linea, marco, RUTA, type LatLon } from '../../lib/mapa';
-
-const FONDOS = import.meta.glob<{ default: ImageMetadata }>('../../assets/rutas/*.webp', { eager: true });
+import Fondo from './Fondo.astro';
 
 interface Props {
   id: string;
 }
 const r = datos.rutas.find((x) => x.id === Astro.props.id)!;
-const fondo = FONDOS[`../../assets/rutas/${r.id}.webp`].default;
 const { ancho: W, alto: H, margen } = RUTA;
 const trazado = r.trazado as unknown as LatLon[];
 const m = marco(trazado, W, H, margen);
@@ -57,7 +55,7 @@ const xMax = Math.min(W - 26, Math.max(26, px(iMax)));
 ---
 <figure class="ru-ruta" data-ruta-mapa={r.id} hidden>
   <div class="ru-lamina">
-  <img class="ru-fondo" src={fondo.src} width={fondo.width} height={fondo.height} alt="" loading="lazy" decoding="async" />
+  <Fondo id={r.id} />
   <svg class="ru-mapa" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Mapa de la ruta: ${r.sitios.map((s) => s.nombre).join(', ')}. Punto más alto, ${altura}.`}>
     <path class="ru-halo" d={linea(m, trazado)} />
     <path class="ru-linea" d={linea(m, trazado)} />

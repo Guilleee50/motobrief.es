@@ -1,7 +1,7 @@
 /**
- * Mapas de «Ruta del finde» (components/rutas/*.astro): una imagen de fondo del ICGC
- * (src/assets/rutas, la descarga tools/generar-mapas.ts) y encima, en SVG, la ruta y los nombres.
- * Los dos usan el mismo marco: si cambia una ruta o un tamaño, hay que volver a generar las imágenes.
+ * Mapas de «Ruta del finde» (components/rutas/*.astro): un dibujo de fondo, de día y de noche
+ * (src/assets/rutas, ver README) y encima, en SVG, la ruta y los nombres.
+ * Los dos usan el mismo marco: si cambia una ruta o un tamaño, hay que volver a dibujar los fondos.
  */
 export type LatLon = readonly [number, number];
 export interface Marco {

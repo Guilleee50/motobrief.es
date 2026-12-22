@@ -1,0 +1,13 @@
+---
+// El dibujo de un mapa, de día o de noche según el tema: solo se descarga el que se ve
+const FONDOS = import.meta.glob<{ default: ImageMetadata }>('../../assets/rutas/*.webp', { eager: true });
+
+interface Props {
+  id: string;
+}
+const [claro, oscuro] = ['claro', 'oscuro'].map((t) => FONDOS[`../../assets/rutas/${Astro.props.id}-${t}.webp`].default);
+---
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset={oscuro.src} />
+  <img class="ru-fondo" src={claro.src} width={claro.width} height={claro.height} alt="" loading="lazy" decoding="async" />
+</picture>

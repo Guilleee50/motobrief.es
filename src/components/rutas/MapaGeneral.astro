@@ -1,8 +1,8 @@
 ---
-// Todas las rutas sobre el mapa del ICGC. Cada una se puede tocar (scripts de la página); con teclado y lector
+// Todas las rutas sobre el mapa dibujado. Cada una se puede tocar (scripts de la página); con teclado y lector
 // de pantalla se elige en la lista de al lado, así que el dibujo va oculto para ellos.
 import datos from '../../data/rutas.json';
-import fondo from '../../assets/rutas/general.webp';
+import Fondo from './Fondo.astro';
 import { GENERAL, linea, marco, type LatLon } from '../../lib/mapa';
 
 const { ancho: W, alto: H, margen } = GENERAL;
@@ -29,7 +29,7 @@ const rutas = datos.rutas.map((r) => {
 });
 ---
 <div class="ru-lamina">
-<img class="ru-fondo" src={fondo.src} width={fondo.width} height={fondo.height} alt="" decoding="async" />
+<Fondo id="general" />
 <svg class="ru-mapa" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
   {CIUDADES.map((c) => (
     <circle class="ru-ciudad" cx={c.x} cy={c.y} r="2.5" />

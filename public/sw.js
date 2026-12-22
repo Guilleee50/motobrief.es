@@ -6,6 +6,7 @@
 //   /lluvia enseña la última zona elegida (ver src/lib/zones.ts), así que funciona sin conexión
 //   con la zona de cada uno.
 // - /_astro/: los archivos de las páginas guardadas (CSS, JS, fuentes; llevan hash).
+//   Los mapas de Ruta del finde pesan: no se bajan al guardar la página, solo queda guardado el que se ha visto.
 // - EXTRAS (logo, manifest, icono): de la caché si están; se renuevan al guardar una página.
 // - Todo lo demás pasa sin tocar. En especial, nada de probadores (/beta, /i/, /api/beta):
 //   nginx lo sirve con no-store y una invitación revocada no debe seguir viéndose.
@@ -25,6 +26,8 @@ const SHELLS = [SHELL, '/lluvia', '/ida-y-vuelta', '/que-me-pongo', '/ruta-del-f
 const API = '/api/lluvia';
 /** La previsión de Barcelona (API) y la de cada zona (API/<zona>), y la de Ruta del finde (/api/rutas) */
 const API_RE = /^\/api\/(lluvia(\/[a-z-]+)?|rutas)$/;
+/** Mapas de Ruta del finde (src/assets/rutas): <zona>-claro y <zona>-oscuro */
+const MAPA_RE = /^\/_astro\/[a-z]+-(claro|oscuro)\.[\w-]+\.webp$/;
 const SAVED_HEADER = 'X-Motobrief-Guardada';
 const NETWORK_TIMEOUT_MS = 5000;
 /** Archivos fuera de /_astro/ que usan las páginas guardadas: sin ellos, el logo de la cabecera sale roto (en Navidad, el del gorro) y la portada no sabe la hora del día antes de pintar (portada.js) */
@@ -63,10 +66,24 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirst(event, url.pathname, saveShell));
   } else if (API_RE.test(url.pathname)) {
     event.respondWith(networkFirst(event, url.pathname, saveForecast));
+  } else if (MAPA_RE.test(url.pathname)) {
+    event.respondWith(cacheFirst(event, url.pathname));
   } else if (url.pathname.startsWith('/_astro/') || EXTRAS.includes(url.pathname)) {
     event.respondWith(caches.match(request, { ignoreSearch: true }).then((hit) => hit ?? fetch(request)));
   }
 });
+
+/** Lo guardado; si no está, la red, y se guarda para la próxima (la limpieza de saveShell borra los de versiones viejas) */
+async function cacheFirst(event, key) {
+  const hit = await caches.match(key);
+  if (hit) return hit;
+  const res = await fetch(event.request);
+  if (res.ok) {
+    const copy = res.clone();
+    event.waitUntil(caches.open(CACHE).then((cache) => cache.put(key, copy)).catch(() => {}));
+  }
+  return res;
+}
 
 /**
  * La red primero; lo guardado si la red falla, responde con error o tarda demasiado.
@@ -126,6 +143,7 @@ async function saveShellNow(res, key) {
   const cache = await caches.open(CACHE);
   const files = new Map();
   const ok = await walkAssets(await res.clone().text(), key, async (path) => {
+    if (MAPA_RE.test(path)) return '';
     const r = (await cache.match(path)) ?? (await fetch(path));
     if (!r.ok) return null;
     files.set(path, r);

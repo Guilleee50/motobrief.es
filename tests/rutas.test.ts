@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, statSync } from 'node:fs';
 import datos from '../src/data/rutas.json' with { type: 'json' };
 import { diasRuta, leerRutas, mejorDia, mejorRuta, notaHora, openMeteoRutasPath, peorDe, PUNTOS, RUTAS, titularRuta, type Horas } from '../src/lib/rutas.ts';
 import type { HourStatus } from '../src/lib/rules.ts';
@@ -106,4 +107,11 @@ test('la mejor ruta de todas, y la respuesta con otra forma se rechaza', () => {
   assert.equal(PUNTOS.length, 14);
   assert.throws(() => leerRutas({}));
   assert.throws(() => leerRutas([1]));
+});
+
+test('cada mapa tiene su dibujo de día y de noche, y ninguno pesa demasiado', () => {
+  const dir = new URL('../src/assets/rutas/', import.meta.url);
+  const esperados = ['general', ...RUTAS.map((r) => r.id)].flatMap((id) => [`${id}-claro.webp`, `${id}-oscuro.webp`]);
+  assert.deepEqual(readdirSync(dir).sort(), esperados.sort());
+  for (const f of esperados) assert.ok(statSync(new URL(f, dir)).size < 150_000, `${f} pesa demasiado`);
 });
