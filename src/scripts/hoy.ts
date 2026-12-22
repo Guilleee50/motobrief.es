@@ -7,6 +7,7 @@ import { DEFAULT_ZONE, zoneById, type Zone } from '../lib/zones';
 import { zonaPropia } from '../lib/zone-choice';
 import { guardarTrayecto, leerTrayecto, type Trayecto } from '../lib/trayecto';
 import type { PorZona } from '../lib/portada';
+import { leerSensibilidad, SENSIBILIDAD_KEY, type Sensibilidad } from '../lib/ropa';
 
 export function contextoGuardado(): { trayecto: Trayecto | null; zonaLluvia: Zone } {
   let ls: Storage | null = null;
@@ -40,4 +41,13 @@ export async function cargarPrevision(zonas: string[]): Promise<{ porZona: PorZo
     porZona: new Map(resultados.map((r) => [r.id, r.horas])),
     guardadaEl: guardadas.length ? Math.min(...guardadas) : null,
   };
+}
+
+/** «Friolero», «Normal» o «Caluroso» (Qué me pongo) */
+export function sensibilidadGuardada(): Sensibilidad {
+  try {
+    return leerSensibilidad(localStorage.getItem(SENSIBILIDAD_KEY));
+  } catch {
+    return 'normal';
+  }
 }

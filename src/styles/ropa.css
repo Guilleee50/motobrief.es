@@ -1,0 +1,24 @@
+/*
+ * Qué me pongo hoy (/que-me-pongo), 0.31.0: con las piezas de Lluvia (lluvia.css) y las pastillas y
+ * el recuadro de Ida y vuelta (ida-vuelta.css). Aquí, lo que solo tiene esta página.
+ */
+.ro-frio {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 480px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ro-frio legend {
+  margin-bottom: 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.ro-frio .iv-modos {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: none;
+}
+.ro-frio .iv-modos label { padding: 0 4px; }
+.ro-dias .ll-fila { align-items: flex-start; }

@@ -39,7 +39,7 @@ test('service worker: misma cabecera, misma ruta de la API y nada de probadores'
   const apiRe = new RegExp(sw.match(/const API_RE = \/(.*)\/;/)![1]);
   for (const z of ZONES) assert.ok(apiRe.test(zoneApiPath(z)), `sw.js no guardaría la previsión de ${z.id}`);
   assert.ok(!apiRe.test('/api/beta/yo'));
-  assert.ok(sw.includes("const SHELLS = [SHELL, '/lluvia', '/ida-y-vuelta'];"));
+  assert.ok(sw.includes("const SHELLS = [SHELL, '/lluvia', '/ida-y-vuelta', '/que-me-pongo'];"));
   // Solo guarda las páginas públicas de SHELLS, la previsión y /_astro/: nada de /beta, /i/ ni /api/beta
   assert.ok(!/['"]\/(beta|i\/|api\/beta)/.test(sw), 'sw.js no debe tocar rutas de probadores');
 });

@@ -351,6 +351,7 @@ body.interior {
 .c-fuertes { --color: var(--fuertes); }
 .c-frio { --color: var(--frio); }
 .c-ida { --color: #2f7a4b; }
+.c-ropa { --color: #b8500f; }
 .c-servidor { --color: #1f62b5; }
 .c-movil { --color: #2f7a4b; }
 .c-copias { --color: #6a45b0; }

@@ -14,6 +14,7 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 - **App y sin conexión**: Se instala en el móvil y enseña la última previsión aunque no haya cobertura.
 - **Diseño nuevo**: Un paisaje de Barcelona que cambia con la hora y la lluvia, en todas las páginas. La portada dice de un vistazo si hoy y mañana toca lluvia, en tu zona o en tu trayecto, con las herramientas debajo.
 - **[Ida y vuelta](/ida-y-vuelta)**: ¿Te mojas en el trayecto de ida o en el de vuelta?, con zona de salida y de llegada.
+- **[Qué me pongo hoy](/que-me-pongo)**: Chaqueta, guantes, pantalón y traje de agua según la temperatura, la lluvia y el viento de tu trayecto, y qué cambia a la vuelta.
 - **Avisos en el móvil** (probadores): 45 minutos antes de cada trayecto, si va a llover, sopla fuerte o hace frío.
 - **Resumen de la mañana** (probadores): La previsión de tu zona en una notificación, a la hora que elijas.
 
@@ -27,7 +28,6 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 
 ## Ideas
 
-- **Qué me pongo hoy**: Chaqueta de invierno, guantes gordos, cubrepiernas o traje de agua, según la temperatura, la lluvia y el viento de tu trayecto.
 - **El mejor día para la ruta del finde**: Elige una zona de curvas (Montseny, Garraf, Collserola, el Montsec) y te decimos qué día y franja son mejores, con lluvia, frío en los puertos, viento y la hora de la puesta de sol.
 - **Quedadas**: Comparte una ruta con hora de salida y cada uno ve la previsión de ese trayecto.
 - **Mantenimiento**: Recordatorios de ITV, aceite, revisión y presión de neumáticos, guardados solo en tu móvil.

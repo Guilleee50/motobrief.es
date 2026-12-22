@@ -12,7 +12,7 @@ import { ZONE_KEY } from '../lib/zone-choice';
 import { zoneById } from '../lib/zones';
 import { POLLITO, TIEMPO } from './dibujos';
 import { iniciarHoja } from './hoja';
-import { cargarPrevision, contextoGuardado } from './hoy';
+import { cargarPrevision, contextoGuardado, sensibilidadGuardada } from './hoy';
 
 const REFRESCO_MS = 15 * 60 * 1000;
 const REINTENTO_MS = 60 * 1000;
@@ -21,7 +21,7 @@ const VIEJOS_MS = 60 * 60 * 1000;
 const POLLITO_MS = 700;
 
 /** Filas que están siempre: mientras carga, con su hueco (las demás, según el día) */
-const SIEMPRE = ['lluvia', 'ida-y-vuelta'];
+const SIEMPRE = ['lluvia', 'ida-y-vuelta', 'ropa'];
 
 export function iniciarPortada(): void {
   const html = document.documentElement;
@@ -30,6 +30,7 @@ export function iniciarPortada(): void {
 
   const { trayecto, zonaLluvia } = contextoGuardado();
   let zona = zonaLluvia;
+  const frio = sensibilidadGuardada();
   const ahora = () => conHora(nowInZone(zona.timezone), location.search);
 
   // ── Datos ──
@@ -132,7 +133,7 @@ export function iniciarPortada(): void {
     pintarCartel('hoy', e?.hoy ?? null, cargando);
     pintarCartel('manana', e?.manana ?? null, cargando);
 
-    const filas = cargando ? [] : filasPortada({ ahora: a, porZona, zona, trayecto });
+    const filas = cargando ? [] : filasPortada({ ahora: a, porZona, zona, trayecto, frio });
     for (const el of $$('[data-fila]')) {
       const f = filas.find((x) => x.id === el.dataset.fila);
       el.hidden = !f && !(cargando && SIEMPRE.includes(el.dataset.fila!));
