@@ -7,6 +7,10 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.30.1 — 2026-12-22
+
+- En iPhone, las horas de Tu trayecto y de «Una franja» ya no se montan una sobre otra ni se salen del recuadro.
+
 ## 0.30.0 — 2026-12-22
 
 - **Ida y vuelta, para todo el mundo**: pon tu trayecto y mira si te mojas al ir o al volver, hoy y mañana, o en una franja de horas. Sin invitación y sin cuenta: tus horas se quedan en tu navegador.
