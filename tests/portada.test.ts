@@ -151,7 +151,7 @@ test('portada: filas con trayecto', () => {
     ['Qué me pongo', 'Sin datos ahora'],
   ]);
   const frias = zonas(horas().map((h) => ({ ...h, tempC: 11 })), horas().map((h) => ({ ...h, tempC: 11 })));
-  assert.deepEqual(filasPortada({ ...c, porZona: frias }).at(-1), { id: 'ropa', texto: 'Chaqueta con forro y guantes de entretiempo', detalle: 'Qué me pongo', ruta: '/que-me-pongo' });
+  assert.deepEqual(filasPortada({ ...c, porZona: frias }).at(-1), { id: 'ropa', texto: 'Chaqueta con forro y guantes gordos', detalle: 'Qué me pongo', ruta: '/que-me-pongo' });
   assert.equal(filasPortada({ ...c, porZona: frias, frio: 'friolero' }).at(-1)!.texto, 'Chaqueta de invierno y guantes gordos');
   assert.equal(filasPortada({ ...c, ahora: '2026-12-14T22:00' })[0].texto, 'Mañana: seco a la ida y a la vuelta');
   assert.deepEqual(filasPortada({ ...c, trayecto: null })[1], { id: 'ida-y-vuelta', texto: 'Pon tu trayecto', detalle: 'Ida y vuelta', ruta: '/trayecto?volver=%2Fida-y-vuelta' });

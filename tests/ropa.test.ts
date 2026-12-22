@@ -26,18 +26,19 @@ test('ropa: los cortes acordados, con el borde en el nivel de más calor', () =>
   assert.equal(c(4), 'Chaqueta de invierno / guantes gordos / 3');
   assert.equal(c(5), 'Chaqueta de invierno / guantes gordos / 1');
   assert.equal(c(9.4), 'Chaqueta de invierno / guantes gordos / 1');
-  assert.equal(c(9.6), 'Chaqueta con forro / guantes de entretiempo / 0', 'se lee «10°»: cuenta como 10');
-  assert.equal(c(15), 'Chaqueta de entretiempo / guantes finos / 0');
+  assert.equal(c(9.6), 'Chaqueta con forro / guantes gordos / 0', 'se lee «10°»: cuenta como 10');
+  assert.equal(c(14.4), 'Chaqueta con forro / guantes gordos / 0');
+  assert.equal(c(15), 'Chaqueta de entretiempo / guantes de entretiempo / 0');
   assert.equal(c(20), 'Chaqueta de verano / guantes finos / 0');
   assert.equal(c(25), 'Chaqueta ventilada / guantes finos / 0');
   assert.ok(conjunto(40, 'caluroso').calor);
 });
 
 test('ropa: friolero y caluroso mueven los cortes 3 grados', () => {
-  assert.equal(conjunto(12, 'friolero').guantes, 'guantes gordos');
-  assert.equal(conjunto(13, 'friolero').guantes, 'guantes de entretiempo');
-  assert.equal(conjunto(7, 'caluroso').guantes, 'guantes de entretiempo');
-  assert.equal(conjunto(6, 'caluroso').guantes, 'guantes gordos');
+  assert.equal(conjunto(17, 'friolero').guantes, 'guantes gordos');
+  assert.equal(conjunto(18, 'friolero').guantes, 'guantes de entretiempo');
+  assert.equal(conjunto(12, 'caluroso').guantes, 'guantes de entretiempo');
+  assert.equal(conjunto(11, 'caluroso').guantes, 'guantes gordos');
   assert.equal(leerSensibilidad('friolero'), 'friolero');
   for (const mal of [null, '', 'otro']) assert.equal(leerSensibilidad(mal), 'normal');
   assert.ok((MOVE_KEYS as readonly string[]).includes(SENSIBILIDAD_KEY), 'se lleva en la mudanza');
@@ -57,7 +58,7 @@ test('ropa: sales con frío y vuelves con menos', () => {
   assert.equal(c.detalle, 'A la ida (8:00 a 8:30), 6° como mínimo. En marcha, a 50 km/h, se sienten como 0°.');
   assert.deepEqual(c.filas.at(-1), {
     icono: 'reloj', tono: 'ida', titulo: 'A la vuelta, 14°',
-    horas: 'Te sobrará la braga de cuello. Mejor con guantes de entretiempo. Abre las cremalleras de la chaqueta o quítale el forro.',
+    horas: 'Te sobrará la braga de cuello. Abre las cremalleras de la chaqueta o quítale el forro.',
   });
   assert.equal(manana.title, 'Mañana');
 });
@@ -65,7 +66,7 @@ test('ropa: sales con frío y vuelves con menos', () => {
 test('ropa: qué cambia en el segundo viaje', () => {
   const n = NIVELES;
   assert.equal(cambio(n[1], n[1]), 'Te vale la misma ropa.');
-  assert.equal(cambio(n[2], n[0]), 'Más frío. Te hará falta: chaqueta de invierno, guantes gordos, térmica, braga de cuello y cubrepiernas.');
+  assert.equal(cambio(n[2], n[0]), 'Más frío. Te hará falta: chaqueta de invierno, térmica, braga de cuello y cubrepiernas.');
   assert.equal(cambio(n[1], n[0]), 'Más frío. Te hará falta: térmica y cubrepiernas.');
   assert.equal(cambio(n[0], n[1]), 'Te sobrarán la térmica y el cubrepiernas.');
   assert.equal(cambio(n[4], n[5]), 'Abre las cremalleras de la chaqueta.');
@@ -75,10 +76,10 @@ test('ropa: qué cambia en el segundo viaje', () => {
 test('ropa: el traje de agua, puesto solo si llueve en el viaje con el que sales', () => {
   const llueve = { level: 'rain', rainMm: 1, rainProb: 90 } as const;
   const ida = datos(() => 12, { '2026-12-14T08:00': llueve });
-  assert.equal(consejoRopa(de(ida)[0], 'normal')!.titular, 'Chaqueta con forro, guantes de entretiempo y traje de agua');
+  assert.equal(consejoRopa(de(ida)[0], 'normal')!.titular, 'Chaqueta con forro, guantes gordos y traje de agua');
   assert.ok(titulos(ida).includes('Traje de agua puesto'));
   const vuelta = datos(() => 12, { '2026-12-14T18:00': llueve });
-  assert.equal(consejoRopa(de(vuelta)[0], 'normal')!.titular, 'Chaqueta con forro y guantes de entretiempo');
+  assert.equal(consejoRopa(de(vuelta)[0], 'normal')!.titular, 'Chaqueta con forro y guantes gordos');
   const fila = consejoRopa(de(vuelta)[0], 'normal')!.filas.find((f) => f.icono === 'gota')!;
   assert.deepEqual([fila.titulo, fila.horas], ['Llévate el traje de agua', 'Llueve a la vuelta. Y guantes impermeables.']);
   const quizas = datos(() => 12, { '2026-12-14T08:00': { level: 'maybe', rainProb: 50 } });

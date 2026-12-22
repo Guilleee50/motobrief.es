@@ -37,12 +37,13 @@ export interface Conjunto {
   calor?: boolean;
 }
 
-/** De más frío a más calor. `hasta`: grados (redondeados), sin incluir */
+/** De más frío a más calor. Guantes gordos hasta 15°: con los de entretiempo a 11° el usuario se quedaba corto.
+ * `hasta`: grados (redondeados), sin incluir */
 export const NIVELES: readonly (Conjunto & { hasta: number })[] = [
   { hasta: 5, chaqueta: 'Chaqueta de invierno', guantes: 'guantes gordos', pantalon: 'Pantalón de moto con forro', extras: ['la térmica', 'la braga de cuello', 'el cubrepiernas'] },
   { hasta: 10, chaqueta: 'Chaqueta de invierno', guantes: 'guantes gordos', pantalon: 'Pantalón de moto con forro', extras: ['la braga de cuello'] },
-  { hasta: 15, chaqueta: 'Chaqueta con forro', guantes: 'guantes de entretiempo', pantalon: 'Pantalón de moto', extras: [] },
-  { hasta: 20, chaqueta: 'Chaqueta de entretiempo', guantes: 'guantes finos', pantalon: 'Pantalón de moto', extras: [] },
+  { hasta: 15, chaqueta: 'Chaqueta con forro', guantes: 'guantes gordos', pantalon: 'Pantalón de moto', extras: [] },
+  { hasta: 20, chaqueta: 'Chaqueta de entretiempo', guantes: 'guantes de entretiempo', pantalon: 'Pantalón de moto', extras: [] },
   { hasta: 25, chaqueta: 'Chaqueta de verano', guantes: 'guantes finos', pantalon: 'Pantalón de moto ventilado', extras: [] },
   { hasta: Infinity, chaqueta: 'Chaqueta ventilada', guantes: 'guantes finos', pantalon: 'Pantalón de moto ventilado', extras: [], calor: true },
 ];
@@ -136,7 +137,7 @@ export function cambio(antes: Conjunto, luego: Conjunto): string {
   const sobra = antes.extras.filter((x) => !luego.extras.includes(x));
   if (sobra.length) frases.push(`Te sobrará${sobra.length > 1 ? 'n' : ''} ${lista(sobra)}.`);
   if (luego.guantes !== antes.guantes) frases.push(`Mejor con ${luego.guantes}.`);
-  if (luego.chaqueta !== antes.chaqueta) frases.push(antes.guantes === 'guantes finos' ? 'Abre las cremalleras de la chaqueta.' : 'Abre las cremalleras de la chaqueta o quítale el forro.');
+  if (luego.chaqueta !== antes.chaqueta) frases.push(/invierno|forro/.test(antes.chaqueta) ? 'Abre las cremalleras de la chaqueta o quítale el forro.' : 'Abre las cremalleras de la chaqueta.');
   return frases.join(' ') || 'Algo más de calor, pero te vale la misma ropa.';
 }
 
