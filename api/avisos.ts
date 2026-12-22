@@ -1,16 +1,19 @@
 /**
- * Avisos de diademoto (contenedor motobrief-avisos): LEAD_MINUTES antes de cada trayecto de
- * los probadores que los han activado, si en ese trayecto llueve, puede llover, el suelo está
- * mojado, hay rachas o hace frío para que haya hielo. Si está seco, nada.
+ * Avisos de diademoto (contenedor motobrief-avisos): antes de cada trayecto de los probadores
+ * que los han activado, con la antelación que eligió cada uno (LEAD_MINUTES si no la cambió), si en ese trayecto llueve, puede llover, el suelo está
+ * mojado, hay rachas o hace frío para que haya hielo. Si está seco, nada, salvo que lo hayan pedido.
  *
- * Cada TICK_MS mira qué trayectos empiezan dentro de LEAD_MINUTES y no se han mirado todavía
+ * Cada TICK_MS mira qué trayectos empiezan dentro de esos minutos y no se han mirado todavía
  * ese día (ida_dia / vuelta_dia en la base de datos). Si hay alguno, pide la previsión de sus
  * zonas (salida y llegada) al nginx de la web (la misma /api/lluvia[/<zona>] con caché que ve
  * todo el mundo, por la red interna) y la evalúa con las mismas reglas que «Ida y vuelta»
  * (src/lib/commute.ts): lo peor del trayecto en las dos zonas. Si el proceso estuvo parado,
  * avisa igual mientras el trayecto no haya empezado.
  *
- * También envía el resumen de la mañana (desde la 0.14.0): a la hora que eligió cada uno, los
+ * También envía los avisos de Mantenimiento (0.39.0): una vez al día, a la hora elegida, lo que se
+ * acerca o ya toca de las motos de la cuenta (src/lib/avisos-moto.ts). Si no hay nada, nada.
+ *
+ * Y el resumen del día (desde la 0.14.0): a la hora que eligió cada uno, los
  * días marcados, la respuesta de la portada para su zona (verdict, src/lib/verdict.ts), y una
  * línea con sus trayectos de hoy si ese dispositivo tiene avisos de «Ida y vuelta».
  *
@@ -24,10 +27,13 @@ import {
   clearTest,
   deleteEndpoint,
   listAlerts,
+  listMotoAvisos,
   listSummaries,
   markChecked,
+  marcarMoto,
   markSummarySent,
   openDb,
+  quitarPruebaMoto,
   vapidKeys,
   type AlertRow,
   type SummaryRow,
@@ -39,7 +45,9 @@ import { COLD_ADVICE, verdict, type Verdict } from '../src/lib/verdict.ts';
 import { selectView } from '../src/lib/view.ts';
 import { fromOpenMeteo } from '../src/lib/sources/open-meteo.ts';
 import { DEFAULT_ZONE, zoneApiPath, zoneById, zonePath } from '../src/lib/zones.ts';
-import { LEAD_MINUTES } from '../src/lib/avisos.ts';
+import { LEAD_MINUTES, textoAntelacion } from '../src/lib/avisos.ts';
+import { mensajeMoto, pendientes, type Avisado } from '../src/lib/avisos-moto.ts';
+import { leerMotos } from '../src/lib/mantenimiento.ts';
 
 export { LEAD_MINUTES };
 
@@ -64,10 +72,10 @@ const weekday = (day: string) => (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) 
 
 /**
  * Trayectos de un aviso que toca mirar ahora (`now`: "YYYY-MM-DDTHH:MM" de la zona): salen
- * dentro de LEAD_MINUTES, ese día de la semana está marcado y no se han mirado ya.
+ * dentro de su antelación, ese día de la semana está marcado y no se han mirado ya.
  * Se miran hoy y mañana porque un trayecto a las 0:20 se avisa la noche anterior.
  */
-export function dueTrips(a: Pick<AlertRow, 'ida' | 'vuelta' | 'dias' | 'ida_dia' | 'vuelta_dia'>, now: string): DueTrip[] {
+export function dueTrips(a: Pick<AlertRow, 'ida' | 'vuelta' | 'dias' | 'ida_dia' | 'vuelta_dia' | 'antelacion'>, now: string): DueTrip[] {
   const nowMin = toMinutes(now);
   const today = now.slice(0, 10);
   const due: DueTrip[] = [];
@@ -76,7 +84,7 @@ export function dueTrips(a: Pick<AlertRow, 'ida' | 'vuelta' | 'dias' | 'ida_dia'
     for (const kind of ['ida', 'vuelta'] as const) {
       const start = toMinutes(`${day}T${a[kind]}`);
       const left = start - nowMin;
-      if (left > 0 && left <= LEAD_MINUTES && a[`${kind}_dia`] !== day) due.push({ kind, day, time: a[kind], minutesLeft: left });
+      if (left > 0 && left <= a.antelacion && a[`${kind}_dia`] !== day) due.push({ kind, day, time: a[kind], minutesLeft: left });
     }
   }
   return due;
@@ -95,8 +103,8 @@ export interface Message {
   body: string;
 }
 
-/** El aviso de un trayecto; null si no hay nada que avisar (seco, sin suelo mojado, rachas ni frío) */
-export function tripMessage(kind: Kind, time: string, s: TripStatus): Message | null {
+/** El aviso de un trayecto. Si no hay nada que avisar (seco, sin suelo mojado, rachas ni frío), null o, con `siempre`, que está seco */
+export function tripMessage(kind: Kind, time: string, s: TripStatus, siempre = false): Message | null {
   const wind = windText(s);
   const cold = coldTripText(s);
   const extra = [wind, cold].filter(Boolean).map((t) => ` ${t}.`).join('');
@@ -123,6 +131,9 @@ export function tripMessage(kind: Kind, time: string, s: TripStatus): Message | 
     what = 'frío, puede haber hielo';
     body = `${s.minTemp <= 0 ? 'Bajo cero' : `Hasta ${Math.round(s.minTemp)} °C`} en el trayecto. ${COLD_ADVICE}`;
     return { title: `${trip}: ${what}`, body };
+  } else if (siempre) {
+    const temp = s.minTemp == null ? '' : ` Unos ${Math.round(s.minTemp)} °C.`;
+    return { title: `${trip}: seco`, body: `Ni lluvia, ni suelo mojado, ni rachas.${temp}` };
   } else {
     return null;
   }
@@ -137,27 +148,35 @@ export function routeText(a: Pick<AlertRow, 'origen' | 'destino'>): string {
   return a.origen === a.destino ? zoneName(a.origen) : `${zoneName(a.origen)} ↔ ${zoneName(a.destino)}`;
 }
 
-export function testMessage(a: Pick<AlertRow, 'ida' | 'vuelta' | 'origen' | 'destino'>): Message {
+export function testMessage(a: Pick<AlertRow, 'ida' | 'vuelta' | 'origen' | 'destino' | 'antelacion' | 'siempre'>): Message {
+  const cuando = `Así te llegará el aviso, ${textoAntelacion(a.antelacion)} antes de salir (${at(a.ida)} y ${at(a.vuelta)}, ${routeText(a)})`;
   return {
     title: 'Avisos de diademoto activados',
-    body: `Así te llegará el aviso, ${LEAD_MINUTES} minutos antes de salir (${at(a.ida)} y ${at(a.vuelta)}, ${routeText(a)}), si va a llover, el suelo está mojado, hay rachas o puede haber hielo. Si está seco, nada.`,
+    body: a.siempre
+      ? `${cuando}, esté como esté el tiempo.`
+      : `${cuando}, si va a llover, el suelo está mojado, hay rachas o puede haber hielo. Si está seco, nada.`,
   };
 }
 
 /** Al tocar el aviso se abre esta página (el service worker solo abre rutas de la propia web) */
 const OPEN_URL = '/ida-y-vuelta';
 
-// ---- Resumen de la mañana ----
+// ---- Resumen del día ----
 
 /** Si el proceso estuvo parado, el resumen se envía igual hasta esta cantidad de minutos tarde */
 export const SUMMARY_LATE_MINUTES = 60;
 
-/** ¿Toca enviar el resumen ahora? Día marcado, ya es la hora (hasta una hora tarde) y no enviado hoy */
+/** ¿Ya es esa hora de hoy? Hasta una hora tarde */
+function esLaHora(hora: string, now: string): boolean {
+  const late = toMinutes(now) - toMinutes(`${now.slice(0, 10)}T${hora}`);
+  return late >= 0 && late < SUMMARY_LATE_MINUTES;
+}
+
+/** ¿Toca enviar el resumen ahora? Día marcado, ya es la hora y no enviado hoy */
 export function summaryDue(r: Pick<SummaryRow, 'hora' | 'dias' | 'enviado'>, now: string): boolean {
   const today = now.slice(0, 10);
   if (r.dias[weekday(today)] !== '1' || r.enviado === today) return false;
-  const late = toMinutes(now) - toMinutes(`${today}T${r.hora}`);
-  return late >= 0 && late < SUMMARY_LATE_MINUTES;
+  return esLaHora(r.hora, now);
 }
 
 const lowerFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
@@ -238,7 +257,7 @@ export async function tick(d: Deps): Promise<void> {
         continue;
       }
       markChecked(d.db, a.endpoint, trip.kind, trip.day);
-      const msg = tripMessage(trip.kind, trip.time, s);
+      const msg = tripMessage(trip.kind, trip.time, s, Boolean(a.siempre));
       if (!msg) {
         d.log(`${short}: ${trip.kind} ${trip.day} ${trip.time} seco, sin aviso`);
         continue;
@@ -252,7 +271,7 @@ export async function tick(d: Deps): Promise<void> {
     }
   }
 
-  // Resumen de la mañana (y los de prueba: el de ahora mismo, para ver cómo llega)
+  // Resumen del día (y los de prueba: el de ahora mismo, para ver cómo llega)
   const alertsByEndpoint = new Map(listAlerts(d.db).map((a) => [a.endpoint, a]));
   for (const r of listSummaries(d.db)) {
     const test = !!r.prueba;
@@ -280,6 +299,49 @@ export async function tick(d: Deps): Promise<void> {
     d.log(`${short}: ${test ? 'prueba' : now.slice(0, 10)} ${zone.id} «${msg.title}» ${result}`);
     if (result === 'gone') deleteEndpoint(d.db, r.endpoint);
   }
+
+  // Mantenimiento
+  const hoy = now.slice(0, 10);
+  for (const r of listMotoAvisos(d.db)) {
+    const toca = r.mirado !== hoy && esLaHora(r.hora, now);
+    if (!toca && !r.prueba) continue;
+    const short = `mantenimiento …${r.endpoint.slice(-8)}`;
+    const motos = leerMotos(r.motos);
+    if (r.prueba) {
+      quitarPruebaMoto(d.db, r.endpoint);
+      const result = await d.send(r, { ...pruebaMoto(r.hora, motos.length > 0), url: MOTO_URL, tag: 'moto-prueba' }, 3600);
+      d.log(`${short}: prueba ${result}`);
+      if (result === 'gone') {
+        deleteEndpoint(d.db, r.endpoint);
+        continue;
+      }
+    }
+    if (!toca) continue;
+    const { lista, avisado } = pendientes(motos, hoy, JSON.parse(r.avisado) as Avisado);
+    if (!lista.length) {
+      marcarMoto(d.db, r.endpoint, hoy, motos.length ? JSON.stringify(avisado) : r.avisado);
+      continue;
+    }
+    // Antes de enviar: si algo se corta a medias, mejor perder un aviso que repetirlo cada 20 s
+    marcarMoto(d.db, r.endpoint, hoy, r.avisado);
+    const result = await d.send(r, { ...mensajeMoto(lista, motos.length > 1), url: MOTO_URL, tag: `moto-${hoy}` }, 12 * 3600);
+    // En el log, sin lo que le pasa a la moto de nadie
+    d.log(`${short}: ${hoy} ${lista.length} ${result}`);
+    if (result === 'gone') deleteEndpoint(d.db, r.endpoint);
+    // Si ha fallado no se da por avisado: mañana se vuelve a intentar
+    else if (result === 'ok') marcarMoto(d.db, r.endpoint, hoy, JSON.stringify(avisado));
+  }
+}
+
+const MOTO_URL = '/beta/mantenimiento';
+
+export function pruebaMoto(hora: string, hayMoto: boolean): Message {
+  return {
+    title: 'Avisos de Mantenimiento activados',
+    body: hayMoto
+      ? `Así te llegarán, ${at(hora)}: solo los días en que algo de tu moto se acerque o ya toque.`
+      : 'Aún no hay ninguna moto en tu cuenta: abre Mantenimiento con la cuenta iniciada y se guardará sola.',
+  };
 }
 
 if (import.meta.main) {
@@ -311,7 +373,7 @@ if (import.meta.main) {
     now: () => nowInZone(DEFAULT_ZONE.timezone),
     log: (msg) => console.log(msg),
   };
-  console.log(`motobrief-avisos en marcha: ${LEAD_MINUTES} min antes de cada trayecto`);
+  console.log(`motobrief-avisos en marcha`);
   let running = false;
   const loop = async () => {
     if (running) return;

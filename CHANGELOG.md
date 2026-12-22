@@ -7,6 +7,12 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.39.0 — 2026-12-22
+
+- **Avisos de Mantenimiento** (probadores): una notificación un mes antes, una semana antes y el día que toque cada cosa, a la hora que elijas. Lo que va por kilómetros se calcula con tu ritmo. Hace falta tener cuenta.
+- **Avisos de Ida y vuelta** (probadores): elige con cuánto tiempo te llegan, de 15 minutos a 2 horas antes de salir. Y, si quieres, que te avisen también cuando está seco.
+- El resumen de la mañana es ahora el **Resumen del día** (probadores): puedes ponerlo a cualquier hora, de 5:00 a 22:00.
+
 ## 0.38.0 — 2026-12-22
 
 - **Logo nuevo**: el pollito, con su casco, en el icono de la app, en la pestaña del navegador y en los avisos. Y en Navidad, con gorro en la pestaña.

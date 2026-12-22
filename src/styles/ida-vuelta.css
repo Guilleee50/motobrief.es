@@ -112,6 +112,28 @@
   font-weight: 600;
   line-height: 1.15;
 }
+.iv-cuando {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.iv-cuando[hidden] { display: none; }
+.iv-casilla {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.iv-casilla input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--boton-texto);
+}
 .iv-avisos-texto {
   font-size: 17px;
   line-height: 1.5;

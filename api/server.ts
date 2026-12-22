@@ -22,6 +22,9 @@
  *   GET  /api/beta/resumen   {clave, resumen}: igual, para el resumen de la mañana
  *   POST /api/beta/resumen   {suscripcion, hora, zona, dias}: activa o actualiza el resumen
  *   POST /api/beta/resumen/quitar, /api/beta/resumen/prueba   como los de avisos
+ *   GET  /api/beta/mantenimiento   {clave, cuenta, aviso}: avisos de Mantenimiento; `cuenta`, si hay sesión de cuenta
+ *   POST /api/beta/mantenimiento   {suscripcion, hora}; 409 sin sesión de cuenta (de ahí salen las motos)
+ *   POST /api/beta/mantenimiento/quitar, /api/beta/mantenimiento/prueba
  *   /api/cuenta...           cuentas opcionales (0.34.0): api/cuenta-http.ts
  *   GET  /salud              healthcheck del contenedor
  *
@@ -39,7 +42,11 @@ import {
   createPairing,
   deleteAlert,
   deleteSummary,
+  guardarMotoAvisos,
+  motoAvisosDe,
   openDb,
+  pedirPruebaMoto,
+  quitarMotoAvisos,
   redeem,
   requestSummaryTest,
   requestTest,
@@ -50,12 +57,15 @@ import {
   validDays,
   vapidKeys,
 } from './db.ts';
-import { limpiar } from './cuentas.ts';
+import { limpiar, sesionDe } from './cuentas.ts';
 import { rutaCuenta } from './cuenta-http.ts';
 import { crearTopes } from './topes.ts';
 import { COOKIE, readCookie, readJson, send } from './http.ts';
 import { allowedEndpoint, validKeys } from './push.ts';
+import { antelacionValida } from '../src/lib/avisos.ts';
+import { horaMotoValida } from '../src/lib/avisos-moto.ts';
 import { parseCommute } from '../src/lib/commute.ts';
+import { CUENTA_COOKIE } from '../src/lib/cuenta.ts';
 import { validSummaryTime, validZone } from '../src/lib/resumen.ts';
 
 /** Suscripción de push válida y de un servicio conocido: {endpoint, p256dh, auth}; si no, null */
@@ -139,6 +149,8 @@ export function handler(db: DatabaseSync) {
           const endpoint = sub?.endpoint;
           if (
             !commute ||
+            (body?.antelacion !== undefined && !antelacionValida(body.antelacion)) ||
+            (body?.siempre !== undefined && typeof body.siempre !== 'boolean') ||
             !validDays(body?.dias) ||
             typeof endpoint !== 'string' ||
             endpoint.length > 1024 ||
@@ -158,6 +170,8 @@ export function handler(db: DatabaseSync) {
               dias: body!.dias as string,
               origen: commute.from,
               destino: commute.to,
+              antelacion: body!.antelacion as number | undefined,
+              siempre: body!.siempre as boolean | undefined,
             },
           );
           return send(res, 200, { aviso: alertFor(db, token) });
@@ -197,6 +211,34 @@ export function handler(db: DatabaseSync) {
         }
         if (route === 'POST /api/beta/resumen/prueba') {
           return requestSummaryTest(db, token) ? send(res, 200, {}) : send(res, 404, {});
+        }
+        return send(res, 404);
+      }
+
+      if (path === '/api/beta/mantenimiento' || path.startsWith('/api/beta/mantenimiento/')) {
+        if (req.method === 'POST') {
+          body = await readJson(req);
+          if (!body) return send(res, 400, {});
+        }
+        if (!testerForSession(db, token) || !token) return send(res, 401, {});
+        const cuenta = sesionDe(db, readCookie(req.headers.cookie, CUENTA_COOKIE));
+
+        if (route === 'GET /api/beta/mantenimiento') {
+          return send(res, 200, { clave: vapidKeys(db).publicKey, cuenta: Boolean(cuenta), aviso: motoAvisosDe(db, token) });
+        }
+        if (route === 'POST /api/beta/mantenimiento') {
+          const sub = pushSubscription(body?.suscripcion);
+          if (!sub || !horaMotoValida(body?.hora)) return send(res, 400, {});
+          if (!cuenta) return send(res, 409, {});
+          guardarMotoAvisos(db, token, cuenta.id, sub, body!.hora as string);
+          return send(res, 200, { aviso: motoAvisosDe(db, token) });
+        }
+        if (route === 'POST /api/beta/mantenimiento/quitar') {
+          quitarMotoAvisos(db, token);
+          return send(res, 200, {});
+        }
+        if (route === 'POST /api/beta/mantenimiento/prueba') {
+          return pedirPruebaMoto(db, token) ? send(res, 200, {}) : send(res, 404, {});
         }
         return send(res, 404);
       }

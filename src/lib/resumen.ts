@@ -1,14 +1,14 @@
 /**
- * Resumen de la mañana (probadores, desde la 0.14.0), lado de la web: a la hora elegida, la
+ * Resumen del día (hasta la 0.38.0, «de la mañana»; probadores, desde la 0.14.0), lado de la web: a la hora elegida, la
  * respuesta de la portada para una zona. La API está en api/server.ts y quien lo envía es
  * api/avisos.ts.
  */
 import { DEFAULT_DAYS } from './avisos.ts';
 import { DEFAULT_ZONE, zoneById } from './zones.ts';
 
-/** Horas que se pueden elegir: de 5:00 a 11:00, cada 15 min */
+/** Horas que se pueden elegir: de 5:00 a 22:00, cada 15 min (hasta la 0.38.0, solo por la mañana) */
 export const SUMMARY_TIMES: string[] = [];
-for (let m = 5 * 60; m <= 11 * 60; m += 15) {
+for (let m = 5 * 60; m <= 22 * 60; m += 15) {
   SUMMARY_TIMES.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
 }
 
