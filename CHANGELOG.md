@@ -11,6 +11,7 @@ Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se
 
 - **Mantenimiento** (probadores): qué le toca a tu moto y cuándo. ITV, aceite, revisión, presión de las ruedas y cadena, por kilómetros o por fecha, lo que llegue antes.
 - Apunta los kilómetros de vez en cuando y calcula a qué ritmo los haces, para estimar cuándo toca lo siguiente. Con un historial de lo que le has hecho.
+- Los datos de tu moto, a mano y junto a cada tarea: presión de las ruedas (solo y con pasajero, en bar o psi), tipo y cantidad de aceite, holgura de la cadena y medida de los neumáticos. Los copias una vez del manual.
 - Cada cuánto toca cada cosa lo decides tú, con lo que diga el manual de tu moto.
 - Se guarda en tu navegador y, si tienes cuenta, también en ella. No manda avisos: lo ves al abrir la página.
 

@@ -45,6 +45,80 @@ export interface Moto {
   cada: Record<IdTarea, Cada | null>;
   /** Del más nuevo al más viejo */
   historial: Hecho[];
+  ficha: Ficha;
+}
+
+/**
+ * Lo que habría que buscar en el manual o en la pegatina de la moto. Lo pone cada uno: no hay una
+ * fuente abierta por modelos, y una presión inventada sería peligrosa. Solo está lo que se ha puesto.
+ */
+export interface Ficha {
+  /** [delante, detrás], en bar */
+  solo?: Presiones;
+  pasajero?: Presiones;
+  /** «10W-40» */
+  aceite?: string;
+  litros?: number;
+  /** Holgura, tal como la dé el manual: «25-35 mm» */
+  cadena?: string;
+  /** «120/70 ZR17» */
+  delante?: string;
+  detras?: string;
+}
+export type Presiones = [number, number];
+export const MAX_TEXTO = 24;
+const TEXTOS = ['aceite', 'cadena', 'delante', 'detras'] as const;
+const PSI_POR_BAR = 14.5038;
+const esPresion = (x: unknown): x is number => typeof x === 'number' && x >= 1 && x <= 5;
+
+/** «2,5», «2.5 bar» o en psi («36»), siempre a bar con dos decimales; null si no puede ser una presión */
+export function leerPresion(texto: string): number | null {
+  const s = texto.trim().toLowerCase().replace(/\s*(bar|bares|kg|psi)$/, '').replace(',', '.');
+  if (!/^\d+(\.\d+)?$/.test(s)) return null;
+  const n = Number(s) > 10 ? Number(s) / PSI_POR_BAR : Number(s);
+  const bar = Math.round(n * 100) / 100;
+  return esPresion(bar) ? bar : null;
+}
+
+/** «1,1» litros; null si no cuadra */
+export function leerLitros(texto: string): number | null {
+  const s = texto.trim().toLowerCase().replace(/\s*(l|litros?)$/, '').replace(',', '.');
+  const n = /^\d+(\.\d+)?$/.test(s) ? Math.round(Number(s) * 100) / 100 : NaN;
+  return n > 0 && n <= 10 ? n : null;
+}
+export const decimal = (n: number) => String(n).replace('.', ',');
+
+/** De lo guardado, solo lo que esté bien: un dato roto no tira los demás */
+function leerFicha(x: unknown): Ficha {
+  const raw = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+  const f: Ficha = {};
+  for (const k of ['solo', 'pasajero'] as const) {
+    const p = raw[k];
+    if (Array.isArray(p) && p.length === 2 && p.every(esPresion)) f[k] = [p[0], p[1]];
+  }
+  for (const k of TEXTOS) {
+    const v = raw[k];
+    if (typeof v === 'string' && v.trim() && v.length <= MAX_TEXTO) f[k] = v;
+  }
+  if (typeof raw.litros === 'number' && raw.litros > 0 && raw.litros <= 10) f.litros = raw.litros;
+  return f;
+}
+
+/** Los datos que hacen falta para una tarea, en líneas; vacío si no se han puesto */
+export function datosDe(id: IdTarea | 'itv', f: Ficha): string[] {
+  const presion = ([d, t]: Presiones) => `delante ${decimal(d)}, detrás ${decimal(t)}\u00a0bar`;
+  if (id === 'presion') {
+    return [
+      f.solo && (f.pasajero ? `Solo: ${presion(f.solo)}` : presion(f.solo).replace(/^d/, 'D')),
+      f.pasajero && `Con pasajero: ${presion(f.pasajero)}`,
+    ].filter((x) => x !== undefined);
+  }
+  if (id === 'aceite') {
+    const partes = [f.aceite, f.litros && `${decimal(f.litros)}\u00a0litros`].filter(Boolean);
+    return partes.length ? [partes.join(' · ')] : [];
+  }
+  if (id === 'cadena') return f.cadena ? [`Holgura: ${f.cadena}`] : [];
+  return [];
 }
 
 export type Nivel = 'toca' | 'pronto' | 'bien' | 'sin-datos';
@@ -85,7 +159,7 @@ export function sumar(fecha: string, n: number, unidad: Unidad): string {
 export function motoNueva(hoy: string, km: number, itv: string | null, conCadena: boolean): Moto {
   const cada = Object.fromEntries(TAREAS.map((t) => [t.id, { km: t.km, tiempo: t.tiempo }])) as Moto['cada'];
   if (!conCadena) cada.cadena = null;
-  return { lecturas: [[hoy, km]], itv, cada, historial: [] };
+  return { lecturas: [[hoy, km]], itv, cada, historial: [], ficha: {} };
 }
 
 function parseCada(x: unknown): Cada | null | undefined {
@@ -111,7 +185,7 @@ export function leerMoto(raw: string | null): Moto | null {
     }
     const ids: string[] = ['itv', ...TAREAS.map((t) => t.id)];
     if (!Array.isArray(m.historial) || !m.historial.every((h) => Array.isArray(h) && ids.includes(h[0]) && esFecha(h[1]) && (h[2] === null || esKm(h[2])))) return null;
-    return { lecturas: m.lecturas.map(([f, k]) => [f, k]), itv: m.itv, cada, historial: m.historial.map(([t, f, k]) => [t, f, k]) };
+    return { lecturas: m.lecturas.map(([f, k]) => [f, k]), itv: m.itv, cada, historial: m.historial.map(([t, f, k]) => [t, f, k]), ficha: leerFicha(m.ficha) };
   } catch {
     return null;
   }

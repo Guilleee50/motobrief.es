@@ -182,6 +182,7 @@ Desde la 0.35.0, en `/beta/mantenimiento` (probadores): qué le toca a la moto. 
 
 - ITV por su fecha de caducidad; al pasarla propone dos años más (en motos, la primera a los 4 años y después cada 2, RD 920/2017).
 - Lo demás, cada tantos kilómetros o cada tanto tiempo, lo que llegue antes. Los valores de partida (`TAREAS`) son orientativos y se cambian en la página.
+- «Datos de tu moto» (`ficha`): presiones, aceite, holgura de la cadena y neumáticos. Los pone cada uno: no hay una fuente abierta por modelos y no se inventan. Se enseñan junto a su tarea (`datosDe()`).
 - Con dos lecturas separadas 14 días se calcula el ritmo y se estiman los kilómetros de hoy (120 días como mucho), siempre con «unos».
 
 ## Versiones

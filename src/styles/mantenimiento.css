@@ -46,6 +46,27 @@
   line-height: 1.4;
   color: var(--color-gris);
 }
+/* Lo que diría el manual: lo que se busca con la moto delante, bien visible */
+.ma-dato {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ma-enlace {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--enlace);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.ma-cada fieldset[hidden] { display: none; }
 /* El estado va escrito, no solo en el color del círculo */
 .ma-marca {
   font-size: 14px;

@@ -117,6 +117,29 @@ test('guardar y leer: lo mismo; roto o quitado, null', () => {
   }
 });
 
+test('presión escrita a mano: bar o psi, y nada imposible', () => {
+  for (const [t, n] of [['2,5', 2.5], ['2.25 bar', 2.25], ['36', 2.48], ['42 psi', 2.9], [' 3 ', 3]] as const) assert.equal(m.leerPresion(t), n, t);
+  for (const t of ['', 'x', '0,5', '7', '250', '-2', '2,5,1']) assert.equal(m.leerPresion(t), null, t);
+  assert.equal(m.leerLitros('1,1 l'), 1.1);
+  for (const t of ['', '0', '11', 'dos']) assert.equal(m.leerLitros(t), null, t);
+});
+
+test('ficha: cada dato, con su tarea; un dato roto no tira los demás ni la moto', () => {
+  const ficha: m.Ficha = { solo: [2.5, 2.9], pasajero: [2.5, 3], aceite: '10W-40', litros: 1.1, cadena: '25-35 mm', delante: '110/70-17' };
+  const x = { ...moto(), ficha };
+  assert.deepEqual(m.leerMoto(m.guardar(x)), x);
+  const d = (id: m.IdTarea | 'itv', f = ficha) => m.datosDe(id, f).map(limpio);
+  assert.deepEqual(d('presion'), ['Solo: delante 2,5, detrás 2,9 bar', 'Con pasajero: delante 2,5, detrás 3 bar']);
+  assert.deepEqual(d('presion', { solo: [2, 2.25] }), ['Delante 2, detrás 2,25 bar']);
+  assert.deepEqual(d('aceite'), ['10W-40 · 1,1 litros']);
+  assert.deepEqual(d('cadena'), ['Holgura: 25-35 mm']);
+  assert.deepEqual([d('revision'), d('itv'), d('presion', {}), d('aceite', {})], [[], [], [], []]);
+  const roto = JSON.stringify({ ...x, ficha: { ...ficha, solo: [2.5, 99], aceite: 'x'.repeat(25), litros: '1' } });
+  assert.deepEqual(m.leerMoto(roto)!.ficha, { pasajero: [2.5, 3], cadena: '25-35 mm', delante: '110/70-17' });
+  const { ficha: _, ...sin } = x;
+  assert.deepEqual(m.leerMoto(JSON.stringify(sin))!.ficha, {}, 'guardada antes de la ficha');
+});
+
 test('el historial no crece sin fin y nunca pierde lo último de cada tarea', () => {
   let x = m.anotarHecho(moto(999_999), 'aceite', '2020-01-01', 1000);
   for (let i = 0; i < 200; i++) x = m.anotarHecho(x, 'presion', m.sumar('2020-02-01', i, 'semanas'), 999_999);

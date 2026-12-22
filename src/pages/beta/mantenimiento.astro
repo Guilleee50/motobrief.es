@@ -8,7 +8,7 @@ import '../../styles/probadores.css';
 import '../../styles/mantenimiento.css';
 import Interior from '../../layouts/Interior.astro';
 import Icono from '../../components/interfaz/Icono.astro';
-import { TAREAS } from '../../lib/mantenimiento.ts';
+import { MAX_TEXTO, TAREAS } from '../../lib/mantenimiento.ts';
 ---
 <Interior title="Mantenimiento — diademoto" noindex>
   <Fragment slot="cabecera">
@@ -48,6 +48,50 @@ import { TAREAS } from '../../lib/mantenimiento.ts';
         </form>
       </section>
 
+      <details data-ficha class="ma-plegado">
+        <summary>Datos de tu moto</summary>
+        <form data-form-ficha class="ma-cada" novalidate>
+          <p class="pr-texto">
+            Cópialos una vez y los tendrás aquí, junto a cada tarea. La presión suele venir en una pegatina en el
+            basculante, en el cubrecadena o bajo el asiento; lo demás, en el manual. Rellena solo lo que quieras.
+          </p>
+          <fieldset>
+            <legend>Presión si vas solo</legend>
+            <div class="tr-campos tr-dos">
+              <label class="tr-etiqueta">Delante (bar)<input name="solo-0" inputmode="decimal" autocomplete="off" placeholder="2,5" class="tr-campo" /></label>
+              <label class="tr-etiqueta">Detrás (bar)<input name="solo-1" inputmode="decimal" autocomplete="off" placeholder="2,9" class="tr-campo" /></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Presión con pasajero o carga</legend>
+            <div class="tr-campos tr-dos">
+              <label class="tr-etiqueta">Delante (bar)<input name="pasajero-0" inputmode="decimal" autocomplete="off" class="tr-campo" /></label>
+              <label class="tr-etiqueta">Detrás (bar)<input name="pasajero-1" inputmode="decimal" autocomplete="off" class="tr-campo" /></label>
+            </div>
+            <p class="pr-nota">En frío. Si las tienes en psi (36, por ejemplo), ponlas así y las pasamos a bar.</p>
+          </fieldset>
+          <fieldset>
+            <legend>Aceite</legend>
+            <div class="tr-campos tr-dos">
+              <label class="tr-etiqueta">Tipo<input name="aceite" maxlength={MAX_TEXTO} autocomplete="off" placeholder="10W-40" class="tr-campo" /></label>
+              <label class="tr-etiqueta">Cantidad (litros)<input name="litros" inputmode="decimal" autocomplete="off" placeholder="1,1" class="tr-campo" /></label>
+            </div>
+          </fieldset>
+          <fieldset data-de-cadena>
+            <legend>Cadena</legend>
+            <label class="tr-etiqueta">Holgura<input name="cadena" maxlength={MAX_TEXTO} autocomplete="off" placeholder="25-35 mm" class="tr-campo" /></label>
+          </fieldset>
+          <fieldset>
+            <legend>Medida de los neumáticos</legend>
+            <div class="tr-campos tr-dos">
+              <label class="tr-etiqueta">Delante<input name="delante" maxlength={MAX_TEXTO} autocomplete="off" placeholder="110/70-17" class="tr-campo" /></label>
+              <label class="tr-etiqueta">Detrás<input name="detras" maxlength={MAX_TEXTO} autocomplete="off" placeholder="150/60-17" class="tr-campo" /></label>
+            </div>
+          </fieldset>
+          <button type="submit" class="int-boton int-boton-oscuro pr-boton">Guardar</button>
+        </form>
+      </details>
+
       <details class="ma-plegado">
         <summary>Cada cuánto toca</summary>
         <form data-form-cada class="ma-cada" novalidate>
@@ -82,8 +126,8 @@ import { TAREAS } from '../../lib/mantenimiento.ts';
 
 <script>
   import {
-    anotarHecho, anotarItv, anotarKm, DIAS_LECTURA, dias, esFecha, estados, fechaLarga, guardar, kmHoy, leerKm, leerMoto,
-    miles, MOTO_KEY, motoNueva, redondo, respuesta, SIN_MOTO, sumar, TAREAS, type EstadoTarea, type IdTarea, type Moto,
+    anotarHecho, anotarItv, anotarKm, datosDe, decimal, DIAS_LECTURA, dias, esFecha, estados, fechaLarga, guardar, kmHoy, leerKm, leerLitros, leerMoto, leerPresion,
+    miles, MOTO_KEY, motoNueva, redondo, respuesta, SIN_MOTO, sumar, TAREAS, type EstadoTarea, type Ficha, type IdTarea, type Moto,
   } from '../../lib/mantenimiento';
   import { hayCuenta } from '../../lib/cuenta';
   import { nowInZone } from '../../lib/commute';
@@ -170,7 +214,13 @@ import { TAREAS } from '../../lib/mantenimiento.ts';
     f.querySelector('input')!.focus({ preventScroll: true });
   }
 
-  function tarea(e: EstadoTarea): HTMLElement {
+  /** Abre «Datos de tu moto» en el campo que falta */
+  function abrirFicha(campo: string) {
+    $<HTMLDetailsElement>('ficha').open = true;
+    ($<HTMLFormElement>('form-ficha').elements.namedItem(campo) as HTMLInputElement).focus();
+  }
+
+  function tarea(e: EstadoTarea, m: Moto): HTMLElement {
     const li = el('li');
     const fila = el('div', 'ma-tarea');
     const circulo = el('span', `int-icono c-${TONO[e.nivel]}`);
@@ -179,6 +229,14 @@ import { TAREAS } from '../../lib/mantenimiento.ts';
     const nombre = el('p', 'ma-nombre', e.nombre);
     nombre.append(el('span', `ma-marca ma-${e.nivel}`, MARCA[e.nivel]));
     textos.append(nombre, el('p', 'ma-texto', e.texto));
+    const datos = datosDe(e.id, m.ficha);
+    for (const d of datos) textos.append(el('p', 'ma-dato', d));
+    if (!datos.length && e.id === 'presion') {
+      const poner = el('button', 'ma-enlace', 'Poner la presión de tus ruedas');
+      poner.type = 'button';
+      poner.addEventListener('click', () => abrirFicha('solo-0'));
+      textos.append(poner);
+    }
     const b = el('button', 'ma-boton', e.nivel === 'sin-datos' ? 'Apuntar' : e.id === 'itv' ? 'Pasada' : 'Hecho');
     b.type = 'button';
     b.setAttribute('aria-label', `${b.textContent}: ${e.nombre}`);
@@ -216,7 +274,7 @@ import { TAREAS } from '../../lib/mantenimiento.ts';
     const { titular, detalle } = respuesta(todos);
     $('titular').textContent = titular;
     $('detalle').textContent = detalle;
-    $('tareas').replaceChildren(...todos.map(tarea));
+    $('tareas').replaceChildren(...todos.map((e) => tarea(e, m)));
 
     const [fecha, km] = m.lecturas.at(-1)!;
     const { km: ahora, estimados } = kmHoy(m, hoy());
@@ -235,6 +293,13 @@ import { TAREAS } from '../../lib/mantenimiento.ts';
       poner(`${t.id}-tiempo`, c.tiempo);
     }
     (f.elements.namedItem('cadena') as HTMLInputElement).checked = m.cada.cadena !== null;
+
+    const ficha = $<HTMLFormElement>('form-ficha');
+    const dato = (n: string, v: string | number | undefined) =>
+      ((ficha.elements.namedItem(n) as HTMLInputElement).value = typeof v === 'number' ? decimal(v) : (v ?? ''));
+    for (const k of ['solo', 'pasajero'] as const) for (const i of [0, 1]) dato(`${k}-${i}`, m.ficha[k]?.[i]);
+    for (const k of ['aceite', 'litros', 'cadena', 'delante', 'detras'] as const) dato(k, m.ficha[k]);
+    $('de-cadena').hidden = m.cada.cadena === null;
 
     $('sin-historial').hidden = m.historial.length > 0;
     $('historial').replaceChildren(
@@ -285,6 +350,26 @@ import { TAREAS } from '../../lib/mantenimiento.ts';
     if (km === null) return avisar('Pon los kilómetros que marca, solo el número.');
     f.reset();
     cambiar((m) => anotarKm(m, hoy(), km), 'Kilómetros guardados.');
+  });
+
+  $<HTMLFormElement>('form-ficha').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.currentTarget as HTMLFormElement;
+    const ficha: Ficha = {};
+    for (const [k, nombre] of [['solo', 'Presión si vas solo'], ['pasajero', 'Presión con pasajero']] as const) {
+      const [d, t] = [0, 1].map((i) => texto(f, `${k}-${i}`));
+      if (!d && !t) continue;
+      const [delante, detras] = [leerPresion(d), leerPresion(t)];
+      if (delante === null || detras === null) return avisar(`${nombre}: pon las dos ruedas, por ejemplo 2,5 y 2,9.`);
+      ficha[k] = [delante, detras];
+    }
+    if (texto(f, 'litros')) {
+      const litros = leerLitros(texto(f, 'litros'));
+      if (litros === null) return avisar('Aceite: pon los litros, por ejemplo 1,1.');
+      ficha.litros = litros;
+    }
+    for (const k of ['aceite', 'cadena', 'delante', 'detras'] as const) if (texto(f, k)) ficha[k] = texto(f, k);
+    cambiar((m) => ({ ...m, ficha }), 'Datos guardados. Los tienes junto a cada tarea.');
   });
 
   $<HTMLFormElement>('form-cada').addEventListener('submit', (e) => {
