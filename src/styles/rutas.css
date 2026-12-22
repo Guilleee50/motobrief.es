@@ -1,0 +1,91 @@
+/*
+ * Ruta del finde (/ruta-del-finde), 0.32.0. Los mapas son SVG hechos al compilar
+ * (components/rutas); el color y el trazo de cada ruta los pone data-nota. Nunca solo color:
+ * buena, línea entera; regular, a rayas; mala, a puntos.
+ */
+.ru-bloque { display: flex; flex-direction: column; gap: 16px; }
+.ru-titulo { font-size: 24px; font-weight: 600; line-height: 1.2; }
+.ru-opciones { margin: 0; padding: 0; border: 0; min-width: 0; }
+.ru-opciones legend { margin-bottom: 8px; font-size: 17px; font-weight: 600; }
+.ru-dias { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; max-width: 480px; }
+.ru-dias label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  border: 1.5px solid var(--color-raya);
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.ru-dias label:has(:checked) { border-color: var(--boton-texto); background: var(--boton-texto); color: var(--hoja); }
+.ru-opciones label:has(:focus-visible) { outline: 3px solid #ff7a1a; outline-offset: 2px; }
+
+.ru-dos { display: grid; gap: 20px; }
+.ru-dos > * { min-width: 0; }
+.ru-mapa, .ru-perfil { display: block; width: 100%; height: auto; }
+.ru-mapa { border-radius: 20px; background: var(--suave); overflow: hidden; }
+.ru-mar { fill: var(--ru-mar); }
+.ru-halo { fill: none; stroke: var(--suave); stroke-width: 7; stroke-linejoin: round; }
+.ru-linea { fill: none; stroke: var(--ru-color, var(--linea-40)); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ru-nombre { fill: var(--color-tinta); font-size: 13px; font-weight: 600; paint-order: stroke; stroke: var(--suave); stroke-width: 4px; stroke-linejoin: round; }
+.ru-ciudad { fill: var(--color-gris); }
+.ru-ciudad-nombre { fill: var(--color-gris); font-size: 11px; }
+.ru-toque { fill: transparent; }
+.ru-zona { cursor: pointer; }
+.ru-zona .ru-linea { stroke-width: 2.4; }
+.ru-zona .ru-halo { stroke-width: 6; }
+.ru-zona.elegida .ru-linea { stroke-width: 4; }
+.ru-zona.elegida .ru-nombre { font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+.ru-punto { fill: var(--hoja); stroke: var(--color-tinta); stroke-width: 2; }
+.ru-cima { fill: var(--frio); stroke: var(--suave); stroke-width: 1.5; }
+.ru-altura { fill: var(--frio); }
+.ru-ruta { display: flex; flex-direction: column; gap: 14px; margin: 0; }
+.ru-perfil-fondo { fill: var(--suave); }
+.ru-perfil-linea { fill: none; stroke: var(--color-gris); stroke-width: 2; stroke-linejoin: round; }
+.ru-eje { fill: var(--color-gris); font-size: 12px; font-weight: 500; }
+
+body.interior { --ru-mar: #cfe2f3; }
+[data-nota="buena"] { --ru-color: var(--seco); }
+[data-nota="regular"] { --ru-color: var(--ru-regular); --ru-trazo: 7 5; }
+[data-nota="mala"] { --ru-color: var(--ru-mala); --ru-trazo: 0.5 5; }
+body.interior { --ru-regular: #a86400; --ru-mala: #b3261e; }
+@media (prefers-color-scheme: dark) {
+  body.interior { --ru-mar: #1c3247; --ru-regular: #e0a03c; --ru-mala: #f0766c; }
+  .ru-altura { fill: #b79af0; }
+}
+.ru-linea { stroke-dasharray: var(--ru-trazo, none); }
+
+.ru-leyenda { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--color-gris); }
+.ru-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.ru-leyenda svg { width: 26px; height: 6px; }
+
+.ru-zonas { display: flex; flex-direction: column; }
+.ru-zonas label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+  min-height: 52px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--color-raya);
+  cursor: pointer;
+}
+.ru-zonas label:has(:checked) { border-radius: 14px; border-color: transparent; background: var(--seleccion); }
+.ru-zona-nombre { font-weight: 600; }
+.ru-zona-km { font-size: 14px; font-weight: 400; color: var(--color-gris); }
+.ru-zona-dia { font-size: 16px; font-weight: 600; text-align: right; color: var(--ru-color, var(--color-gris)); }
+
+.ru-lista { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.ru-dia { display: flex; flex-direction: column; gap: 2px; padding: 13px 0 13px 14px; border-bottom: 1px solid var(--color-raya); border-left: 4px solid var(--ru-color, var(--color-raya)); }
+.ru-dia[data-orientativo] { border-left-style: dashed; }
+.ru-dia-cabeza { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
+.ru-dia-nombre { font-size: 18px; font-weight: 600; }
+.ru-dia-respuesta { font-size: 18px; font-weight: 600; color: var(--ru-color, var(--color-gris)); }
+.ru-dia-texto { font-size: 16px; }
+.ru-dia-datos { font-size: 15px; color: var(--color-gris); }
+@media (min-width: 700px) {
+  .ru-dos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+}

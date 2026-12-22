@@ -1,0 +1,36 @@
+---
+// Todas las rutas con la costa. Cada una se puede tocar (scripts de la página); con teclado y lector
+// de pantalla se elige en la lista de al lado, así que el dibujo va oculto para ellos.
+import datos from '../../data/rutas.json';
+import { linea, mar, marco, type LatLon } from '../../lib/mapa';
+
+const W = 360;
+const H = 300;
+const costa = datos.costa[0] as unknown as LatLon[];
+const todos = datos.rutas.flatMap((r) => r.trazado) as unknown as LatLon[];
+const m = marco(todos, W, H, [18, 26, 22, 18]);
+const BCN: LatLon = [41.387, 2.17];
+/** Nombre: debajo de la ruta, salvo donde taparía a otra */
+const LADO: Record<string, 'arriba' | 'abajo' | 'derecha'> = { bergueda: 'derecha', collserola: 'arriba', montsec: 'abajo', montseny: 'arriba' };
+const rutas = datos.rutas.map((r) => {
+  const xs = r.trazado.map((p) => m.x(p[1]));
+  const ys = r.trazado.map((p) => m.y(p[0]));
+  const c = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  const lado = LADO[r.id] ?? 'abajo';
+  const t = lado === 'derecha' ? { x: c.x1 + 5, y: (c.y0 + c.y1) / 2 + 4, a: 'start' } : { x: (c.x0 + c.x1) / 2, y: lado === 'arriba' ? c.y0 - 6 : c.y1 + 14, a: 'middle' };
+  return { ...r, c, t, d: linea(m, r.trazado as unknown as LatLon[]) };
+});
+---
+<svg class="ru-mapa" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+  <path class="ru-mar" d={mar(m, costa)} />
+  <circle class="ru-ciudad" cx={m.x(BCN[1])} cy={m.y(BCN[0])} r="3" />
+  <text class="ru-ciudad-nombre" x={m.x(BCN[1]) + 6} y={m.y(BCN[0]) + 9}>Barcelona</text>
+  {rutas.map((r) => (
+    <g class="ru-zona" data-mapa-ruta={r.id}>
+      <rect class="ru-toque" x={r.c.x0 - 10} y={r.c.y0 - 14} width={r.c.x1 - r.c.x0 + 20} height={r.c.y1 - r.c.y0 + 30} />
+      <path class="ru-halo" d={r.d} />
+      <path class="ru-linea" d={r.d} />
+      <text class="ru-nombre" x={r.t.x} y={r.t.y} text-anchor={r.t.a}>{r.nombre}</text>
+    </g>
+  ))}
+</svg>

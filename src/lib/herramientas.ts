@@ -120,10 +120,9 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     nombre: 'Ruta del finde',
     grupo: 3,
     icono: 'ruta',
-    estado: 'pronto',
-    descripcion: 'Qué día y franja son mejores para tu zona de curvas.',
-    ruta: null,
-    idea: 'El mejor día para la ruta del finde',
+    estado: 'lista',
+    descripcion: 'Qué día y a qué horas salir por siete zonas de curvas, con su mapa.',
+    ruta: '/ruta-del-finde',
   },
   {
     id: 'quedadas',

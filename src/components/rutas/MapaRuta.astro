@@ -1,0 +1,74 @@
+---
+// Una ruta: su trazado, los pueblos y el punto más alto, y debajo el perfil de altura
+import datos from '../../data/rutas.json';
+import { linea, mar, marco, type LatLon } from '../../lib/mapa';
+
+interface Props {
+  id: string;
+}
+const r = datos.rutas.find((x) => x.id === Astro.props.id)!;
+const W = 360;
+const H = 330;
+const trazado = r.trazado as unknown as LatLon[];
+const m = marco(trazado, W, H, [30, 40, 28, 40]);
+const costa = datos.costa[0] as unknown as LatLon[];
+
+/** Los nombres, donde menos se pisen: se prueban 6 sitios alrededor de cada punto */
+interface Caja { x0: number; x1: number; y0: number; y1: number }
+const pisa = (a: Caja, b: Caja) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+const alto = { x: m.x(r.alto.lon), y: m.y(r.alto.lat) };
+const puntos = r.sitios.map((s) => ({ nombre: s.nombre, x: m.x(s.lon), y: m.y(s.lat) }));
+const linea2 = trazado.map((p) => ({ x: m.x(p[1]), y: m.y(p[0]) }));
+const cajas: Caja[] = [...puntos, alto].map((p) => ({ x0: p.x - 6, x1: p.x + 6, y0: p.y - 6, y1: p.y + 6 }));
+const etiqueta = (nombre: string, x: number, y: number) => {
+  const w = nombre.length * 7;
+  const sitios = [
+    { x: x + 9, y: y + 4.5, a: 'start' },
+    { x: x - 9, y: y + 4.5, a: 'end' },
+    { x, y: y - 10, a: 'middle' },
+    { x, y: y + 19, a: 'middle' },
+    { x: x + 7, y: y - 8, a: 'start' },
+    { x: x - 7, y: y + 17, a: 'end' },
+  ].map((t) => {
+    const x0 = t.a === 'start' ? t.x : t.a === 'end' ? t.x - w : t.x - w / 2;
+    const c = { x0, x1: x0 + w, y0: t.y - 11, y1: t.y + 3 };
+    const fuera = Math.max(0, 2 - c.x0) + Math.max(0, c.x1 - W + 2) + Math.max(0, 2 - c.y0) + Math.max(0, c.y1 - H + 2);
+    const encima = linea2.filter((p) => p.x > c.x0 && p.x < c.x1 && p.y > c.y0 && p.y < c.y1).length;
+    return { ...t, c, coste: fuera * 100 + cajas.reduce((s, b) => s + pisa(c, b), 0) * 5 + encima * 4 };
+  });
+  const mejor = sitios.reduce((a, b) => (b.coste < a.coste ? b : a));
+  cajas.push(mejor.c);
+  return { nombre, ...mejor };
+};
+const altura = `${r.alto.alt.toLocaleString('es-ES', { useGrouping: true })} m`;
+const nombres = puntos.map((p) => etiqueta(p.nombre, p.x, p.y));
+const cima = etiqueta(altura, alto.x, alto.y);
+
+// Perfil
+const PH = 96;
+const max = Math.max(...r.perfil);
+const min = Math.min(...r.perfil);
+const px = (i: number) => (i / (r.perfil.length - 1)) * W;
+const py = (h: number) => PH - 22 - ((h - min) / (max - min)) * (PH - 44);
+const perfil = r.perfil.map((h, i) => `${i ? 'L' : 'M'}${px(i).toFixed(1)} ${py(h).toFixed(1)}`).join('');
+const iMax = r.perfil.indexOf(max);
+const xMax = Math.min(W - 26, Math.max(26, px(iMax)));
+---
+<figure class="ru-ruta" data-ruta-mapa={r.id} hidden>
+  <svg class="ru-mapa" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Mapa de la ruta: ${r.sitios.map((s) => s.nombre).join(', ')}. Punto más alto, ${altura}.`}>
+    <path class="ru-mar" d={mar(m, costa)} />
+    <path class="ru-halo" d={linea(m, trazado)} />
+    <path class="ru-linea" d={linea(m, trazado)} />
+    {puntos.map((p) => <circle class="ru-punto" cx={p.x} cy={p.y} r="4.5" />)}
+    <path class="ru-cima" d={`M${alto.x} ${alto.y - 7}l7 12h-14z`} />
+    {nombres.map((n) => <text class="ru-nombre" x={n.x} y={n.y} text-anchor={n.a}>{n.nombre}</text>)}
+    <text class="ru-nombre ru-altura" x={cima.x} y={cima.y} text-anchor={cima.a}>{altura}</text>
+  </svg>
+  <svg class="ru-perfil" viewBox={`0 0 ${W} ${PH}`} role="img" aria-label={`Perfil: ${r.km} km, de ${r.bajo.alt} a ${r.alto.alt} metros de altura.`}>
+    <path class="ru-perfil-fondo" d={`${perfil}L${W} ${PH - 18}L0 ${PH - 18}Z`} />
+    <path class="ru-perfil-linea" d={perfil} />
+    <text class="ru-eje" x={xMax} y={py(max) - 6} text-anchor="middle">{altura}</text>
+    <text class="ru-eje" x="0" y={PH - 3}>0 km</text>
+    <text class="ru-eje" x={W} y={PH - 3} text-anchor="end">{r.km} km</text>
+  </svg>
+</figure>

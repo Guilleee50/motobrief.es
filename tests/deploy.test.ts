@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { API_PATH } from '../src/lib/api.ts';
 import { OPEN_METEO_ORIGIN, openMeteoPath } from '../src/lib/sources/open-meteo.ts';
+import { openMeteoRutasPath, RUTAS_API } from '../src/lib/rutas.ts';
 import { ZONES, zoneApiPath } from '../src/lib/zones.ts';
 
 const nginx = readFileSync(new URL('../deploy/nginx.conf', import.meta.url), 'utf8');
 
 test('nginx: cada zona hace la misma consulta a Open-Meteo que el código, y solo esas', () => {
   const host = new URL(OPEN_METEO_ORIGIN).host;
-  const start = nginx.indexOf('location ~ ^/api/lluvia(/[a-z-]+)?$ {');
+  const start = nginx.indexOf('location ~ ^/api/(lluvia(/[a-z-]+)?|rutas)$ {');
   assert.ok(start > 0, 'falta la location de /api/lluvia[/<zona>] en deploy/nginx.conf');
   const location = [, nginx.slice(start, nginx.indexOf('\n    }\n', start))];
   assert.ok(location[1].includes(`set $openmeteo ${host};`));
@@ -20,7 +21,7 @@ test('nginx: cada zona hace la misma consulta a Open-Meteo que el código, y sol
   const map = nginx.match(/map \$uri \$openmeteo_path \{([^}]*)\}/);
   assert.ok(map, 'falta el map $openmeteo_path');
   const entries = [...map[1].matchAll(/^\s*(\S+)\s+"([^"]*)";$/gm)].map((m) => [m[1], m[2]]);
-  const expected = [['default', ''], ...ZONES.map((z) => [zoneApiPath(z), openMeteoPath(z)])];
+  const expected = [['default', ''], ...ZONES.map((z) => [zoneApiPath(z), openMeteoPath(z)]), [RUTAS_API, openMeteoRutasPath()]];
   assert.deepEqual(entries, expected, 'el map de deploy/nginx.conf no coincide con ZONES y openMeteoPath(): actualízalo');
   assert.equal(zoneApiPath(ZONES[0]), API_PATH, 'Barcelona sigue en /api/lluvia');
   for (const z of ZONES) assert.match(zoneApiPath(z), /^\/api\/lluvia(\/[a-z-]+)?$/, `${z.id}: la location no la cubriría`);

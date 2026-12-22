@@ -31,7 +31,7 @@ test('herramientas: cada estado con lo suyo', () => {
       assert.equal(h.idea, undefined);
     }
   }
-  assert.deepEqual(abiertas().map((h) => h.id), ['lluvia', 'ida-y-vuelta', 'ropa']);
+  assert.deepEqual(abiertas().map((h) => h.id), ['lluvia', 'ida-y-vuelta', 'ropa', 'ruta-finde']);
   assert.deepEqual(pronto(1), ['Tráfico', 'ZBE']);
 });
 

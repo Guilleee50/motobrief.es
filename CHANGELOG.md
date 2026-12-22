@@ -7,6 +7,13 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.32.0 — 2026-12-22
+
+- **Nueva herramienta: Ruta del finde.** Qué día y a qué horas salir por siete zonas de curvas (Montseny, Garraf, Collserola, Montserrat, Berguedà, Montsec y Prades), hoy y los cuatro días siguientes.
+- Un mapa con todas las rutas, para comparar cómo están el día que elijas, y otro de cada ruta con sus pueblos y su perfil de altura.
+- Mira el punto más bajo y el más alto de cada ruta: arriba puede haber hielo aunque abajo no. Solo cuenta las horas de sol.
+- A partir de tres días vista, la previsión va marcada como orientativa: hemos medido cuánto falla.
+
 ## 0.31.0 — 2026-12-22
 
 - **Nueva herramienta: Qué me pongo hoy.** Chaqueta, guantes, pantalón y lo que haga falta contra el frío o la lluvia, para tu trayecto de hoy y de mañana. También te dice qué te sobrará o qué te faltará a la vuelta.

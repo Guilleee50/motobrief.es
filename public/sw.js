@@ -1,6 +1,6 @@
-// Service worker de diademoto: la portada, la lluvia, Ida y vuelta, Qué me pongo y la última previsión, también sin conexión.
+// Service worker de diademoto: la portada, la lluvia, Ida y vuelta, Qué me pongo, Ruta del finde y la última previsión, también sin conexión.
 //
-// - Páginas de SHELLS (la portada /, la lluvia, Ida y vuelta y Qué me pongo, cada una aparte) y previsión
+// - Páginas de SHELLS (la portada /, la lluvia, Ida y vuelta, Qué me pongo y Ruta del finde, cada una aparte) y previsión
 //   (/api/lluvia y /api/lluvia/<zona>, cada una aparte): primero la red. Si no hay conexión,
 //   falla o tarda más de NETWORK_TIMEOUT_MS, lo último guardado. Con red, se guarda lo nuevo.
 //   /lluvia enseña la última zona elegida (ver src/lib/zones.ts), así que funciona sin conexión
@@ -21,10 +21,10 @@
 // caché anterior. La 0.22.0 no la cambia: la portada nueva sustituye a la guardada al llegar entera
 const CACHE = 'motobrief-2';
 const SHELL = '/';
-const SHELLS = [SHELL, '/lluvia', '/ida-y-vuelta', '/que-me-pongo'];
+const SHELLS = [SHELL, '/lluvia', '/ida-y-vuelta', '/que-me-pongo', '/ruta-del-finde'];
 const API = '/api/lluvia';
-/** La previsión de Barcelona (API) y la de cada zona (API/<zona>) */
-const API_RE = /^\/api\/lluvia(\/[a-z-]+)?$/;
+/** La previsión de Barcelona (API) y la de cada zona (API/<zona>), y la de Ruta del finde (/api/rutas) */
+const API_RE = /^\/api\/(lluvia(\/[a-z-]+)?|rutas)$/;
 const SAVED_HEADER = 'X-Motobrief-Guardada';
 const NETWORK_TIMEOUT_MS = 5000;
 /** Archivos fuera de /_astro/ que usan las páginas guardadas: sin ellos, el logo de la cabecera sale roto (en Navidad, el del gorro) y la portada no sabe la hora del día antes de pintar (portada.js) */

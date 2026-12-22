@@ -296,6 +296,8 @@ body.portada {
 .fila-ida-y-vuelta { background: #2f7a4b; }
 /* Qué me pongo */
 .fila-ropa { background: #b8500f; }
+/* Ruta del finde */
+.fila-ruta { background: #a8326a; }
 .fila-trayecto { background: #b8500f; }
 .fila-textos {
   display: flex;
