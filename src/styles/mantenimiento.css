@@ -1,0 +1,210 @@
+/* Mantenimiento (/beta/mantenimiento, 0.35.0) */
+.ma-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.ma-panel[hidden], .ma-motos[hidden], .pr-seccion[hidden], .ma-aviso[hidden] { display: none; }
+.ma-aviso {
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: var(--suave);
+  font-weight: 600;
+}
+.ma-lista, .ma-historial {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ma-lista > li, .ma-historial > li {
+  padding: 14px 0;
+  border-bottom: 1.5px solid var(--color-raya);
+}
+.ma-lista > li:first-child { padding-top: 0; }
+.ma-tarea, .ma-historial > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ma-textos {
+  flex: 1;
+  min-width: 0;
+}
+.ma-nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.ma-texto {
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--color-gris);
+}
+/* Lo que diría el manual: lo que se busca con la moto delante, bien visible */
+.ma-dato {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ma-enlace {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--enlace);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.ma-cada fieldset[hidden] { display: none; }
+/* Elegir moto y añadir tareas de serie */
+.ma-motos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ma-chip {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 16px;
+  border: 1.5px solid var(--borde-boton);
+  border-radius: 22px;
+  background: var(--hoja);
+  color: var(--boton-texto);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.ma-chip[aria-pressed='true'] {
+  border-color: var(--boton-texto);
+  background: var(--suave);
+}
+.ma-nombre, .ma-dato, .ma-nota { overflow-wrap: anywhere; }
+.ma-dato:empty { display: none; }
+.ma-textos .ma-enlace { display: block; }
+.ma-guia {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--suave);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.ma-guia ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 22px;
+  list-style: decimal;
+}
+/* El estado va escrito, no solo en el color del círculo */
+.ma-marca {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-gris);
+}
+.ma-toca, .ma-pronto {
+  padding: 1px 10px;
+  border-radius: 12px;
+}
+.ma-toca { background: #a8326a; color: #fff; }
+.ma-pronto { background: var(--fondo-fuertes); color: var(--texto-fuertes); }
+.ma-boton {
+  flex: none;
+  min-height: 44px;
+  max-width: 130px;
+  padding: 0 14px;
+  border: 1.5px solid var(--borde-boton);
+  border-radius: 22px;
+  background: var(--hoja);
+  color: var(--boton-texto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.ma-hecho {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--suave);
+}
+.ma-error { font-weight: 600; }
+.ma-error:empty { display: none; }
+.ma-casilla {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ma-casilla input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--boton-texto);
+}
+.ma-plegado { border-bottom: 1.5px solid var(--color-raya); }
+.ma-plegado + .ma-plegado { margin-top: -32px; }
+.ma-plegado summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  font-size: 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ma-plegado summary::after { content: '+'; font-size: 26px; font-weight: 400; }
+.ma-plegado[open] summary::after { content: '−'; }
+.ma-plegado[open] { padding-bottom: 20px; }
+.ma-cada {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.ma-cada fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ma-cada legend {
+  margin-bottom: 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.ma-final {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+@media (max-width: 379px) {
+  .ma-tarea { flex-wrap: wrap; }
+  .ma-tarea .ma-boton { margin-left: 56px; }
+  .ma-textos { flex-basis: calc(100% - 60px); }
+}
+.c-apagado { --color: #8a948f; }

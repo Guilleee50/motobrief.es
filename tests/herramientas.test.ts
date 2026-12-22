@@ -37,7 +37,7 @@ test('herramientas: cada estado con lo suyo', () => {
 
 test('herramientas: cada «pronto» es una idea de ROADMAP.md', () => {
   const roadmap = parseRoadmap(readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8'));
-  const ideas = roadmap.sections.find((s) => s.state === 'Ideas')!.tools.map((t) => t.name);
+  const ideas = roadmap.sections.filter((s) => s.state === 'Ideas' || s.state === 'En marcha').flatMap((s) => s.tools.map((t) => t.name));
   for (const h of HERRAMIENTAS.filter((x) => x.estado === 'pronto')) {
     assert.ok(ideas.includes(h.idea ?? ''), `${h.id}: «${h.idea}» no está en Ideas de ROADMAP.md`);
   }

@@ -176,6 +176,17 @@ Desde la 0.34.0, en `/cuenta` (`noindex`, enlazada solo desde `/beta`): los mism
 - **Base de datos**: tablas `cuenta*` (`api/cuentas.ts`). Sesiones, códigos y retos, solo su SHA-256. Las cuentas sin usar en 12 meses se borran solas.
 - Tests: `tests/cuentas.test.ts` (base de datos y rutas) y `tests/cuenta-sync.test.ts`. Las passkeys de verdad se prueban con Chromium y un autenticador virtual.
 
+## Mantenimiento
+
+Desde la 0.35.0, en `/beta/mantenimiento` (probadores): qué le toca a la moto. Lógica en `src/lib/mantenimiento.ts` (tests en `tests/mantenimiento.test.ts`); todo en `localStorage` (`dm-moto`, `{motos: [...]}`, hasta 24.000 caracteres: 4 motos, con 12 lecturas de kilómetros y 80 cosas hechas cada una) y, con cuenta, sincronizado (por eso `/api/cuenta/datos` admite 96 KB, en `api/cuenta-http.ts` y en nginx). Si no cabe, se va lo más viejo del historial, nunca lo último de cada tarea. Quitar la última moto deja `ninguna` en la clave, para que también se quite en los otros dispositivos.
+
+- Tareas de serie en `CATALOGO`; las de `desdeInicio` salen al empezar y las demás se añaden, como las propias (`p1`, `p2`...). No quitar ni renombrar un `id`: está en lo que la gente tiene guardado. Una tarea quitada con historial se queda con `fuera`, para que el historial tenga su nombre.
+- ITV, seguro e impuesto van por fecha (`vence`). Al pasar la ITV propone dos años más (en motos, la primera a los 4 años y después cada 2, RD 920/2017).
+- Lo demás, cada tantos kilómetros o cada tanto tiempo, lo que llegue antes. Los plazos de partida son orientativos y se cambian en la página.
+- «Datos de tu moto» (`ficha`): presiones, aceite, holgura de la cadena, neumáticos y otras referencias. Los pone cada uno: no hay una fuente abierta por modelos y no se inventan. Se enseñan junto a su tarea (`datosDe()`).
+- Guías «Cómo se hace» en `src/lib/guias-moto.ts`: generales, sin medidas que dependan del modelo.
+- Con dos lecturas separadas 14 días se calcula el ritmo y se estiman los kilómetros de hoy (120 días como mucho), siempre con «unos».
+
 ## Versiones
 
 `0.X.Y` mientras esté en pruebas (la 1.0 será cuando deje de estarlo). La versión sale de `package.json` y se ve en el pie de la página, que enlaza a **`/logs`** (Novedades): esa página se genera al compilar a partir de `CHANGELOG.md` (`src/lib/changelog.ts`), así que lo que se escribe ahí es lo que lee la gente.

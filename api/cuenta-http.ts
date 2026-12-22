@@ -26,8 +26,9 @@ import { COOKIE, readCookie, readJson, send } from './http.ts';
 import { CUENTA_COOKIE, CUENTA_MARCA } from '../src/lib/cuenta.ts';
 
 const DURA = 365 * 24 * 3600;
-/** La respuesta de una passkey son 1-3 KB; todos los ajustes, como mucho unos 6 */
+/** La respuesta de una passkey son 1-3 KB; todos los ajustes, con el historial de las motos, unos 40 como mucho */
 const MAX = 12 * 1024;
+const MAX_DATOS = 96 * 1024;
 
 /** La sesión (HttpOnly) y una marca sin valor secreto, para que la página sepa que hay cuenta */
 const conSesion = (token: string) => ({
@@ -49,7 +50,7 @@ export async function rutaCuenta(db: DatabaseSync, req: IncomingMessage, res: Se
   const dispositivo = c.aparato(req.headers['user-agent']);
   let body: Record<string, unknown> = {};
   if (req.method === 'POST') {
-    const data = await readJson(req, MAX);
+    const data = await readJson(req, ruta === 'POST /datos' ? MAX_DATOS : MAX);
     if (!data) return send(res, 400, {});
     body = data;
   }

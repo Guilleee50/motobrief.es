@@ -7,7 +7,7 @@
  * conexión. En SYNC_KEY se guarda lo último que se sabe de la cuenta (`base`) y lo que ha
  * cambiado aquí y aún no se ha enviado (`pendiente`, con su hora).
  */
-import { MAX_VALUE, MOVE_KEYS } from './sitio.ts';
+import { maximo, MOVE_KEYS } from './sitio.ts';
 
 export const CUENTA_API = '/api/cuenta';
 /** La sesión: HttpOnly, la página no la ve */
@@ -44,7 +44,7 @@ export function detectar(estado: Estado, get: Get, ahora: number): Estado {
   for (const clave of MOVE_KEYS) {
     const valor = get(clave);
     // Lo que falta no se borra de la cuenta: suele ser que el navegador ha vaciado sus datos
-    if (!valor || valor.length > MAX_VALUE || valor === estado.base[clave]) continue;
+    if (!valor || valor.length > maximo(clave) || valor === estado.base[clave]) continue;
     const antes = estado.pendiente[clave];
     pendiente[clave] = antes?.valor === valor ? antes : { valor, desde: ahora };
   }
@@ -76,7 +76,7 @@ export function aplicar(
   const deCuenta = (ajustes && typeof ajustes === 'object' ? ajustes : {}) as Record<string, unknown>;
   for (const clave of MOVE_KEYS) {
     const valor = deCuenta[clave];
-    if (typeof valor !== 'string' || !valor || valor.length > MAX_VALUE) continue;
+    if (typeof valor !== 'string' || !valor || valor.length > maximo(clave)) continue;
     const aqui = get(clave);
     const conocido = enviado?.pendiente[clave]?.valor ?? enviado?.base[clave];
     if (aqui !== valor && (!enviado || !aqui || aqui === conocido)) {

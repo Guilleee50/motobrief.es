@@ -14,6 +14,8 @@ export const ICONOS = {
   aparcamiento: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M10 17V8h3a2.5 2.5 0 0 1 0 5h-3"/>',
   ruta: '<path d="M6 21c0-6 6-4 7-9s6-4 6-9"/><path d="M17 3h4v4"/>',
   quedadas: '<circle cx="8" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M3 20a5 5 0 0 1 10 0M12 20a5 5 0 0 1 10 0"/>',
+  presion: '<path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/>',
+  cadena: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
   mantenimiento: '<path d="M15 4a5 5 0 0 0 6 6L11 20a2.5 2.5 0 0 1-3.5-3.5L17.5 6.5"/>',
   viento: '<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2 2 0 1 1-2 2"/>',
   frio: '<path d="M12 2v20M3.5 7l17 10M3.5 17l17-10M9 3.5l3 3 3-3M9 20.5l3-3 3 3"/>',

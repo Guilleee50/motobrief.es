@@ -74,16 +74,18 @@
   outline: 3px solid #ff7a1a;
   outline-offset: 2px;
 }
-/* Horas: con el aspecto del sistema, Safari en iPhone les da su propio ancho y no hace caso al de la
+/* Horas y fechas: con el aspecto del sistema, Safari en iPhone les da su propio ancho y no hace caso al de la
    casilla (se montaban una sobre otra y se salían del marco). Sin él, además, centra la hora */
-input[type='time'].tr-campo {
+input[type='time'].tr-campo,
+input[type='date'].tr-campo {
   -webkit-appearance: none;
   appearance: none;
   min-width: 0;
   max-width: 100%;
   align-items: center;
 }
-input[type='time'].tr-campo::-webkit-date-and-time-value {
+input[type='time'].tr-campo::-webkit-date-and-time-value,
+input[type='date'].tr-campo::-webkit-date-and-time-value {
   margin: 0;
   text-align: left;
 }
