@@ -2,7 +2,7 @@ import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { createInvitation, openDb, redeem } from '../api/db.ts';
+import { openDb } from '../api/db.ts';
 import * as c from '../api/cuentas.ts';
 import { handler } from '../api/server.ts';
 import { CUENTA_COOKIE, CUENTA_MARCA } from '../src/lib/cuenta.ts';
@@ -112,9 +112,15 @@ test('la última llave no se puede quitar; con más de 10 dispositivos se cierra
 
 test('las cuentas sin usar en un año se borran; las demás, no', (t) => {
   const db = openDb(':memory:');
-  crear(db, 'vieja');
+  // Con algún ajuste: vacías, durarían un mes
+  const conAjustes = (id: string) => {
+    const x = crear(db, id);
+    c.sincronizar(db, x.cuenta, c.leerCambios({ 'dm-ropa': { valor: 'friolero', hace: 0 } })!);
+    return x;
+  };
+  conAjustes('vieja');
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 200 * DIA });
-  const usada = crear(db, 'usada');
+  const usada = conAjustes('usada');
   assert.equal(c.limpiar(db), 0);
   t.mock.timers.setTime(Date.now() + 200 * DIA);
   assert.equal(c.limpiar(db), 1);
@@ -144,15 +150,10 @@ async function web(t: TestContext) {
   return { db, post, ver };
 }
 
-test('HTTP: crear, solo con invitación; el resto, solo con sesión y desde la propia web', async (t) => {
-  const { db, post, ver } = await web(t);
-  assert.equal((await post('/crear/opciones')).status, 403);
-  assert.equal((await post('/crear', { respuesta: {} })).status, 403);
-  const inv = redeem(db, createInvitation(db, 'Marta').codigo, undefined);
-  assert.ok(inv.ok && inv.token);
-  const cookie = `__Host-mb_beta=${inv.token}`;
-  assert.equal((await post('/crear/opciones', { nombre: '<b>' }, { cookie })).status, 400);
-  const opciones = await (await post('/crear/opciones', { nombre: ' Marta ' }, { cookie })).json();
+test('HTTP: crear, cualquiera; el resto, solo con sesión y desde la propia web', async (t) => {
+  const { post, ver } = await web(t);
+  assert.equal((await post('/crear/opciones', { nombre: '<b>' })).status, 400);
+  const opciones = await (await post('/crear/opciones', { nombre: ' Marta ' })).json();
   assert.equal(opciones.rp.id, 'diademoto.com');
   assert.equal(opciones.user.name, 'Marta');
   assert.equal(opciones.authenticatorSelection.residentKey, 'required');
@@ -160,13 +161,13 @@ test('HTTP: crear, solo con invitación; el resto, solo con sesión y desde la p
   // Respuestas inventadas: ni con el reto bueno
   const clientDataJSON = Buffer.from(JSON.stringify({ type: 'webauthn.create', challenge: opciones.challenge, origin: 'https://diademoto.com' })).toString('base64url');
   for (const respuesta of [undefined, {}, { response: { clientDataJSON: 'x' } }, { id: 'a', rawId: 'a', type: 'public-key', response: { clientDataJSON, attestationObject: 'oA' } }]) {
-    assert.equal((await post('/crear', { respuesta }, { cookie })).status, 400);
+    assert.equal((await post('/crear', { respuesta })).status, 400);
     assert.equal((await post('/entrar', { respuesta })).status, 404);
   }
   for (const ruta of ['/datos', '/codigo', '/recuperacion', '/llave', '/llave/opciones', '/llave/quitar', '/dispositivo/cerrar', '/salir', '/borrar']) {
-    assert.equal((await post(ruta, {}, { cookie })).status, 401, ruta);
+    assert.equal((await post(ruta)).status, 401, ruta);
   }
-  for (const ruta of ['', '/descargar']) assert.equal((await ver(ruta, cookie)).status, 401, ruta);
+  for (const ruta of ['', '/descargar']) assert.equal((await ver(ruta)).status, 401, ruta);
   assert.equal((await post('/entrar/opciones', {}, { 'sec-fetch-site': 'cross-site' })).status, 400);
 });
 
@@ -201,4 +202,48 @@ test('HTTP: entrar con código, sincronizar, descargar, cerrar otro dispositivo 
   assert.equal((await post('/borrar', {}, movil)).status, 200);
   assert.equal((await ver('', movil.cookie)).status, 401);
   assert.equal(c.llavesDe(db, cuenta).length, 0);
+});
+
+test('topes de cuentas nuevas: por día y en total', (t) => {
+  const db = openDb(':memory:');
+  for (let i = 0; i < c.MAX_ALTAS_DIA; i++) {
+    assert.equal(c.cuentasLlenas(db), false);
+    crear(db, `t${i}`);
+  }
+  assert.ok(c.cuentasLlenas(db));
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 25 * 3600_000 });
+  assert.equal(c.cuentasLlenas(db), false);
+  const poner = db.prepare("INSERT INTO cuentas (usuario, nombre, recuperacion, creada, vista) VALUES (?, NULL, ?, '2026-01-01T00:00:00.000Z', '2026-01-01')");
+  for (let i = c.MAX_ALTAS_DIA; i < c.MAX_CUENTAS; i++) poner.run(`m${i}`, `r${i}`);
+  assert.ok(c.cuentasLlenas(db));
+});
+
+test('una cuenta que se crea y se queda vacía se borra al mes; con ajustes, correo o uso, no', (t) => {
+  const db = openDb(':memory:');
+  crear(db, 'vacia');
+  const conDatos = crear(db, 'datos');
+  c.sincronizar(db, conDatos.cuenta, c.leerCambios({ 'dm-ropa': { valor: 'friolero', hace: 0 } })!);
+  const conCorreo = crear(db, 'correo');
+  db.prepare("INSERT INTO cuenta_correos (cuenta, correo) VALUES (?, 'ana@ejemplo.com')").run(conCorreo.cuenta);
+  const usada = crear(db, 'usada2');
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 5 * 24 * 3600_000 });
+  c.sesionDe(db, usada.token);
+  assert.equal(c.limpiar(db), 0);
+  t.mock.timers.tick(c.DIAS_SIN_ESTRENAR * 24 * 3600_000);
+  assert.equal(c.limpiar(db), 1);
+  for (const x of [conDatos, conCorreo, usada]) assert.ok(c.sesionDe(db, x.token));
+});
+
+test('HTTP: correos a direcciones sin confirmar, por dirección y por conexión', async (t) => {
+  const { db, post } = await web(t);
+  const pedir = (correo: string, ip: string) =>
+    post('/correo', { correo }, { cookie: `${CUENTA_COOKIE}=${crear(db, `k${Math.random()}`).token}`, 'cf-connecting-ip': ip }).then((r) => r.status);
+  // Desde cuentas y conexiones distintas, a la misma persona: 3 y basta
+  assert.deepEqual([await pedir('ana@ejemplo.com', '1.1.1.1'), await pedir('ana@ejemplo.com', '1.1.1.2'), await pedir('Ana@ejemplo.com', '1.1.1.3'), await pedir('ana@ejemplo.com', '1.1.1.4')], [200, 200, 200, 409]);
+  // Desde la misma red IPv6, a gente distinta: 10
+  const r: number[] = [];
+  for (let i = 0; i < 11; i++) r.push(await pedir(`x${i}@ejemplo.com`, `2001:db8:0:1::${i + 1}`));
+  assert.deepEqual(r, [...Array(10).fill(200), 409]);
+  assert.equal(await pedir('otro@ejemplo.com', '2001:db8:0:2::1'), 200);
+  assert.ok(!JSON.stringify(db.prepare('SELECT * FROM cuenta_envios').all()).includes('@'));
 });

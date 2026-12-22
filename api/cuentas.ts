@@ -1,16 +1,17 @@
 /**
- * Cuentas opcionales (0.34.0, de momento solo las crea quien tiene invitación de probador):
+ * Cuentas opcionales (0.34.0; las puede crear cualquiera desde la 0.37.0):
  * los mismos ajustes en todos tus dispositivos. Sin contraseña: se entra con una passkey
  * (api/passkeys.ts), con un código desde otro dispositivo, con el de recuperación o, si se ha puesto
  * un correo (0.36.0, opcional), con un código que llega a él (lo manda api/correos.ts).
  *
  * - Se guarda: un nombre si lo das, la parte pública de cada passkey, tus dispositivos (qué
  *   tipo de aparato y el último día que se usó) y tus ajustes (CLAVES, los de src/lib/sitio.ts).
- *   El correo, solo si se pone, y solo para entrar. Ni IP. No se apunta de qué invitación viene cada cuenta.
+ *   El correo, solo si se pone, y solo para entrar. Ni IP (los topes por conexión, solo en memoria: topes.ts).
  * - Sesiones, códigos y retos, solo como SHA-256: con una copia de la base de datos no se entra.
  * - Ajustes: por cada uno, su valor y cuándo cambió. Si cambia en dos dispositivos, vale el
  *   último. El reloj del móvil no cuenta: dice hace cuánto cambió, y la hora la pone el servidor.
- * - Una cuenta sin usar durante MESES_SIN_USO se borra (limpiar(), cada día desde server.ts).
+ * - Una cuenta sin usar durante MESES_SIN_USO se borra, y una que se creó y se quedó vacía, a los
+ *   DIAS_SIN_ESTRENAR (limpiar(), cada día desde server.ts).
  *
  * Aquí solo hay base de datos, sin dependencias: db.ts la usan también avisos.ts y acierto.ts.
  */
@@ -27,11 +28,16 @@ export const MINUTOS_CORREO = 30;
 export const MAX_CORREOS_CUENTA = 5;
 export const MAX_CORREOS_DIA = 50;
 export const MAX_CORREOS_MES = 280;
+/** De esos, los que pueden ir a direcciones sin confirmar: el resto queda para quien ha perdido su cuenta */
+export const MAX_CONFIRMAR_DIA = 35;
+export const MAX_CONFIRMAR_MES = 180;
 export const MAX_DISPOSITIVOS = 10;
 export const MAX_LLAVES = 10;
-/** Tope mientras está en pruebas: que un fallo o un abuso no llene el disco */
-export const MAX_CUENTAS = 500;
+/** Que un fallo o un abuso no llene el disco */
+export const MAX_CUENTAS = 5000;
+export const MAX_ALTAS_DIA = 100;
 export const MESES_SIN_USO = 12;
+export const DIAS_SIN_ESTRENAR = 30;
 /** Un cambio hecho sin conexión puede llegar días después, pero no se cree cualquier cosa */
 const MAX_HACE_MS = 30 * 24 * 3600_000;
 /** Sin los que se confunden (0/O, 1/I/L, U) */
@@ -175,8 +181,12 @@ export function gastarReto<T>(db: DatabaseSync, reto: string, tipo: TipoReto): T
 
 // ---- Cuenta y sesiones ----
 
+/** ¿Se ha llegado al tope de cuentas, en total o de hoy? */
 export function cuentasLlenas(db: DatabaseSync): boolean {
-  return (db.prepare('SELECT count(*) AS n FROM cuentas').get() as { n: number }).n >= MAX_CUENTAS;
+  const { n, nuevas } = db
+    .prepare('SELECT count(*) AS n, count(CASE WHEN creada > ? THEN 1 END) AS nuevas FROM cuentas')
+    .get(new Date(Date.now() - 24 * 3600_000).toISOString()) as { n: number; nuevas: number };
+  return n >= MAX_CUENTAS || nuevas >= MAX_ALTAS_DIA;
 }
 
 export function crearCuenta(
@@ -363,17 +373,20 @@ export function leerCorreo(raw: unknown): string | null {
   return s.length <= 254 && /^[a-z0-9_%+'-]+(\.[a-z0-9_%+'-]+)*@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(s) ? s : null;
 }
 
-const enviosDesde = (db: DatabaseSync, dias: number, cuenta?: number) =>
+const enviosDesde = (db: DatabaseSync, dias: number, de: { cuenta?: number; tipo?: TipoEnvio } = {}) =>
   (db
-    .prepare(`SELECT count(*) AS n FROM cuenta_envios WHERE creado > ? ${cuenta === undefined ? '' : 'AND cuenta = ?'}`)
-    .get(new Date(Date.now() - dias * 24 * 3600_000).toISOString(), ...(cuenta === undefined ? [] : [cuenta])) as { n: number }).n;
+    .prepare('SELECT count(*) AS n FROM cuenta_envios WHERE creado > ? AND cuenta = coalesce(?, cuenta) AND tipo = coalesce(?, tipo)')
+    .get(new Date(Date.now() - dias * 24 * 3600_000).toISOString(), de.cuenta ?? null, de.tipo ?? null) as { n: number }).n;
 
 /** ¿Se ha llegado al tope de correos entre todos? */
-export const correosAgotados = (db: DatabaseSync) => enviosDesde(db, 1) >= MAX_CORREOS_DIA || enviosDesde(db, 31) >= MAX_CORREOS_MES;
+export function correosAgotados(db: DatabaseSync, tipo: TipoEnvio): boolean {
+  if (enviosDesde(db, 1) >= MAX_CORREOS_DIA || enviosDesde(db, 31) >= MAX_CORREOS_MES) return true;
+  return tipo === 'confirmar' && (enviosDesde(db, 1, { tipo }) >= MAX_CONFIRMAR_DIA || enviosDesde(db, 31, { tipo }) >= MAX_CONFIRMAR_MES);
+}
 
 /** false si esa cuenta ya ha pedido demasiados hoy */
 function pedirEnvio(db: DatabaseSync, cuenta: number, tipo: TipoEnvio): boolean {
-  if (enviosDesde(db, 1, cuenta) >= MAX_CORREOS_CUENTA) return false;
+  if (enviosDesde(db, 1, { cuenta }) >= MAX_CORREOS_CUENTA) return false;
   db.prepare('INSERT INTO cuenta_envios (cuenta, tipo, creado, siguiente) VALUES (?, ?, ?, ?)').run(cuenta, tipo, ahora(), ahora());
   return true;
 }
@@ -476,7 +489,7 @@ export function sincronizar(db: DatabaseSync, cuenta: number, cambios: Record<st
   });
 }
 
-/** Fuera las cuentas sin usar en MESES_SIN_USO y lo caducado. Cuántas cuentas ha borrado */
+/** Fuera las cuentas sin usar en MESES_SIN_USO, las que nunca se estrenaron y lo caducado. Cuántas cuentas ha borrado */
 export function limpiar(db: DatabaseSync): number {
   const limite = new Date();
   limite.setMonth(limite.getMonth() - MESES_SIN_USO);
@@ -486,5 +499,11 @@ export function limpiar(db: DatabaseSync): number {
   // Una dirección que nadie ha confirmado puede no ser suya: no se queda
   db.prepare('UPDATE cuenta_correos SET pendiente = NULL, codigo_hash = NULL, caduca = NULL WHERE caduca <= ?').run(ahora());
   db.prepare('DELETE FROM cuenta_correos WHERE correo IS NULL AND pendiente IS NULL').run();
-  return Number(db.prepare('DELETE FROM cuentas WHERE vista < ?').run(limite.toISOString().slice(0, 10)).changes);
+  const vacias = db
+    .prepare(
+      `DELETE FROM cuentas WHERE creada < ? AND vista = substr(creada, 1, 10)
+         AND numero NOT IN (SELECT cuenta FROM cuenta_datos) AND numero NOT IN (SELECT cuenta FROM cuenta_correos)`,
+    )
+    .run(new Date(Date.now() - DIAS_SIN_ESTRENAR * 24 * 3600_000).toISOString()).changes;
+  return Number(vacias) + Number(db.prepare('DELETE FROM cuentas WHERE vista < ?').run(limite.toISOString().slice(0, 10)).changes);
 }

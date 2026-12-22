@@ -7,6 +7,10 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.37.0 — 2026-12-22
+
+- **Cuentas para todos**: si quieres, crea la tuya en «Tu cuenta» (abajo, en todas las páginas) y tendrás tu trayecto, tu zona y tus ajustes iguales en el móvil y en el ordenador. Sin contraseña: con tu cara, tu huella o tu PIN. Y si no quieres cuenta, todo sigue funcionando como siempre.
+
 ## 0.36.0 — 2026-12-22
 
 - **Tu cuenta, más difícil de perder** (probadores): añade tu correo si quieres y, si un día te quedas sin móvil y sin el código de recuperación, te mandamos un código para entrar. Solo se usa para eso.

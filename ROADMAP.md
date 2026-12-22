@@ -5,7 +5,7 @@ Se publica en `/hoja-de-ruta` (src/lib/roadmap.ts). Solo entiende: un párrafo d
 `- **Nombre**: descripción` (el nombre puede ser un enlace: `- **[Nombre](/ruta)**: ...`). Sin
 fechas, a propósito. Al terminar una herramienta, pasarla a «Hecho» en la misma PR.
 
-Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin anuncios, sin cuentas y con datos medidos, no inventados.
+Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin anuncios, sin registrarte y con datos medidos, no inventados.
 
 ## Hecho
 
@@ -17,13 +17,13 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 - **[Qué me pongo hoy](/que-me-pongo)**: Chaqueta, guantes, pantalón y traje de agua según la temperatura, la lluvia y el viento de tu trayecto, y qué cambia a la vuelta.
 - **[Ruta del finde](/ruta-del-finde)**: Qué día y a qué horas salir por siete zonas de curvas, hoy y los cuatro días siguientes, con lluvia, hielo, viento y puesta de sol, en un mapa.
 - **[Gasolineras](/gasolineras)**: La más barata abierta ahora en tu trayecto, cerca de tu zona o en una ruta del finde, con los precios oficiales del Ministerio.
+- **[Cuenta opcional](/cuenta)**: Los mismos ajustes en todos tus dispositivos, sin contraseña y con tu correo solo si quieres, para no perderla. Quien no quiera cuenta no la necesita para nada.
 - **Avisos en el móvil** (probadores): 45 minutos antes de cada trayecto, si va a llover, sopla fuerte o hace frío.
 - **Resumen de la mañana** (probadores): La previsión de tu zona en una notificación, a la hora que elijas.
 
 ## En marcha
 
 - **Nuevo nombre: diademoto**: diademoto.com ya es la web, con un nombre que da para más que la lluvia. motobrief.es sigue funcionando con un aviso para traerte tus ajustes; pronto solo llevará aquí.
-- **Cuenta opcional** (probadores): Los mismos ajustes en todos tus dispositivos, sin contraseña y con tu correo solo si quieres, para no perderla. Quien no quiera cuenta no la necesita para nada.
 - **Mantenimiento** (probadores): Qué le toca a tu moto y cuándo: ITV, aceite, presión, cadena y tus propias tareas, por kilómetros o por fecha, con los datos de tu moto y guías cortas.
 
 ## Siguiente

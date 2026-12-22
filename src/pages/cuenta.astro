@@ -1,8 +1,7 @@
 ---
 // Tu cuenta (0.34.0): opcional, para tener los mismos ajustes en todos tus dispositivos. Se entra con
-// una passkey («llave de acceso», como la llaman iPhone y Android en castellano) o con un código. De
-// momento solo la crea quien tiene invitación de probador, y solo se enlaza desde /beta. La página
-// es la misma para todos: lo que se enseña lo decide el script con la API (api/cuenta-http.ts).
+// una passkey («llave de acceso», como la llaman iPhone y Android en castellano) o con un código. La
+// crea quien quiera desde la 0.37.0 (topes contra altas en masa en api/topes.ts). La página es la misma para todos: lo que se enseña lo decide el script con la API (api/cuenta-http.ts).
 import '../styles/lluvia.css';
 import '../styles/probadores.css';
 import '../styles/cuenta.css';
@@ -11,9 +10,9 @@ import Icono from '../components/interfaz/Icono.astro';
 import { MESES_SIN_USO, MINUTOS_CODIGO, MINUTOS_CORREO } from '../../api/cuentas.ts';
 import { DOMAIN } from '../lib/sitio';
 ---
-<Interior title="Tu cuenta — diademoto" noindex>
+<Interior title="Tu cuenta — diademoto" actual="/cuenta" noindex>
   <Fragment slot="cabecera">
-    <p class="int-antetitulo">Opcional · en pruebas</p>
+    <p class="int-antetitulo">Opcional</p>
     <h1 id="titulo" class="int-titulo">Tu cuenta</h1>
   </Fragment>
 
@@ -42,6 +41,25 @@ import { DOMAIN } from '../lib/sitio';
         contraseña. Si no quieres cuenta, todo sigue funcionando como siempre.
       </p>
 
+      <p id="sin-llaves" class="pr-nota" hidden>
+        Para crear una cuenta hace falta un navegador que pueda guardar llaves de acceso. Prueba con Safari o Chrome
+        actualizados.
+      </p>
+      <section id="crear" class="pr-seccion" aria-labelledby="t-crear" hidden>
+        <h2 id="t-crear" class="pr-h2">Crear una cuenta</h2>
+        <p class="pr-texto">
+          Tu móvil guarda una llave de acceso (<em>passkey</em>) y la abre con tu cara, tu huella o tu PIN. Nada de
+          eso sale de él.
+        </p>
+        <form id="form-crear" class="pr-form" novalidate>
+          <label for="nombre" class="pr-etiqueta">Nombre (si quieres; vale un apodo)</label>
+          <div class="pr-fila">
+            <input id="nombre" name="nombre" autocomplete="off" maxlength="30" class="pr-campo" />
+            <button type="submit" class="int-boton int-boton-oscuro">Crear</button>
+          </div>
+        </form>
+      </section>
+
       <section class="pr-seccion" aria-labelledby="t-entrar">
         <h2 id="t-entrar" class="pr-h2">Ya tengo cuenta</h2>
         <button id="entrar" type="button" class="int-boton int-boton-oscuro pr-boton"><Icono nombre="llave" tam={18} />Entrar</button>
@@ -62,23 +80,6 @@ import { DOMAIN } from '../lib/sitio';
         <p class="pr-nota">Al entrar, este dispositivo pasa a usar los ajustes de tu cuenta.</p>
       </section>
 
-      <section id="crear" class="pr-seccion" aria-labelledby="t-crear" hidden>
-        <h2 id="t-crear" class="pr-h2">Crear una cuenta</h2>
-        <p class="pr-texto">
-          Tu móvil guarda una llave de acceso (<em>passkey</em>) y la abre con tu cara, tu huella o tu PIN. Nada de
-          eso sale de él.
-        </p>
-        <form id="form-crear" class="pr-form" novalidate>
-          <label for="nombre" class="pr-etiqueta">Nombre (si quieres; vale un apodo)</label>
-          <div class="pr-fila">
-            <input id="nombre" name="nombre" autocomplete="off" maxlength="30" class="pr-campo" />
-            <button type="submit" class="int-boton int-boton-oscuro">Crear</button>
-          </div>
-        </form>
-      </section>
-      <p id="solo-probadores" class="pr-nota" hidden>
-        De momento solo pueden crear cuenta los <a class="int-enlace" href="/beta">probadores</a>.
-      </p>
     </div>
 
     <div id="dentro" class="cu-bloque" hidden>
@@ -163,7 +164,6 @@ import { DOMAIN } from '../lib/sitio';
 
 <script>
   import { browserSupportsWebAuthn, startAuthentication, startRegistration } from '@simplewebauthn/browser';
-  import { whoAmI } from '../lib/beta';
   import { CUENTA_API, SYNC_KEY } from '../lib/cuenta';
   import { DOMAIN, isOldDomain } from '../lib/sitio';
   import { sincronizar } from '../scripts/cuenta-sync';
@@ -278,9 +278,8 @@ import { DOMAIN } from '../lib/sitio';
     if (!res.ok) {
       $('titulo').textContent = 'Tu cuenta';
       mostrar('fuera');
-      const probador = browserSupportsWebAuthn() && (await whoAmI().catch(() => null));
-      $('crear').hidden = !probador;
-      $('solo-probadores').hidden = Boolean(probador);
+      $('crear').hidden = !browserSupportsWebAuthn();
+      $('sin-llaves').hidden = browserSupportsWebAuthn();
       return;
     }
     const cuenta = (await res.json()) as Cuenta;
@@ -356,7 +355,8 @@ import { DOMAIN } from '../lib/sitio';
   alEnviar('form-crear', async () => {
     const opciones = await api('/crear/opciones', { nombre: $<HTMLInputElement>('nombre').value });
     if (opciones.status === 400) throw new Aviso('En el nombre, solo letras, números y espacios.');
-    if (!opciones.ok) throw new Aviso('De momento solo pueden crear cuenta los probadores.');
+    if (opciones.status === 403) throw new Aviso('Hoy no se pueden crear más cuentas desde aquí. Prueba mañana, o con otra conexión.');
+    if (!opciones.ok) throw new Error(`crear/opciones: ${opciones.status}`);
     const res = await api('/crear', { respuesta: await startRegistration({ optionsJSON: await opciones.json() }) });
     if (!res.ok) throw new Error(`crear: ${res.status}`);
     await yaDentro(res);

@@ -69,7 +69,7 @@ const INDICE = [
       <p>
         diademoto mira si llueve, sopla fuerte o hace frío <strong>en las horas en que vas en moto</strong>, en
         Barcelona y 16 municipios de alrededor. La hace una persona, en su propio servidor: sin
-        anuncios, sin cuentas y sin cookies. Hasta diciembre de 2026 se llamaba motobrief.
+        anuncios, sin registrarte y sin cookies. Hasta diciembre de 2026 se llamaba motobrief.
       </p>
 
       <section aria-labelledby="respuestas" class="cf-seccion">
@@ -203,7 +203,8 @@ const INDICE = [
       <section aria-labelledby="privacidad" class="cf-seccion">
         <h2 id="privacidad">Privacidad</h2>
         <p>
-          diademoto no tiene anuncios, ni analítica, ni cookies, y no vende ni comparte ningún dato.
+          diademoto no tiene anuncios ni analítica, y no vende ningún dato. Tampoco usa cookies, salvo para mantener tu sesión si
+          creas una cuenta o eres probador.
           Quien la hace y responde de los datos es Guillermo Jaume Murciano (contacto al final de esta parte).
         </p>
 
@@ -279,22 +280,27 @@ const INDICE = [
               <p><strong>Cuándo se borra:</strong> al desactivarlos; y todo lo demás, al retirar la invitación.</p>
             </div>
           </li>
+        </ul>
+
+        <h3 class="cf-grupo">Si creas una cuenta</h3>
+        <ul class="cf-rejilla">
           <li class="cf-item">
             <span class="int-icono c-llave"><Icono nombre="llave" tam={24} trazo={2} /></span>
             <div class="cf-item-textos">
-              <h4>Tu cuenta, si la creas</h4>
+              <h4>Tu cuenta</h4>
               <p class="int-gris">
                 Es opcional. Guarda en el servidor los ajustes de tu navegador (también tu trayecto, con sus horas, y el mantenimiento de tu moto),
                 el nombre si lo pones, qué tipo de dispositivos usas y cuándo entraron por última vez, y la parte
                 pública de tus llaves de acceso. Sin contraseña; tu cara o tu huella no salen de tu móvil.
-                Dos cookies mantienen la sesión.
+                Dos cookies mantienen la sesión. Para que nadie cree cuentas en masa, el servidor recuerda durante un día
+                cuántas se han creado y cuántos códigos por correo se han pedido desde tu conexión, sin guardarlo con tu cuenta.
               </p>
               <p class="int-gris">
                 Si añades tu correo, solo se usa para mandarte los códigos que pidas. Los envía Scaleway, una empresa
                 francesa, desde Francia: borra el mensaje al entregarlo, pero conserva a qué dirección se envió, cuándo y con qué
                 asunto.
               </p>
-              <p><strong>Cuándo se borra:</strong> al momento, desde <a class="int-enlace" href="/cuenta">Tu cuenta</a>; o sola, si no la usas en 12 meses. Allí también puedes descargarlo todo.</p>
+              <p><strong>Cuándo se borra:</strong> al momento, desde <a class="int-enlace" href="/cuenta">Tu cuenta</a>; o sola, si no la usas en 12 meses (o en 30 días, si la creas y se queda vacía). Allí también puedes descargarlo todo.</p>
             </div>
           </li>
         </ul>

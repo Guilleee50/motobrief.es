@@ -52,6 +52,7 @@ import {
 } from './db.ts';
 import { limpiar } from './cuentas.ts';
 import { rutaCuenta } from './cuenta-http.ts';
+import { crearTopes } from './topes.ts';
 import { COOKIE, readCookie, readJson, send } from './http.ts';
 import { allowedEndpoint, validKeys } from './push.ts';
 import { parseCommute } from '../src/lib/commute.ts';
@@ -70,6 +71,7 @@ export { COOKIE, readCookie };
 const COOKIE_MAX_AGE = 365 * 24 * 3600;
 
 export function handler(db: DatabaseSync) {
+  const topes = crearTopes();
   return async (req: IncomingMessage, res: ServerResponse) => {
     try {
       const path = (req.url ?? '/').split('?')[0];
@@ -199,7 +201,7 @@ export function handler(db: DatabaseSync) {
         return send(res, 404);
       }
 
-      if (path === '/api/cuenta' || path.startsWith('/api/cuenta/')) return await rutaCuenta(db, req, res, path);
+      if (path === '/api/cuenta' || path.startsWith('/api/cuenta/')) return await rutaCuenta(db, topes, req, res, path);
 
       if (route === 'GET /salud') {
         db.prepare('SELECT 1').get();
