@@ -7,6 +7,13 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.35.0 — 2026-12-22
+
+- **Mantenimiento** (probadores): qué le toca a tu moto y cuándo. ITV, aceite, revisión, presión de las ruedas y cadena, por kilómetros o por fecha, lo que llegue antes.
+- Apunta los kilómetros de vez en cuando y calcula a qué ritmo los haces, para estimar cuándo toca lo siguiente. Con un historial de lo que le has hecho.
+- Cada cuánto toca cada cosa lo decides tú, con lo que diga el manual de tu moto.
+- Se guarda en tu navegador y, si tienes cuenta, también en ella. No manda avisos: lo ves al abrir la página.
+
 ## 0.34.0 — 2026-12-22
 
 - **Cuenta opcional** (de momento, solo la pueden crear los probadores): tu trayecto, tu zona y lo que eliges en cada herramienta, iguales en todos tus dispositivos. Sin cuenta, todo sigue igual.

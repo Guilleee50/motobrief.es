@@ -43,7 +43,7 @@ export interface Herramienta {
   descripcion: string;
   /** Página de la herramienta (null si es `pronto`) */
   ruta: string | null;
-  /** Solo `pronto`: nombre de la idea en ROADMAP.md */
+  /** Solo `pronto`: nombre en «Ideas» o «En marcha» de ROADMAP.md */
   idea?: string;
 }
 
@@ -139,7 +139,7 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     grupo: 4,
     icono: 'mantenimiento',
     estado: 'pronto',
-    descripcion: 'ITV, aceite, revisión y presión, guardados solo en tu móvil.',
+    descripcion: 'ITV, aceite, revisión, presión y cadena: qué le toca a tu moto y cuándo.',
     ruta: null,
     idea: 'Mantenimiento',
   },

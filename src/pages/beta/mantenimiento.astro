@@ -1,0 +1,322 @@
+---
+// Mantenimiento (0.35.0, probadores): qué le toca a la moto y cuándo. Bajo /beta: nginx solo la sirve
+// con invitación. Lógica en src/lib/mantenimiento.ts; se guarda en este navegador y, con cuenta, la
+// sincroniza Layout. Campos de trayecto.css, tarjetas de probadores.css y lo propio en mantenimiento.css.
+import '../../styles/lluvia.css';
+import '../../styles/trayecto.css';
+import '../../styles/probadores.css';
+import '../../styles/mantenimiento.css';
+import Interior from '../../layouts/Interior.astro';
+import Icono from '../../components/interfaz/Icono.astro';
+import { TAREAS } from '../../lib/mantenimiento.ts';
+---
+<Interior title="Mantenimiento — diademoto" noindex>
+  <Fragment slot="cabecera">
+    <p class="int-antetitulo">Mantenimiento</p>
+    <h1 data-titular class="int-titulo">Tu moto</h1>
+    <p data-detalle class="int-subtitulo"></p>
+  </Fragment>
+
+  <div class="pr-marco">
+    <p data-aviso class="ma-aviso" role="status" hidden></p>
+
+    <section data-nueva class="pr-seccion" aria-labelledby="t-nueva" hidden>
+      <h2 id="t-nueva" class="pr-h2">Empieza con lo que sepas</h2>
+      <p class="pr-texto">Con los kilómetros basta. Lo demás lo puedes apuntar otro día.</p>
+      <form data-form-nueva class="tr-form" novalidate>
+        <div class="tr-campos tr-dos">
+          <label class="tr-etiqueta">Kilómetros de hoy<input name="km" inputmode="numeric" autocomplete="off" placeholder="12.500" class="tr-campo" /></label>
+          <label class="tr-etiqueta">ITV válida hasta<input name="itv" type="date" class="tr-campo" /></label>
+        </div>
+        <label class="ma-casilla"><input name="cadena" type="checkbox" checked />Lleva cadena (los scooters no)</label>
+        <button type="submit" class="int-boton int-boton-oscuro pr-boton">Empezar</button>
+      </form>
+    </section>
+
+    <div data-panel class="ma-panel" hidden>
+      <ul data-tareas class="ma-lista"></ul>
+
+      <section class="pr-seccion" aria-labelledby="t-km">
+        <h2 id="t-km" class="pr-h2">Kilómetros</h2>
+        <p data-km class="pr-texto"></p>
+        <form data-form-km class="pr-form" novalidate>
+          <label for="km" class="pr-etiqueta">Los que marca hoy</label>
+          <div class="pr-fila">
+            <input id="km" name="km" inputmode="numeric" autocomplete="off" class="pr-campo" />
+            <button type="submit" class="int-boton int-boton-oscuro">Guardar</button>
+          </div>
+        </form>
+      </section>
+
+      <details class="ma-plegado">
+        <summary>Cada cuánto toca</summary>
+        <form data-form-cada class="ma-cada" novalidate>
+          <p class="pr-texto">Son valores orientativos: <strong>manda el manual de tu moto</strong>. Deja en blanco lo que no cuente.</p>
+          {TAREAS.map((t) => (
+            <fieldset data-tarea={t.id}>
+              <legend>{t.nombre}</legend>
+              {t.id === 'cadena' && <label class="ma-casilla"><input name="cadena" type="checkbox" />Mi moto lleva cadena</label>}
+              <div class="tr-campos tr-dos">
+                <label class="tr-etiqueta">Cada (km)<input name={`${t.id}-km`} inputmode="numeric" autocomplete="off" class="tr-campo" /></label>
+                <label class="tr-etiqueta">Cada ({t.unidad})<input name={`${t.id}-tiempo`} inputmode="numeric" autocomplete="off" class="tr-campo" /></label>
+              </div>
+            </fieldset>
+          ))}
+          <button type="submit" class="int-boton int-boton-oscuro pr-boton">Guardar</button>
+        </form>
+      </details>
+
+      <details class="ma-plegado">
+        <summary>Lo que le has hecho</summary>
+        <p data-sin-historial class="pr-texto">Aún no has apuntado nada.</p>
+        <ul data-historial class="ma-historial"></ul>
+      </details>
+
+      <div class="ma-final">
+        <p data-donde class="pr-nota"></p>
+        <button data-quitar type="button" class="tr-quitar">Quitar esta moto</button>
+      </div>
+    </div>
+  </div>
+</Interior>
+
+<script>
+  import {
+    anotarHecho, anotarItv, anotarKm, DIAS_LECTURA, dias, esFecha, estados, fechaLarga, guardar, kmHoy, leerKm, leerMoto,
+    miles, MOTO_KEY, motoNueva, respuesta, SIN_MOTO, sumar, TAREAS, type EstadoTarea, type IdTarea, type Moto,
+  } from '../../lib/mantenimiento';
+  import { hayCuenta } from '../../lib/cuenta';
+  import { nowInZone } from '../../lib/commute';
+  import { el, icono } from '../../lib/render';
+  import type { NombreIcono } from '../../components/interfaz/iconos';
+
+  const $ = <T extends HTMLElement = HTMLElement>(x: string) => document.querySelector<T>(`[data-${x}]`)!;
+  const ICONO: Record<EstadoTarea['id'], NombreIcono> = { itv: 'hecho', aceite: 'gota', revision: 'mantenimiento', presion: 'presion', cadena: 'cadena' };
+  const TONO = { toca: 'aviso', pronto: 'fuertes', bien: 'seco', 'sin-datos': 'apagado' };
+  const MARCA = { toca: 'Toca', pronto: 'Pronto', bien: 'Al día', 'sin-datos': 'Por apuntar' };
+  const NOMBRE: Record<string, string> = { itv: 'ITV', ...Object.fromEntries(TAREAS.map((t) => [t.id, t.nombre])) };
+
+  // ?fecha=AAAA-MM-DD para probar
+  const prueba = new URLSearchParams(location.search).get('fecha');
+  const hoy = () => (esFecha(prueba) ? prueba : nowInZone('Europe/Madrid').slice(0, 10));
+  // Siempre lo guardado: otra pestaña o la cuenta pueden haberlo cambiado
+  const leer = () => leerMoto(localStorage.getItem(MOTO_KEY));
+
+  function avisar(texto: string) {
+    $('aviso').textContent = texto;
+    $('aviso').hidden = !texto;
+    if (texto) $('aviso').scrollIntoView({ block: 'nearest' });
+  }
+  function escribir(valor: string, texto: string) {
+    try {
+      localStorage.setItem(MOTO_KEY, valor);
+    } catch {
+      return avisar('No se ha podido guardar: este navegador no deja guardar datos.');
+    }
+    pintar();
+    avisar(texto);
+  }
+  const cambiar = (fn: (m: Moto) => Moto, texto: string) => {
+    const m = leer();
+    if (m) escribir(guardar(fn(m)), texto);
+    else pintar();
+  };
+
+  function campo(texto: string, attrs: Record<string, string>): HTMLLabelElement {
+    const l = el('label', 'tr-etiqueta', texto);
+    const i = el('input', 'tr-campo');
+    for (const [k, v] of Object.entries({ autocomplete: 'off', ...attrs })) i.setAttribute(k, v);
+    l.append(i);
+    return l;
+  }
+
+  /** El formulario de «Hecho», debajo de su tarea */
+  function apuntar(li: HTMLElement, id: EstadoTarea['id'], boton: HTMLButtonElement) {
+    const abierto = document.querySelector<HTMLFormElement>('.ma-hecho');
+    abierto?.previousElementSibling?.querySelector('button')?.setAttribute('aria-expanded', 'false');
+    abierto?.remove();
+    if (abierto?.parentElement === li) return;
+    const m = leer();
+    if (!m) return;
+    boton.setAttribute('aria-expanded', 'true');
+    const f = el('form', 'ma-hecho');
+    f.noValidate = true;
+    const campos = el('div', 'tr-campos tr-dos');
+    const sinFecha = id === 'itv' && !m.itv;
+    const siguiente = sumar(hoy(), 24, 'meses');
+    if (!sinFecha) campos.append(campo('¿Qué día?', { name: 'fecha', type: 'date', max: hoy(), value: hoy() }));
+    if (id === 'itv') campos.append(campo('Válida hasta', { name: 'hasta', type: 'date', ...(!sinFecha && { value: siguiente }) }));
+    else if (m.cada[id]?.km) campos.append(campo('Kilómetros que tenía', { name: 'km', inputmode: 'numeric', value: miles(kmHoy(m, hoy()).km) }));
+    const error = el('p', 'ma-error');
+    error.setAttribute('role', 'alert');
+    const guardarlo = el('button', 'int-boton int-boton-oscuro pr-boton', 'Guardar');
+    f.append(campos, error, guardarlo);
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const valor = (n: string) => (f.elements.namedItem(n) as HTMLInputElement | null)?.value ?? '';
+      const fecha = valor('fecha');
+      if (!sinFecha && (!esFecha(fecha) || fecha > hoy())) return void (error.textContent = 'Pon qué día fue, de hoy hacia atrás.');
+      if (id === 'itv') {
+        const hasta = valor('hasta');
+        if (!esFecha(hasta)) return void (error.textContent = 'Pon hasta cuándo vale.');
+        return cambiar((x) => (sinFecha ? { ...x, itv: hasta } : anotarItv(x, fecha, hasta)), 'ITV guardada.');
+      }
+      const km = leerKm(valor('km'));
+      if (f.elements.namedItem('km') && km === null) return void (error.textContent = 'Pon los kilómetros que tenía, aunque sea a ojo.');
+      cambiar((x) => anotarHecho(x, id, fecha, km), `${NOMBRE[id]}: apuntado.`);
+    });
+    li.append(f);
+    f.querySelector('input')!.focus({ preventScroll: true });
+  }
+
+  function tarea(e: EstadoTarea): HTMLElement {
+    const li = el('li');
+    const fila = el('div', 'ma-tarea');
+    const circulo = el('span', `int-icono c-${TONO[e.nivel]}`);
+    circulo.append(icono(ICONO[e.id]));
+    const textos = el('div', 'ma-textos');
+    const nombre = el('p', 'ma-nombre', e.nombre);
+    nombre.append(el('span', `ma-marca ma-${e.nivel}`, MARCA[e.nivel]));
+    textos.append(nombre, el('p', 'ma-texto', e.texto));
+    const b = el('button', 'ma-boton', e.nivel === 'sin-datos' ? 'Apuntar' : e.id === 'itv' ? 'Pasada' : 'Hecho');
+    b.type = 'button';
+    b.setAttribute('aria-label', `${b.textContent}: ${e.nombre}`);
+    b.setAttribute('aria-expanded', 'false');
+    b.addEventListener('click', () => apuntar(li, e.id, b));
+    fila.append(circulo, textos, b);
+    li.append(fila);
+    return li;
+  }
+
+  /** Lo que borra algo pide un segundo toque */
+  function conSeguro(b: HTMLButtonElement, fn: () => void) {
+    const texto = b.textContent!;
+    b.addEventListener('click', () => {
+      if (b.dataset.seguro) return fn();
+      b.dataset.seguro = '1';
+      b.textContent = '¿Seguro? Toca otra vez';
+      setTimeout(() => {
+        delete b.dataset.seguro;
+        b.textContent = texto;
+      }, 4000);
+    });
+  }
+
+  function pintar() {
+    const m = leer();
+    $('nueva').hidden = Boolean(m);
+    $('panel').hidden = !m;
+    if (!m) {
+      $('titular').textContent = '¿Qué le toca a tu moto?';
+      $('detalle').textContent = 'ITV, aceite, revisión, presión y cadena.';
+      return;
+    }
+    const todos = estados(m, hoy());
+    const { titular, detalle } = respuesta(todos);
+    $('titular').textContent = titular;
+    $('detalle').textContent = detalle;
+    $('tareas').replaceChildren(...todos.map(tarea));
+
+    const [fecha, km] = m.lecturas.at(-1)!;
+    const { km: ahora, estimados } = kmHoy(m, hoy());
+    const hace = dias(fecha, hoy());
+    $('km').textContent = [
+      `${miles(km)} km, apuntados ${hace === 0 ? 'hoy' : `el ${fechaLarga(fecha, hoy())}`}.`,
+      estimados ? `A tu ritmo, hoy serán unos ${miles(Math.round(ahora / 10) * 10)}.` : '',
+      hace >= DIAS_LECTURA ? 'Ponlos al día para que las cuentas salgan bien.' : '',
+    ].filter(Boolean).join(' ');
+
+    const f = $<HTMLFormElement>('form-cada');
+    const poner = (n: string, v: number | null | undefined) => ((f.elements.namedItem(n) as HTMLInputElement).value = v ? miles(v) : '');
+    for (const t of TAREAS) {
+      const c = m.cada[t.id] ?? t;
+      poner(`${t.id}-km`, c.km);
+      poner(`${t.id}-tiempo`, c.tiempo);
+    }
+    (f.elements.namedItem('cadena') as HTMLInputElement).checked = m.cada.cadena !== null;
+
+    $('sin-historial').hidden = m.historial.length > 0;
+    $('historial').replaceChildren(
+      ...m.historial.map((h) => {
+        const li = el('li');
+        const b = el('button', 'ma-boton', 'Borrar');
+        b.type = 'button';
+        b.setAttribute('aria-label', `Borrar ${NOMBRE[h[0]]} del ${fechaLarga(h[1], hoy())}`);
+        const igual = JSON.stringify(h);
+        conSeguro(b, () =>
+          cambiar((x) => {
+            const i = x.historial.findIndex((o) => JSON.stringify(o) === igual);
+            return i < 0 ? x : { ...x, historial: x.historial.toSpliced(i, 1) };
+          }, 'Borrado del historial.'),
+        );
+        const textos = el('div', 'ma-textos');
+        textos.append(el('p', 'ma-nombre', NOMBRE[h[0]]), el('p', 'ma-texto', [fechaLarga(h[1], hoy()), h[2] !== null && `${miles(h[2])} km`].filter(Boolean).join(' · ')));
+        li.append(textos, b);
+        return li;
+      }),
+    );
+
+    const donde = $('donde');
+    if (hayCuenta(document.cookie)) donde.textContent = 'Se guarda en este navegador y en tu cuenta. No manda avisos: lo ves al entrar aquí.';
+    else {
+      const enlace = el('a', 'int-enlace', 'crea una cuenta');
+      enlace.href = '/cuenta';
+      donde.replaceChildren('Se guarda solo en este navegador, y puede perderse si pasas días sin entrar o cambias de móvil: para tener copia, ', enlace, '. No manda avisos: lo ves al entrar aquí.');
+    }
+  }
+
+  const texto = (f: HTMLFormElement, n: string) => (f.elements.namedItem(n) as HTMLInputElement).value.trim();
+  const marcada = (f: HTMLFormElement, n: string) => (f.elements.namedItem(n) as HTMLInputElement).checked;
+
+  $<HTMLFormElement>('form-nueva').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.currentTarget as HTMLFormElement;
+    const km = leerKm(texto(f, 'km'));
+    if (km === null) return avisar('Pon los kilómetros que marca, solo el número.');
+    const itv = texto(f, 'itv');
+    escribir(guardar(motoNueva(hoy(), km, esFecha(itv) ? itv : null, marcada(f, 'cadena'))), 'Guardado. Ahora apunta cuándo hiciste cada cosa por última vez.');
+  });
+
+  $<HTMLFormElement>('form-km').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.currentTarget as HTMLFormElement;
+    const km = leerKm(texto(f, 'km'));
+    if (km === null) return avisar('Pon los kilómetros que marca, solo el número.');
+    f.reset();
+    cambiar((m) => anotarKm(m, hoy(), km), 'Kilómetros guardados.');
+  });
+
+  $<HTMLFormElement>('form-cada').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.currentTarget as HTMLFormElement;
+    const cada = {} as Moto['cada'];
+    for (const t of TAREAS) {
+      if (t.id === 'cadena' && !marcada(f, 'cadena')) {
+        cada.cadena = null;
+        continue;
+      }
+      const [km, tiempo] = ['km', 'tiempo'].map((x) => {
+        const v = texto(f, `${t.id}-${x}`);
+        return v ? (leerKm(v) ?? NaN) : null;
+      });
+      const mal = (n: number | null, max: number) => n !== null && !(n >= 1 && n <= max);
+      if (mal(km, 100_000) || mal(tiempo, 120)) return avisar(`${t.nombre}: revisa los números.`);
+      if (km === null && tiempo === null) return avisar(`${t.nombre}: pon cada cuántos kilómetros o cada cuánto tiempo.`);
+      cada[t.id as IdTarea] = { km, tiempo };
+    }
+    cambiar((m) => ({ ...m, cada }), 'Guardado.');
+  });
+
+  conSeguro($<HTMLButtonElement>('quitar'), () => {
+    escribir(SIN_MOTO, 'Moto quitada, con su historial.');
+  });
+
+  pintar();
+  // Al volver otro día a la página abierta, las fechas cambian; con un formulario a medias, no
+  let pintada = hoy();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || hoy() === pintada || document.querySelector('.ma-hecho')) return;
+    pintada = hoy();
+    pintar();
+  });
+</script>

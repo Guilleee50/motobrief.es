@@ -24,6 +24,7 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 
 - **Nuevo nombre: diademoto**: diademoto.com ya es la web, con un nombre que da para más que la lluvia. motobrief.es sigue funcionando con un aviso para traerte tus ajustes; pronto solo llevará aquí.
 - **Cuenta opcional** (probadores): Los mismos ajustes en todos tus dispositivos, sin correo ni contraseña. Quien no quiera cuenta no la necesita para nada.
+- **Mantenimiento** (probadores): Qué le toca a tu moto y cuándo: ITV, aceite, revisión, presión y cadena, por kilómetros o por fecha.
 
 ## Siguiente
 
@@ -32,7 +33,6 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 ## Ideas
 
 - **Quedadas**: Comparte una ruta con hora de salida y cada uno ve la previsión de ese trayecto.
-- **Mantenimiento**: Recordatorios de ITV, aceite, revisión y presión de neumáticos, guardados solo en tu móvil.
 - **Restricciones y ZBE**: Si tu moto puede entrar en la Zona de Bajas Emisiones de Barcelona según su etiqueta, y aviso cuando hay episodio de contaminación.
 - **Tráfico en tu trayecto**: Cortes y accidentes del Servei Català de Trànsit en tu ida y vuelta.
 - **Aparcamiento de motos**: Plazas para moto cerca de tu destino, con los datos abiertos del Ayuntamiento de Barcelona.

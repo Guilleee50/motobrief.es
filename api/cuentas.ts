@@ -15,7 +15,7 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
-import { MAX_VALUE, MOVE_KEYS } from '../src/lib/sitio.ts';
+import { maximo, MOVE_KEYS } from '../src/lib/sitio.ts';
 
 export const CLAVES: readonly string[] = MOVE_KEYS;
 export const MINUTOS_CODIGO = 10;
@@ -329,7 +329,7 @@ export function leerCambios(raw: unknown): Record<string, Cambio> | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const cambios: Record<string, Cambio> = {};
   for (const [clave, c] of Object.entries(raw as Record<string, { valor?: unknown; hace?: unknown } | null>)) {
-    if (!CLAVES.includes(clave) || typeof c?.valor !== 'string' || !c.valor || c.valor.length > MAX_VALUE) return null;
+    if (!CLAVES.includes(clave) || typeof c?.valor !== 'string' || !c.valor || c.valor.length > maximo(clave)) return null;
     if (typeof c.hace !== 'number' || !Number.isFinite(c.hace)) return null;
     cambios[clave] = { valor: c.valor, hace: Math.min(Math.max(c.hace, 0), MAX_HACE_MS) };
   }

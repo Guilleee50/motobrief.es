@@ -12,7 +12,7 @@ export const SITE_NAME = 'diademoto';
 export const DOMAIN = 'diademoto.com';
 export const OLD_DOMAIN = 'motobrief.es';
 
-/** Lo que se guarda en localStorage y merece llevarse (zona, horas de ida y vuelta, resumen, Tu trayecto, Qué me pongo, Ruta del finde) */
+/** Lo que se guarda en localStorage y merece llevarse (zona, horas de ida y vuelta, resumen, Tu trayecto, Qué me pongo, Ruta del finde, Gasolineras, Mantenimiento) */
 export const MOVE_KEYS = [
   'motobrief-zona',
   'mb-ida-vuelta',
@@ -24,8 +24,12 @@ export const MOVE_KEYS = [
   'dm-ropa',
   'dm-ruta',
   'dm-gasolina',
+  'dm-moto',
 ] as const;
-export const MAX_VALUE = 500;
+const MAX_VALUE = 500;
+/** Mantenimiento lleva un historial */
+export const MAX_MOTO = 4000;
+export const maximo = (clave: string) => (clave === 'dm-moto' ? MAX_MOTO : MAX_VALUE);
 const CODE_RE = /^[A-Za-z0-9_-]{22}$/;
 
 export function isOldDomain(hostname: string): boolean {
@@ -37,7 +41,7 @@ export function moveData(get: (key: string) => string | null): Record<string, st
   const data: Record<string, string> = {};
   for (const key of MOVE_KEYS) {
     const value = get(key);
-    if (value && value.length <= MAX_VALUE) data[key] = value;
+    if (value && value.length <= maximo(key)) data[key] = value;
   }
   return data;
 }
@@ -61,7 +65,7 @@ export function readMoveData(hash: string): { ruta: string; datos: Record<string
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
       for (const key of MOVE_KEYS) {
         const value = parsed[key];
-        if (typeof value === 'string' && value.length <= MAX_VALUE) datos[key] = value;
+        if (typeof value === 'string' && value.length <= maximo(key)) datos[key] = value;
       }
     }
   } catch {

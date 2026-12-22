@@ -26,7 +26,7 @@ import { COOKIE, readCookie, readJson, send } from './http.ts';
 import { CUENTA_COOKIE, CUENTA_MARCA } from '../src/lib/cuenta.ts';
 
 const DURA = 365 * 24 * 3600;
-/** La respuesta de una passkey son 1-3 KB; todos los ajustes, como mucho unos 6 */
+/** La respuesta de una passkey son 1-3 KB; todos los ajustes, como mucho unos 10 */
 const MAX = 12 * 1024;
 
 /** La sesión (HttpOnly) y una marca sin valor secreto, para que la página sepa que hay cuenta */
