@@ -3,7 +3,7 @@
  * web y con JSON (readJson). Con sesión de cuenta (cookie), salvo crear y entrar.
  *
  *   GET  /api/cuenta                     {nombre, creada, dispositivos, llaves}; 401 sin sesión
- *   POST /api/cuenta/crear/opciones      {nombre}: solo probadores (403 si no) -> reto para la passkey
+ *   POST /api/cuenta/crear/opciones      {nombre} -> reto para la passkey; 403 si hoy ya van muchas (de esa conexión o en total)
  *   POST /api/cuenta/crear               {respuesta} -> sesión y {recuperacion}
  *   POST /api/cuenta/entrar/opciones     -> reto
  *   POST /api/cuenta/entrar              {respuesta} -> sesión; 404 si esa passkey no es de ninguna cuenta
@@ -25,8 +25,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
 import * as c from './cuentas.ts';
 import * as passkeys from './passkeys.ts';
-import { testerForSession } from './db.ts';
-import { COOKIE, readCookie, readJson, send } from './http.ts';
+import { conexion, type Topes } from './topes.ts';
+import { readCookie, readJson, send } from './http.ts';
 import { CUENTA_COOKIE, CUENTA_MARCA } from '../src/lib/cuenta.ts';
 
 const DURA = 365 * 24 * 3600;
@@ -48,7 +48,7 @@ const sinSesion = {
   ],
 };
 
-export async function rutaCuenta(db: DatabaseSync, req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
+export async function rutaCuenta(db: DatabaseSync, topes: Topes, req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
   const token = readCookie(req.headers.cookie, CUENTA_COOKIE);
   const ruta = `${req.method} ${path.slice('/api/cuenta'.length)}`;
   const dispositivo = c.aparato(req.headers['user-agent']);
@@ -59,21 +59,28 @@ export async function rutaCuenta(db: DatabaseSync, req: IncomingMessage, res: Se
     body = data;
   }
   const sesion = c.sesionDe(db, token);
+  // La pone Cloudflare; a nginx no se llega por otro camino
+  const desde = conexion(req.headers['cf-connecting-ip']);
+  const sinAltas = () => {
+    const motivo = topes.altas.lleno(desde) ? 'una conexión' : c.cuentasLlenas(db) ? 'en total' : null;
+    if (motivo) console.warn(`Tope de cuentas nuevas: ${motivo}`);
+    return Boolean(motivo);
+  };
 
   switch (ruta) {
     case 'POST /crear/opciones': {
       if (sesion) return send(res, 409, {});
-      if (!testerForSession(db, readCookie(req.headers.cookie, COOKIE))) return send(res, 403, {});
-      if (c.cuentasLlenas(db)) return send(res, 503, {});
+      if (sinAltas()) return send(res, 403, {});
       const nombre = String(body.nombre ?? '').trim().replace(/\s+/g, ' ');
       if (nombre && !c.NOMBRE_RE.test(nombre)) return send(res, 400, {});
       return send(res, 200, await passkeys.opcionesCrear(db, nombre || null));
     }
     case 'POST /crear': {
       if (sesion) return send(res, 409, {});
-      if (!testerForSession(db, readCookie(req.headers.cookie, COOKIE))) return send(res, 403, {});
+      if (sinAltas()) return send(res, 403, {});
       const nueva = await passkeys.comprobarNueva<{ usuario: string; nombre: string | null }>(db, body.respuesta, 'crear');
       if (!nueva || c.llavePorId(db, nueva.llave.id)) return send(res, 400, {});
+      topes.altas.apuntar(desde);
       const { token: t, recuperacion } = c.crearCuenta(db, { ...nueva.datos, llave: nueva.llave, dispositivo });
       return send(res, 200, { recuperacion }, conSesion(t));
     }
@@ -97,7 +104,7 @@ export async function rutaCuenta(db: DatabaseSync, req: IncomingMessage, res: Se
   if (ruta === 'POST /entrar/correo') {
     const correo = c.leerCorreo(body.correo);
     if (!correo) return send(res, 400, {});
-    if (c.correosAgotados(db)) return send(res, 409, {});
+    if (c.correosAgotados(db, 'recuperar')) return send(res, 409, {});
     c.recuperarPorCorreo(db, correo);
     return send(res, 200, {});
   }
@@ -123,7 +130,11 @@ export async function rutaCuenta(db: DatabaseSync, req: IncomingMessage, res: Se
     case 'POST /correo': {
       const correo = c.leerCorreo(body.correo);
       if (!correo) return send(res, 400, {});
-      return send(res, !c.correosAgotados(db) && c.ponerCorreo(db, sesion.cuenta, correo) ? 200 : 409, {});
+      const lleno = topes.correosConexion.lleno(desde) || topes.correosDireccion.lleno(correo) || c.correosAgotados(db, 'confirmar');
+      if (lleno || !c.ponerCorreo(db, sesion.cuenta, correo)) return send(res, 409, {});
+      topes.correosConexion.apuntar(desde);
+      topes.correosDireccion.apuntar(correo);
+      return send(res, 200, {});
     }
     case 'POST /correo/confirmar':
       return send(res, c.confirmarCorreo(db, sesion.cuenta, String(body.codigo ?? '').slice(0, 40)) ? 200 : 404, {});

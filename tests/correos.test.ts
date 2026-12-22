@@ -100,15 +100,25 @@ test('topes: por cuenta, por día y por mes', async (t) => {
   assert.equal((await mandar(db)).length, c.MAX_CORREOS_CUENTA - 1);
   assert.equal(c.ponerCorreo(db, a.cuenta, 'otro@ejemplo.com'), false);
   assert.equal(ver(db, a).correoPendiente, null);
-  assert.equal(c.correosAgotados(db), false);
-  while (!c.correosAgotados(db)) c.ponerCorreo(db, crear(db).cuenta, 'x@ejemplo.com');
-  assert.equal((db.prepare('SELECT count(*) AS n FROM cuenta_envios').get() as { n: number }).n, c.MAX_CORREOS_DIA);
+  const total = () => (db.prepare('SELECT count(*) AS n FROM cuenta_envios').get() as { n: number }).n;
+  const confirmar = () => (db.prepare("SELECT count(*) AS n FROM cuenta_envios WHERE tipo = 'confirmar'").get() as { n: number }).n;
+  assert.equal(c.correosAgotados(db, 'confirmar'), false);
+  while (!c.correosAgotados(db, 'confirmar')) c.ponerCorreo(db, crear(db).cuenta, 'x@ejemplo.com');
+  assert.equal(confirmar(), c.MAX_CONFIRMAR_DIA);
+  // Lo que queda es para quien ha perdido su cuenta
+  assert.equal(c.correosAgotados(db, 'recuperar'), false);
+  const hoy = db.prepare("INSERT INTO cuenta_envios (cuenta, tipo, creado) VALUES (0, 'recuperar', ?)");
+  while (!c.correosAgotados(db, 'recuperar')) hoy.run(new Date().toISOString());
+  assert.equal(total(), c.MAX_CORREOS_DIA);
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 25 * 3600_000 });
-  assert.equal(c.correosAgotados(db), false);
+  assert.equal(c.correosAgotados(db, 'confirmar'), false);
   assert.ok(c.ponerCorreo(db, a.cuenta, 'otro@ejemplo.com'));
   const poner = db.prepare('INSERT INTO cuenta_envios (cuenta, tipo, creado) VALUES (0, ?, ?)');
-  for (let i = 0; i < c.MAX_CORREOS_MES; i++) poner.run('confirmar', new Date(Date.now() - 48 * 3600_000).toISOString());
-  assert.ok(c.correosAgotados(db));
+  const antes = new Date(Date.now() - 48 * 3600_000).toISOString();
+  while (confirmar() < c.MAX_CONFIRMAR_MES) poner.run('confirmar', antes);
+  assert.deepEqual([c.correosAgotados(db, 'confirmar'), c.correosAgotados(db, 'recuperar')], [true, false]);
+  while (total() < c.MAX_CORREOS_MES) poner.run('recuperar', antes);
+  assert.ok(c.correosAgotados(db, 'recuperar'));
 });
 
 test('si falla: espera y repite con otro código, y al final lo deja; con la clave mala, avisa y no pierde nada', async (t) => {
