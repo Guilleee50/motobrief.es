@@ -1,15 +1,23 @@
 ---
-// Todas las rutas con la costa. Cada una se puede tocar (scripts de la página); con teclado y lector
+// Todas las rutas sobre el mapa del ICGC. Cada una se puede tocar (scripts de la página); con teclado y lector
 // de pantalla se elige en la lista de al lado, así que el dibujo va oculto para ellos.
 import datos from '../../data/rutas.json';
-import { linea, mar, marco, type LatLon } from '../../lib/mapa';
+import fondo from '../../assets/rutas/general.webp';
+import { GENERAL, linea, marco, type LatLon } from '../../lib/mapa';
 
-const W = 360;
-const H = 300;
-const costa = datos.costa[0] as unknown as LatLon[];
+const { ancho: W, alto: H, margen } = GENERAL;
 const todos = datos.rutas.flatMap((r) => r.trazado) as unknown as LatLon[];
-const m = marco(todos, W, H, [18, 26, 22, 18]);
-const BCN: LatLon = [41.387, 2.17];
+const m = marco(todos, W, H, margen);
+/** Ciudades para situarse; `a`: hacia qué lado va el nombre */
+const CIUDADES = [
+  { nombre: 'Barcelona', lat: 41.387, lon: 2.17, a: 'start' },
+  { nombre: 'Manresa', lat: 41.728, lon: 1.826, a: 'start' },
+  { nombre: 'Vic', lat: 41.93, lon: 2.254, a: 'end' },
+  { nombre: 'Igualada', lat: 41.58, lon: 1.617, a: 'end' },
+  { nombre: 'Tàrrega', lat: 41.647, lon: 1.139, a: 'start' },
+  { nombre: 'Solsona', lat: 41.994, lon: 1.517, a: 'start' },
+  { nombre: 'Valls', lat: 41.286, lon: 1.25, a: 'start' },
+].map((c) => ({ ...c, x: m.x(c.lon), y: m.y(c.lat) }));
 /** Nombre: debajo de la ruta, salvo donde taparía a otra */
 const LADO: Record<string, 'arriba' | 'abajo' | 'derecha'> = { bergueda: 'derecha', collserola: 'arriba', montsec: 'abajo', montseny: 'arriba', montserrat: 'arriba' };
 const rutas = datos.rutas.map((r) => {
@@ -21,10 +29,13 @@ const rutas = datos.rutas.map((r) => {
   return { ...r, c, t, d: linea(m, r.trazado as unknown as LatLon[]) };
 });
 ---
+<div class="ru-lamina">
+<img class="ru-fondo" src={fondo.src} width={fondo.width} height={fondo.height} alt="" decoding="async" />
 <svg class="ru-mapa" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
-  <path class="ru-mar" d={mar(m, costa)} />
-  <circle class="ru-ciudad" cx={m.x(BCN[1])} cy={m.y(BCN[0])} r="3" />
-  <text class="ru-ciudad-nombre" x={m.x(BCN[1]) + 6} y={m.y(BCN[0]) + 9}>Barcelona</text>
+  {CIUDADES.map((c) => (
+    <circle class="ru-ciudad" cx={c.x} cy={c.y} r="2.5" />
+    <text class="ru-ciudad-nombre" x={c.x + (c.a === 'end' ? -5 : 5)} y={c.y + 4} text-anchor={c.a}>{c.nombre}</text>
+  ))}
   {rutas.map((r) => (
     <g class="ru-zona" data-mapa-ruta={r.id}>
       <rect class="ru-toque" x={r.c.x0 - 10} y={r.c.y0 - 14} width={r.c.x1 - r.c.x0 + 20} height={r.c.y1 - r.c.y0 + 30} />
@@ -34,3 +45,4 @@ const rutas = datos.rutas.map((r) => {
     </g>
   ))}
 </svg>
+</div>

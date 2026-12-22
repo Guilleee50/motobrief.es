@@ -1,6 +1,6 @@
 /*
- * Ruta del finde (/ruta-del-finde), 0.32.0. Los mapas son SVG hechos al compilar
- * (components/rutas); el color y el trazo de cada ruta los pone data-nota. Nunca solo color:
+ * Ruta del finde (/ruta-del-finde), 0.32.0. Los mapas (components/rutas): fondo del
+ * ICGC y la ruta en SVG; el color y el trazo de cada ruta los pone data-nota. Nunca solo color:
  * buena, línea entera; regular, a rayas; mala, a puntos.
  */
 .ru-bloque { display: flex; flex-direction: column; gap: 16px; }
@@ -26,18 +26,20 @@
 .ru-dos { display: grid; gap: 20px; }
 .ru-dos > * { min-width: 0; }
 .ru-mapa, .ru-perfil { display: block; width: 100%; height: auto; }
-.ru-mapa { border-radius: 20px; background: var(--suave); overflow: hidden; }
-.ru-mar { fill: var(--ru-mar); }
-.ru-halo { fill: none; stroke: var(--suave); stroke-width: 7; stroke-linejoin: round; }
-.ru-linea { fill: none; stroke: var(--ru-color, var(--linea-40)); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.ru-nombre { fill: var(--color-tinta); font-size: 13px; font-weight: 600; paint-order: stroke; stroke: var(--suave); stroke-width: 4px; stroke-linejoin: round; }
-.ru-ciudad { fill: var(--color-gris); }
-.ru-ciudad-nombre { fill: var(--color-gris); font-size: 11px; }
+.ru-lamina { position: relative; border-radius: 20px; background: var(--suave); overflow: hidden; }
+.ru-fondo { display: block; width: 100%; height: auto; }
+.ru-lamina .ru-mapa { position: absolute; inset: 0; height: 100%; }
+.ru-halo { fill: none; stroke: var(--ru-halo); stroke-width: 8; stroke-linejoin: round; }
+.ru-linea { fill: none; stroke: var(--ru-color, var(--linea-40)); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.ru-nombre { fill: var(--color-tinta); font-size: 13px; font-weight: 600; paint-order: stroke; stroke: var(--ru-halo); stroke-width: 4px; stroke-linejoin: round; }
+.ru-ciudad { fill: var(--color-tinta); }
+.ru-ciudad-nombre { fill: var(--color-tinta); font-size: 11px; font-weight: 500; paint-order: stroke; stroke: var(--ru-halo); stroke-width: 3px; stroke-linejoin: round; }
 .ru-toque { fill: transparent; }
 .ru-zona { cursor: pointer; }
-.ru-zona .ru-linea { stroke-width: 2.4; }
+.ru-zona .ru-linea { stroke-width: 3; }
 .ru-zona .ru-halo { stroke-width: 6; }
-.ru-zona.elegida .ru-linea { stroke-width: 4; }
+.ru-zona.elegida .ru-linea { stroke-width: 5; }
+.ru-zona.elegida .ru-halo { stroke-width: 9; }
 .ru-zona.elegida .ru-nombre { font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
 .ru-punto { fill: var(--hoja); stroke: var(--color-tinta); stroke-width: 2; }
 .ru-cima { fill: var(--frio); stroke: var(--suave); stroke-width: 1.5; }
@@ -47,14 +49,16 @@
 .ru-perfil-linea { fill: none; stroke: var(--color-gris); stroke-width: 2; stroke-linejoin: round; }
 .ru-eje { fill: var(--color-gris); font-size: 12px; font-weight: 500; }
 
-body.interior { --ru-mar: #cfe2f3; }
+body.interior { --ru-halo: #fff; }
 [data-nota="buena"] { --ru-color: var(--seco); }
 [data-nota="regular"] { --ru-color: var(--ru-regular); --ru-trazo: 7 5; }
 [data-nota="mala"] { --ru-color: var(--ru-mala); --ru-trazo: 0.5 5; }
 body.interior { --ru-regular: #a86400; --ru-mala: #b3261e; }
 @media (prefers-color-scheme: dark) {
-  body.interior { --ru-mar: #1c3247; --ru-regular: #e0a03c; --ru-mala: #f0766c; }
+  body.interior { --ru-halo: #10140f; --ru-regular: #e0a03c; --ru-mala: #f0766c; }
   .ru-altura { fill: #b79af0; }
+  /* El mapa, en oscuro: claros y oscuros al revés, con sus colores */
+  .ru-fondo { filter: invert(0.9) hue-rotate(180deg) saturate(0.8); }
 }
 .ru-linea { stroke-dasharray: var(--ru-trazo, none); }
 

@@ -1,4 +1,8 @@
-/** Mapas de «Ruta del finde», dibujados al compilar (components/rutas/*.astro) con src/data/rutas.json */
+/**
+ * Mapas de «Ruta del finde» (components/rutas/*.astro): una imagen de fondo del ICGC
+ * (src/assets/rutas, la descarga tools/generar-mapas.ts) y encima, en SVG, la ruta y los nombres.
+ * Los dos usan el mismo marco: si cambia una ruta o un tamaño, hay que volver a generar las imágenes.
+ */
 export type LatLon = readonly [number, number];
 export interface Marco {
   ancho: number;
@@ -26,8 +30,13 @@ const n1 = (x: number) => String(Math.round(x * 10) / 10);
 export function linea(m: Marco, ps: readonly LatLon[]): string {
   return ps.map((p, i) => `${i ? 'L' : 'M'}${n1(m.x(p[1]))} ${n1(m.y(p[0]))}`).join('');
 }
-/** El mar: la costa (de suroeste a nordeste) cerrada por el sureste */
-export function mar(m: Marco, costa: readonly LatLon[]): string {
-  const lejos = 5000;
-  return `${linea(m, costa)}L${lejos} ${n1(m.y(costa.at(-1)![0]))}L${lejos} ${lejos}L${n1(m.x(costa[0][1]))} ${lejos}Z`;
+/** Tamaño (unidades del SVG) y márgenes de los dos mapas */
+export const GENERAL = { ancho: 360, alto: 330, margen: [30, 30, 26, 24] } as const;
+export const RUTA = { ancho: 360, alto: 340, margen: [32, 42, 30, 42] } as const;
+
+/** Lo que abarca un marco: oeste, sur, este y norte, en grados */
+export function limites(m: Marco): [number, number, number, number] {
+  const gx = m.x(1) - m.x(0);
+  const gy = m.y(0) - m.y(1);
+  return [-m.x(0) / gx, (m.y(0) - m.alto) / gy, (m.ancho - m.x(0)) / gx, m.y(0) / gy];
 }

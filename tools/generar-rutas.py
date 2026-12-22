@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Trazado, perfil de altura y mapa de las rutas de «Ruta del finde»: escribe src/data/rutas.json.
+"""Trazado y perfil de altura de las rutas de «Ruta del finde»: escribe src/data/rutas.json.
 
 Uso (solo al cambiar una ruta; el resultado va en el repo):
     python3 tools/generar-rutas.py [--datos DIR]
@@ -7,8 +7,7 @@ Uso (solo al cambiar una ruta; el resultado va en el repo):
 - Trazado: carreteras de OpenStreetMap por los puntos de paso de RUTAS (servidor de pruebas de OSRM).
 - Altura: EU-DEM, 25 m (Open Topo Data; no Open-Meteo, para no gastar el cupo de la web): el punto más alto y el más bajo del trazado
   son los dos sitios cuya previsión se pide (deploy/nginx.conf, /api/rutas).
-- Costa: Eurostat GISCO, 1:1 000 000 (© EuroGeographics).
-En la página se citan OpenStreetMap (ODbL) y EuroGeographics.
+En la página se cita OpenStreetMap (ODbL). Después, generar los fondos: tools/generar-mapas.ts.
 """
 import argparse, json, math, time, urllib.parse, urllib.request
 from pathlib import Path
@@ -109,24 +108,8 @@ def main():
                     'trazado': [[round(a, 4), round(b, 4)] for a, b in s],
                     'perfil': [round(x) for x in h[::4]]})
         print(f"{nombre}: {out[-1]['km']} km, {min(h):.0f}-{max(h):.0f} m, {len(t)} -> {len(s)} puntos, alto en {punto(alto)}")
-    e = pide('https://gisco-services.ec.europa.eu/distribution/v2/countries/distribution/ES-region-01m-4326-2024.geojson', D / 'es.json')
-    g = e['features'][0]['geometry'] if 'features' in e else e['geometry']
-    anillo = max((p[0] for p in g['coordinates']), key=len)
-    # En este recuadro el contorno de España es solo costa (la frontera con Francia va más al norte)
-    en = lambda p: 40.7 < p[1] < 42.1 and 0.6 < p[0] < 3.4
-    anillo = anillo[:-1]
-    i0 = next(i for i in range(len(anillo)) if en(anillo[i]) and not en(anillo[i - 1]))
-    costa = []
-    for lo, la in anillo[i0:] + anillo[:i0]:
-        if not en((lo, la)):
-            break
-        costa.append((la, lo))
-    if costa[0][1] > costa[-1][1]:
-        costa.reverse()
-    print('costa:', len(costa), costa[0], costa[-1], 'salto mayor', round(max(km(a, b) for a, b in zip(costa, costa[1:])), 1), 'km')
-    costa = [simplifica(costa, 0.1)]
     dst = Path(__file__).parent.parent / 'src/data/rutas.json'
-    dst.write_text(json.dumps({'rutas': out, 'costa': [[[round(a, 4), round(b, 4)] for a, b in x] for x in costa]}, ensure_ascii=False, separators=(',', ':')) + '\n')
+    dst.write_text(json.dumps({'rutas': out}, ensure_ascii=False, separators=(',', ':')) + '\n')
     print(dst, dst.stat().st_size)
 
 

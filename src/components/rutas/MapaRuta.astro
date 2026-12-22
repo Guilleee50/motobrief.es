@@ -1,17 +1,18 @@
 ---
 // Una ruta: su trazado, los pueblos y el punto más alto, y debajo el perfil de altura
 import datos from '../../data/rutas.json';
-import { linea, mar, marco, type LatLon } from '../../lib/mapa';
+import { linea, marco, RUTA, type LatLon } from '../../lib/mapa';
+
+const FONDOS = import.meta.glob<{ default: ImageMetadata }>('../../assets/rutas/*.webp', { eager: true });
 
 interface Props {
   id: string;
 }
 const r = datos.rutas.find((x) => x.id === Astro.props.id)!;
-const W = 360;
-const H = 330;
+const fondo = FONDOS[`../../assets/rutas/${r.id}.webp`].default;
+const { ancho: W, alto: H, margen } = RUTA;
 const trazado = r.trazado as unknown as LatLon[];
-const m = marco(trazado, W, H, [30, 40, 28, 40]);
-const costa = datos.costa[0] as unknown as LatLon[];
+const m = marco(trazado, W, H, margen);
 
 /** Los nombres, donde menos se pisen: se prueban 6 sitios alrededor de cada punto */
 interface Caja { x0: number; x1: number; y0: number; y1: number }
@@ -55,8 +56,9 @@ const iMax = r.perfil.indexOf(max);
 const xMax = Math.min(W - 26, Math.max(26, px(iMax)));
 ---
 <figure class="ru-ruta" data-ruta-mapa={r.id} hidden>
+  <div class="ru-lamina">
+  <img class="ru-fondo" src={fondo.src} width={fondo.width} height={fondo.height} alt="" loading="lazy" decoding="async" />
   <svg class="ru-mapa" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Mapa de la ruta: ${r.sitios.map((s) => s.nombre).join(', ')}. Punto más alto, ${altura}.`}>
-    <path class="ru-mar" d={mar(m, costa)} />
     <path class="ru-halo" d={linea(m, trazado)} />
     <path class="ru-linea" d={linea(m, trazado)} />
     {puntos.map((p) => <circle class="ru-punto" cx={p.x} cy={p.y} r="4.5" />)}
@@ -64,6 +66,7 @@ const xMax = Math.min(W - 26, Math.max(26, px(iMax)));
     {nombres.map((n) => <text class="ru-nombre" x={n.x} y={n.y} text-anchor={n.a}>{n.nombre}</text>)}
     <text class="ru-nombre ru-altura" x={cima.x} y={cima.y} text-anchor={cima.a}>{altura}</text>
   </svg>
+  </div>
   <svg class="ru-perfil" viewBox={`0 0 ${W} ${PH}`} role="img" aria-label={`Perfil: ${r.km} km, de ${r.bajo.alt} a ${r.alto.alt} metros de altura.`}>
     <path class="ru-perfil-fondo" d={`${perfil}L${W} ${PH - 18}L0 ${PH - 18}Z`} />
     <path class="ru-perfil-linea" d={perfil} />
