@@ -31,6 +31,9 @@ test('gasolineras: resume lo del Ministerio', () => {
 test('gasolineras: nombres legibles', () => {
   assert.equal(bonito('AVINGUDA DE LA GENERALITAT, 12'), 'Avinguda de la Generalitat, 12');
   assert.equal(bonito("PASSEIG D'EN BLAI"), "Passeig d'En Blai");
+  assert.equal(bonito('CALLE BERNAT METGE DE, 197'), 'Calle Bernat Metge, 197');
+  assert.equal(bonito('C/TORRASSA,, 87'), 'C/Torrassa, 87');
+  assert.equal(bonito('CARRETERA NACIONAL II KM. 644'), 'Carretera Nacional II km 644');
   assert.equal(bonito('BP'), 'BP');
   assert.equal(bonito('bonArea'), 'bonArea');
   assert.equal(municipio('Bruc (El)'), 'El Bruc');

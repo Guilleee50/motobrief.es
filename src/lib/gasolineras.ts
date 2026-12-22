@@ -40,21 +40,23 @@ const precio = (s: unknown): number | null => {
   return n !== null && n >= 0.7 && n <= 3.5 ? n : null;
 };
 
-const SIGLAS = new Set(['BP', 'Q8', 'GM', 'S/N', 'KM', 'SL', 'SA', 'CP', 'N', 'C', 'AP', 'B', 'BV', 'GP', 'TV']);
+const SIGLAS = new Set(['BP', 'Q8', 'GM', 'S/N', 'II', 'IV', 'SL', 'SA', 'CP', 'N', 'C', 'AP', 'B', 'BV', 'GP', 'TV']);
 const PEQUENAS = new Set(['de', 'del', 'la', 'las', 'el', 'els', 'les', 'los', 'i', 'y', 'en', 'a', 'al', 'dels']);
 /** "CALLE HOSTAL DEL PI, 3" -> "Calle Hostal del Pi, 3"; lo que ya viene en minúsculas, igual */
 export function bonito(s: string): string {
-  const limpio = s.replace(/\s+/g, ' ').trim();
+  // «METGE DE, 12» (Metge, carrer de) y comas repetidas
+  const limpio = s.replace(/\s+/g, ' ').replace(/ DE(?=,|$)/, '').replace(/,(\s*,)+/g, ',').trim();
   if (/[a-zà-ú]/.test(limpio)) return limpio;
   return limpio
     .split(' ')
     .map((p, i) => {
       if (SIGLAS.has(p.replace(/[.,]/g, '')) || /\d/.test(p)) return p;
       const m = p.toLocaleLowerCase('es');
+      if (/^km\.?$/.test(m)) return 'km';
       if (i > 0 && PEQUENAS.has(m)) return m;
       // «d'En», «l'Alzina»: la mayúscula va después del apóstrofo
       const [, articulo = '', resto] = m.match(/^([dl]['’](?=.))?(.*)$/)!;
-      const nombre = resto.replace(/(^|[-(.])([a-zà-ú])/g, (_, a: string, b: string) => a + b.toLocaleUpperCase('es'));
+      const nombre = resto.replace(/(^|[-(./])([a-zà-ú])/g, (_, a: string, b: string) => a + b.toLocaleUpperCase('es'));
       return (i === 0 ? articulo.toLocaleUpperCase('es') : articulo) + nombre;
     })
     .join(' ');

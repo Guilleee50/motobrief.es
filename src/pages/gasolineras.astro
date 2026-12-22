@@ -71,7 +71,7 @@ import { zonesForPicker } from '../lib/zones.ts';
   } from '../lib/gasolineras';
   import { offlineStatus } from '../lib/offline';
   import { conHora, rutaTrayecto } from '../lib/portada';
-  import { el } from '../lib/render';
+  import { el, sinCorte } from '../lib/render';
   import { rutaPorId } from '../lib/rutas';
   import { sol } from '../lib/sol';
   import { zoneById } from '../lib/zones';
@@ -139,7 +139,7 @@ import { zonesForPicker } from '../lib/zones.ts';
     textos.append(
       el('p', 'ga-marca', g.marca),
       el('p', 'ga-dato', [g.direccion, g.municipio].filter(Boolean).join(', ')),
-      el('p', 'ga-dato', `${g.apertura.texto} · a ${lejos(g.km)} ${de}`),
+      el('p', 'ga-dato', sinCorte(`${g.apertura.texto} · a ${lejos(g.km)} ${de}`)),
       ir,
     );
     const precio = el('p', 'ga-precio', euros(g.precio));
@@ -167,17 +167,17 @@ import { zonesForPicker } from '../lib/zones.ts';
     const mejor = b.lista[0];
     if (mejor) {
       titular.textContent = `${euros(mejor.precio)} en ${mejor.municipio}`;
-      detalle.textContent = [`${mejor.marca}, a ${lejos(mejor.km)} ${s.de}. ${mejor.apertura.texto}.`, ahorro(mejor, b.normal)].filter(Boolean).join(' ');
+      detalle.textContent = sinCorte([`${mejor.marca}, a ${lejos(mejor.km)} ${s.de}. ${mejor.apertura.texto}.`, ahorro(mejor, b.normal)].filter(Boolean).join(' '));
     } else {
       titular.textContent = b.total ? 'Ninguna abierta' : 'Ninguna cerca';
-      detalle.textContent = b.total ? `Quita «Solo abiertas ahora» para ver las ${b.total} que hay.` : `No hay gasolineras con ${tipo} a menos de ${s.radio} km. Prueba con otra zona.`;
+      detalle.textContent = b.total ? `Quita «Solo abiertas ahora» para ver ${b.total === 1 ? 'la única' : `las ${b.total}`} que hay.` : `No hay gasolineras con ${tipo} a menos de ${s.radio} km. Prueba con otra zona.`;
     }
     const vieja = deCopia || !navigator.onLine;
     const cuando = offlineStatus(datos.actualizado, Date.now(), TZ).replace(/(las? )0(\d)/, '$1$2').replace('Sin conexión · previsión', 'Precios');
     hora.textContent = vieja ? `Sin conexión · ${cuando.replace('Precios', 'precios')}` : Date.now() - datos.actualizado > VIEJOS_MS ? `${cuando}: el Ministerio no ha respondido desde entonces` : cuando;
     const vistas = Math.min(MAXIMO, b.lista.length);
     resumen.textContent = b.lista.length
-      ? `Gasolina ${tipo} ${s.de === 'del centro' ? `a menos de ${s.radio} km de ${s.nombre}` : `en ${s.nombre}`}: ${vistas < b.lista.length ? `${vistas} de ${b.lista.length}` : vistas}${soloAbiertas ? ' abiertas' : ''}.`
+      ? `Gasolina ${tipo} ${s.de === 'del centro' ? `a menos de ${s.radio} km de ${s.nombre}` : `en ${s.nombre}`}: ${vistas < b.lista.length ? `${vistas} de ${b.lista.length}` : vistas}${!soloAbiertas ? '' : b.lista.length === 1 ? ' abierta' : ' abiertas'}.`
       : '';
     lista.replaceChildren(...b.lista.slice(0, MAXIMO).map((g) => fila(g, s.de, b.normal)));
   }
