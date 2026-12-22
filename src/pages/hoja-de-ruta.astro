@@ -5,6 +5,7 @@
 import '../styles/lluvia.css';
 import '../styles/probadores.css';
 import '../styles/hoja-de-ruta.css';
+import { CONTACTO } from '../lib/sitio';
 import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
 import type { NombreIcono } from '../components/interfaz/iconos';
@@ -61,8 +62,8 @@ const ESTADO: Record<State, { icono: NombreIcono; tono: string; intro: string }>
       <span class="flex min-w-0 flex-1 flex-col gap-1">
         <h2 id="hr-falta" class="ll-ida-titulo">¿Qué echas en falta?</h2>
         <span class="ll-ida-texto">
-          Si se te ocurre una herramienta o quieres que una idea vaya antes, cuéntaselo a Guillermo por
-          Discord: <b class="font-semibold">guilleee50</b>. Lo que ya ha salido está en
+          Si se te ocurre una herramienta o quieres que una idea vaya antes, escribe a
+          <a class="int-enlace" href={`mailto:${CONTACTO}`}>{CONTACTO}</a>. Lo que ya ha salido está en
           <a class="int-enlace" href="/logs">Novedades</a>.
         </span>
       </span>

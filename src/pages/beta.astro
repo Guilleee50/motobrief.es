@@ -4,6 +4,7 @@
 // número los pone el script con la API: el HTML es el mismo para todos.
 import '../styles/lluvia.css';
 import '../styles/probadores.css';
+import { CONTACTO } from '../lib/sitio';
 import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
 import { PAIR_MINUTES } from '../../api/db.ts';
@@ -87,7 +88,7 @@ import { PAIR_MINUTES } from '../../api/db.ts';
 
     <section class="pr-seccion" aria-labelledby="falla">
       <h2 id="falla" class="pr-h2">¿Algo falla o se te ocurre algo?</h2>
-      <p class="pr-texto">Cuéntaselo a Guillermo por Discord: <b class="font-semibold">guilleee50</b>.</p>
+      <p class="pr-texto">Escribe a <a class="int-enlace" href={`mailto:${CONTACTO}`}>{CONTACTO}</a>.</p>
     </section>
 
     <p class="pr-nota">
