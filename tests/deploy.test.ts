@@ -68,7 +68,8 @@ test('nginx: /beta solo con sesión de probador, y a la API solo le llegan sus r
     .split(/\n\s*location /)
     .slice(1)
     .filter((block) => block.includes('proxy_pass http://$api'))
-    .map((block) => block.slice(0, block.indexOf('{')).trim());
+    // La primera línea sin la llave del final (las regex con {n} van entre comillas)
+    .map((block) => block.split('\n')[0].replace(/\s*\{$/, '').trim());
   assert.deepEqual(toApi, [
     '= /api/beta/aceptar',
     '= /api/beta/app',
@@ -86,10 +87,23 @@ test('nginx: /beta solo con sesión de probador, y a la API solo le llegan sus r
     '= /api/beta/mantenimiento/prueba',
     '~ ^/api/cuenta(/(datos|descargar|salir|dispositivo/cerrar))?$',
     '~ ^/api/cuenta/(crear|crear/opciones|entrar|entrar/opciones|entrar/codigo|entrar/correo|codigo|correo|correo/confirmar|correo/quitar|recuperacion|llave|llave/opciones|llave/quitar|borrar)$',
+    '= /api/quedadas',
+    '~ "^/api/quedadas/[ABCDEFGHJKMNPQRSTVWXYZ2-9]{10}$"',
     '= /_beta_auth',
   ]);
   // El enlace de invitación es una página estática: abrirlo (o su vista previa) no llega a la API
   assert.ok(/location \^~ \/i\/ \{[^}]*try_files \/invitacion\/index\.html =404;/.test(nginx));
+  // Igual el de las quedadas: la página pide la quedada después
+  assert.ok(/location \^~ \/q\/ \{[^}]*try_files \/quedada\/index\.html =404;/.test(nginx));
+});
+
+test('nginx: los códigos de quedada que deja pasar son los de la API', async () => {
+  const { ALFABETO, LARGO_CODIGO } = await import('../src/lib/quedadas.ts');
+  const m = nginx.match(/location ~ "\^\/api\/quedadas\/\[([^\]]+)\]\{(\d+)\}\$"/);
+  assert.ok(m, 'falta la location de /api/quedadas/<código>');
+  const letras = m[1].replace('2-9', '23456789');
+  assert.equal([...letras].sort().join(''), [...ALFABETO].sort().join(''));
+  assert.equal(Number(m[2]), LARGO_CODIGO);
 });
 
 test('nginx: las páginas se comprueban en cada visita (no se queda la versión vieja al publicar)', () => {

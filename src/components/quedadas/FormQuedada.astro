@@ -1,0 +1,37 @@
+---
+// Ruta, día y horas de una quedada: para crearla (/quedadas) y para cambiarla (/q/<código>). Los
+// límites del día (de hoy a MAX_DIAS_ANTES) los pone el script de cada página: dependen de hoy.
+// Estilos de los campos: trayecto.css (tr-*).
+import Icono from '../interfaz/Icono.astro';
+import { nombresRutas } from '../../lib/quedadas';
+
+interface Props {
+  id: string;
+  boton: string;
+}
+const { id, boton } = Astro.props;
+---
+<form id={id} class="tr-form qd-form" novalidate>
+  <label class="tr-etiqueta">Ruta
+    <span class="tr-lista">
+      <select name="ruta" class="tr-campo">{nombresRutas().map((r) => <option value={r.id}>{r.nombre} · {r.km} km</option>)}</select>
+      <Icono nombre="abajo" tam={18} trazo={2.4} />
+    </span>
+  </label>
+  <div class="tr-campos tr-tres">
+    <label class="tr-etiqueta">Día
+      <input name="dia" type="date" required class="tr-campo" />
+    </label>
+    <label class="tr-etiqueta">Salida
+      <input name="salida" type="time" step="300" required value="09:30" class="tr-campo" />
+    </label>
+    <label class="tr-etiqueta">Vuelta
+      <input name="vuelta" type="time" step="300" required value="14:00" class="tr-campo" />
+    </label>
+  </div>
+  <div class="tr-botones">
+    <button type="submit" class="int-boton int-boton-oscuro tr-guardar">{boton}</button>
+    <slot />
+  </div>
+  <p data-estado role="status" class="tr-estado"></p>
+</form>

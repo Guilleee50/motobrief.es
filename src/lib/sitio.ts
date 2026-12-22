@@ -27,11 +27,14 @@ export const MOVE_KEYS = [
   'dm-ruta',
   'dm-gasolina',
   'dm-moto',
+  'dm-quedadas',
 ] as const;
 const MAX_VALUE = 500;
 /** Mantenimiento: hasta 4 motos con su historial */
 export const MAX_MOTO = 24_000;
-export const maximo = (clave: string) => (clave === 'dm-moto' ? MAX_MOTO : MAX_VALUE);
+/** Quedadas: hasta 20, con su clave (src/lib/quedadas.ts, MAX_GUARDADO) */
+export const MAX_QUEDADAS = 8000;
+export const maximo = (clave: string) => (clave === 'dm-moto' ? MAX_MOTO : clave === 'dm-quedadas' ? MAX_QUEDADAS : MAX_VALUE);
 const CODE_RE = /^[A-Za-z0-9_-]{22}$/;
 
 export function isOldDomain(hostname: string): boolean {

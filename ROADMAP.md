@@ -16,6 +16,7 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 - **[Ida y vuelta](/ida-y-vuelta)**: ¿Te mojas en el trayecto de ida o en el de vuelta?, con zona de salida y de llegada.
 - **[Qué me pongo hoy](/que-me-pongo)**: Chaqueta, guantes, pantalón y traje de agua según la temperatura, la lluvia y el viento de tu trayecto, y qué cambia a la vuelta.
 - **[Ruta del finde](/ruta-del-finde)**: Qué día y a qué horas salir por siete zonas de curvas, hoy y los cuatro días siguientes, con lluvia, hielo, viento y puesta de sol, en un mapa.
+- **[Quedadas](/quedadas)**: Comparte una ruta del finde con día y hora en un enlace: cada uno ve la previsión de esa ruta a esas horas y la de su camino hasta allí. Si cambiáis de plan, se cambia y lo ven todos.
 - **[Gasolineras](/gasolineras)**: La más barata abierta ahora en tu trayecto, cerca de tu zona o en una ruta del finde, con los precios oficiales del Ministerio.
 - **[Cuenta opcional](/cuenta)**: Los mismos ajustes en todos tus dispositivos, sin contraseña y con tu correo solo si quieres, para no perderla. Quien no quiera cuenta no la necesita para nada.
 - **Avisos en el móvil** (probadores): Antes de cada trayecto, con el tiempo que elijas, si va a llover, sopla fuerte o hace frío.
@@ -32,7 +33,6 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 
 ## Ideas
 
-- **Quedadas**: Comparte una ruta con hora de salida y cada uno ve la previsión de ese trayecto.
 - **Restricciones y ZBE**: Si tu moto puede entrar en la Zona de Bajas Emisiones de Barcelona según su etiqueta, y aviso cuando hay episodio de contaminación.
 - **Tráfico en tu trayecto**: Cortes y accidentes del Servei Català de Trànsit en tu ida y vuelta.
 - **Aparcamiento de motos**: Plazas para moto cerca de tu destino, con los datos abiertos del Ayuntamiento de Barcelona.

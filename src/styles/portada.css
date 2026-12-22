@@ -299,6 +299,7 @@ body.portada {
 /* Ruta del finde */
 .fila-ruta { background: #a8326a; }
 .fila-gasolina { background: #5b6414; }
+.fila-quedadas { background: #1f62b5; }
 .fila-trayecto { background: #b8500f; }
 .fila-textos {
   display: flex;

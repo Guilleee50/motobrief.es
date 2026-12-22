@@ -44,5 +44,7 @@ export const crearTopes = () => ({
   /** Códigos a direcciones sin confirmar: por conexión y, para no molestar a nadie, por dirección */
   correosConexion: new Tope(10),
   correosDireccion: new Tope(3),
+  /** Quedadas nuevas por conexión (0.40.0): un grupo crea una o dos a la semana */
+  quedadas: new Tope(20),
 });
 export type Topes = ReturnType<typeof crearTopes>;

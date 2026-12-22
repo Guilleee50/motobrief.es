@@ -1,0 +1,405 @@
+---
+// Una quedada (0.40.0): nginx sirve esta página para /q/<código> (deploy/nginx.conf) y el script pide
+// la quedada a la API. Previsión de la ruta a esas horas, tu camino hasta la salida, compartir y, si
+// es tuya (tienes su clave), cambiarla o cancelarla. Fuera de los buscadores (noindex).
+import '../styles/lluvia.css';
+import '../styles/rutas.css';
+import '../styles/trayecto.css';
+import '../styles/quedadas.css';
+import Interior from '../layouts/Interior.astro';
+import Icono from '../components/interfaz/Icono.astro';
+import MapaRuta from '../components/rutas/MapaRuta.astro';
+import FormQuedada from '../components/quedadas/FormQuedada.astro';
+import { RUTAS } from '../lib/rutas';
+import { LLEGAR_OPCIONES } from '../lib/quedadas';
+import { zonesForPicker } from '../lib/zones';
+---
+<Interior title="Quedada — diademoto" description="Una quedada en moto con la previsión de la ruta a esas horas." noindex>
+  <Fragment slot="cabecera">
+    <p class="int-antetitulo"><a href="/quedadas" class="qd-volver">Quedada</a></p>
+    <h1 data-titulo class="int-titulo"><span class="hueco" aria-hidden="true"></span><span class="sr-only">Quedada</span></h1>
+    <p data-horario class="int-subtitulo empty:hidden"></p>
+  </Fragment>
+
+  <div class="qd-marco">
+    <div data-aviso class="int-recuadro qd-aviso" hidden>
+      <span data-aviso-icono class="int-icono c-aviso"><Icono nombre="aviso" tam={24} trazo={2} /></span>
+      <div class="int-recuadro-textos">
+        <p data-aviso-titulo class="int-recuadro-titulo"></p>
+        <p data-aviso-texto class="int-recuadro-texto empty:hidden"></p>
+      </div>
+    </div>
+    <noscript><p>Hace falta JavaScript para ver la quedada.</p></noscript>
+    <p data-cargando class="int-gris">Cargando la quedada…</p>
+
+    <div data-contenido class="qd-contenido" hidden>
+      <section class="qd-compartir" aria-label="Compartir">
+        <p data-nueva class="qd-nueva" hidden>Quedada creada. Mándale el enlace a tu grupo:</p>
+        <div class="qd-compartir-fila">
+          <button type="button" data-compartir class="int-boton int-boton-oscuro"><Icono nombre="compartir" tam={20} trazo={2.2} />Compartir</button>
+          <p data-url class="qd-url"></p>
+        </div>
+        <p data-compartir-estado role="status" class="tr-estado"></p>
+      </section>
+
+      <section class="qd-bloque" aria-labelledby="prevision">
+        <h2 id="prevision" class="qd-titulo">La previsión en la ruta</h2>
+        <div class="ru-dos">
+          <div>{RUTAS.map((r) => <MapaRuta id={r.id} />)}</div>
+          <div class="qd-prevision">
+            <p data-respuesta class="qd-respuesta" aria-live="polite"></p>
+            <p data-motivo class="qd-motivo empty:hidden"></p>
+            <p data-datos class="qd-datos empty:hidden"></p>
+            <p data-noche class="qd-noche empty:hidden"></p>
+            <ul data-horas class="qd-horas"></ul>
+            <p data-hora-prevision class="ll-hora-prevision empty:hidden"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="qd-bloque" aria-labelledby="camino">
+        <h2 id="camino" class="qd-titulo">Tu camino hasta la salida</h2>
+        <form data-camino-form class="tr-form">
+          <div class="tr-campos tr-dos">
+            <label class="tr-etiqueta">Sales de
+              <span class="tr-lista">
+                <select name="zona" class="tr-campo">{zonesForPicker().map((z) => <option value={z.id}>{z.name}</option>)}</select>
+                <Icono nombre="abajo" tam={18} trazo={2.4} />
+              </span>
+            </label>
+            <label class="tr-etiqueta">Tardas en llegar
+              <span class="tr-lista">
+                <select name="minutos" class="tr-campo">{LLEGAR_OPCIONES.map((m) => <option value={m} selected={m === 60}>{m < 60 ? `${m} min` : m === 60 ? '1 h' : '1 h 30 min'}</option>)}</select>
+                <Icono nombre="abajo" tam={18} trazo={2.4} />
+              </span>
+            </label>
+          </div>
+        </form>
+        <p data-camino class="qd-camino" aria-live="polite"></p>
+      </section>
+
+      <section data-tuya class="qd-bloque" aria-labelledby="tuya" hidden>
+        <h2 id="tuya" class="qd-titulo">La has creado tú</h2>
+        <p class="int-gris">Si cambias algo, quien abra el enlace lo verá, con lo que había antes.</p>
+        <FormQuedada id="cambiar" boton="Guardar cambios">
+          <button type="button" data-cancelar class="tr-quitar">Cancelar quedada</button>
+        </FormQuedada>
+      </section>
+
+      <p class="qd-pie"><a class="int-enlace" href="/quedadas">Tus quedadas</a> · <button type="button" data-olvidar class="qd-olvidar">Quitar de tus quedadas</button></p>
+    </div>
+  </div>
+
+  <Fragment slot="fuentes">
+    Es una orientación: mira el punto más alto y el más bajo de la ruta a las horas de la quedada, y no sabe si hay obras, nieve
+    o una carretera cortada. Antes de subir a un puerto, consulta el estado de las carreteras.
+    «Orientativo»: a tres o cuatro días vista fallan 6 de cada 10 avisos de lluvia.
+    Previsión de <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
+    (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>).
+    Trazados, © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>.
+  </Fragment>
+</Interior>
+
+<script>
+  import { nowInZone } from '../lib/commute';
+  import { momento } from '../lib/escena';
+  import { offlineStatus, theClock } from '../lib/offline';
+  import { conHora } from '../lib/portada';
+  import { el } from '../lib/render';
+  import { caminoQuedada, CODIGO_RE, cuando, horario, previsionQuedada, textoCambio, textoCompartir, titulo, TZ, type Quedada } from '../lib/quedadas';
+  import { cambiar, claveDe, ErrorApi, hoy, leerForm, mias, olvidar, porQue, prepararForm, recordar, ver } from '../lib/quedadas-web';
+  import { pedirRutas, RUTAS, rutaPorId, type PorRuta } from '../lib/rutas';
+  import { sol } from '../lib/sol';
+  import { cargarPrevision, contextoGuardado } from '../scripts/hoy';
+  import type { PorZona } from '../lib/portada';
+  import type { HourStatus } from '../lib/rules';
+
+  const REFRESCO_QUEDADA_MS = 5 * 60 * 1000;
+  const REFRESCO_MS = 15 * 60 * 1000;
+  const REINTENTO_MS = 60 * 1000;
+  const $ = <T extends HTMLElement>(sel: string, en: ParentNode = document) => en.querySelector<T>(sel)!;
+  const reloj = new Intl.DateTimeFormat('es-ES', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+  const ahora = () => conHora(nowInZone(TZ), location.search);
+
+  const codigo = /^\/q\/([A-Z0-9]+)\/?$/.exec(location.pathname)?.[1] ?? '';
+  let q: Quedada | null = null;
+  /** La quedada que se ve es la guardada: la API no ha contestado */
+  let deGuardada = false;
+  let porRuta: PorRuta | null = null;
+  let rutasEl = 0;
+  let rutasGuardadaEl: number | null = null;
+  let rutasPedidasEl = 0;
+  let rutasFalla = false;
+  let quedadaPedidaEl = 0;
+  let porZona: PorZona | null = null;
+  let zonaPedida = '';
+  /** 404: ni existe ni se vuelve a preguntar */
+  let noExiste = false;
+  /** El formulario de cambiar ya tiene la quedada (no se pisa lo que se está escribiendo) */
+  let formListo = false;
+
+  const camino = $<HTMLFormElement>('[data-camino-form]');
+  const formCambiar = document.getElementById('cambiar') as HTMLFormElement;
+  const { trayecto, zonaLluvia } = contextoGuardado();
+  (camino.elements.namedItem('zona') as HTMLSelectElement).value = trayecto?.salida ?? zonaLluvia.id;
+
+  function aviso(titulo: string, texto = '') {
+    $('[data-aviso]').hidden = !titulo;
+    $('[data-aviso-titulo]').textContent = titulo;
+    $('[data-aviso-texto]').textContent = texto;
+  }
+
+  function cielo() {
+    const a = ahora();
+    const ruta = rutaPorId(q?.ruta) ?? RUTAS[0];
+    document.documentElement.dataset.escena = momento(a.slice(11, 16), sol(a.slice(0, 10), { ...ruta.bajo, timezone: TZ }));
+    const barra = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (barra) barra.content = getComputedStyle(document.documentElement).getPropertyValue('--cielo-arriba').trim();
+  }
+
+  function pintarPrevision() {
+    if (!q) return;
+    const mapa = $(`[data-ruta-mapa="${q.ruta}"]`);
+    const respuesta = $('[data-respuesta]');
+    const poner = (sel: string, t: string) => ($(sel).textContent = t);
+    for (const s of ['[data-motivo]', '[data-datos]', '[data-noche]', '[data-hora-prevision]']) poner(s, '');
+    $('[data-horas]').replaceChildren();
+    delete respuesta.dataset.nota;
+    delete mapa.dataset.nota;
+
+    if (!porRuta) {
+      respuesta.textContent = rutasFalla ? (navigator.onLine ? 'No se ha podido cargar la previsión' : 'Sin conexión') : 'Cargando la previsión…';
+      return;
+    }
+    const p = previsionQuedada(q, porRuta.get(q.ruta) ?? [], ahora());
+    if (p.tipo === 'pasada') return void (respuesta.textContent = 'Esta quedada ya ha pasado');
+    if (p.tipo === 'sin-datos') return void (respuesta.textContent = 'Sin previsión todavía');
+    if (p.tipo === 'pronto') {
+      respuesta.textContent = 'Aún falta';
+      poner('[data-motivo]', `La previsión de la ruta sale cuatro días antes: el ${cuando(p.sale, hoy())}. Vuelve entonces.`);
+      return;
+    }
+    respuesta.textContent = p.respuesta;
+    respuesta.dataset.nota = p.nota;
+    mapa.dataset.nota = p.nota;
+    poner('[data-motivo]', p.motivo);
+    poner('[data-datos]', [p.temperaturas, p.orientativo && 'orientativo: míralo otra vez la víspera'].filter(Boolean).join(' · '));
+    if (p.deNoche) poner('[data-noche]', `El sol se pone a las ${p.puesta.replace(/^0/, '')}: la vuelta será de noche.`);
+    $('[data-horas]').replaceChildren(
+      ...p.horas.map((h) => {
+        const li = el('li', 'qd-hora');
+        li.dataset.nota = h.nota;
+        li.append(el('span', 'qd-hora-h', `${Number(h.hora.slice(0, 2))} h`), el('span', 'qd-hora-texto', h.texto), el('span', 'qd-hora-temp', h.tempC === null ? '' : `${Math.round(h.tempC) || 0}°`));
+        return li;
+      }),
+    );
+    const sinRed = rutasGuardadaEl !== null || !navigator.onLine;
+    poner('[data-hora-prevision]', sinRed ? offlineStatus(rutasEl, Date.now(), TZ) : `Previsión de ${theClock(reloj.format(rutasEl).replace(/^0(\d)/, '$1'))}`);
+  }
+
+  function pintarCamino() {
+    if (!q) return;
+    const zona = (camino.elements.namedItem('zona') as HTMLSelectElement).value;
+    const minutos = Number((camino.elements.namedItem('minutos') as HTMLSelectElement).value);
+    const texto = $('[data-camino]');
+    const horas = porZona?.get(zona);
+    if (zonaPedida !== zona || !horas) {
+      texto.textContent = porZona === null && zonaPedida === zona ? 'Cargando…' : '';
+      return;
+    }
+    const porHora = new Map<string, HourStatus>(horas.map((h) => [h.time, h]));
+    const c = caminoQuedada(q, porHora, minutos, hoy());
+    if (c.tipo === 'pronto') texto.textContent = `La previsión de tu zona sale el ${cuando(c.sale, hoy())}.`;
+    else if (c.tipo === 'sin-datos') texto.textContent = 'Sin previsión de tu zona para esas horas.';
+    else texto.textContent = `Saliendo a las ${c.desde}: ${[`${c.label}${c.detail ? ` (${c.detail})` : ''}`, ...c.extra].join('. ')}.`;
+  }
+
+  function pintar() {
+    cielo();
+    if (!q) return;
+    const h = hoy();
+    const t = titulo(q, h);
+    $('[data-cargando]').hidden = true;
+    $('[data-contenido]').hidden = false;
+    $('[data-titulo]').textContent = t.charAt(0).toUpperCase() + t.slice(1);
+    $('[data-horario]').textContent = horario(q);
+    document.title = `${t} — Quedada — diademoto`;
+    for (const m of document.querySelectorAll<HTMLElement>('[data-ruta-mapa]')) m.hidden = m.dataset.rutaMapa !== q.ruta;
+    document.querySelectorAll<SVGElement>('[data-mapa-ruta]').forEach((g) => g.classList.toggle('elegida', g.dataset.mapaRuta === q!.ruta));
+
+    const cambio = textoCambio(q, h);
+    if (q.cancelada) aviso('Quedada cancelada', 'Quien la creó la ha cancelado.');
+    else if (deGuardada) aviso(navigator.onLine ? 'No se ha podido comprobar si ha cambiado' : 'Sin conexión', 'Es lo último que viste de esta quedada.');
+    else if (cambio) aviso('Ha cambiado', cambio);
+    else aviso('');
+
+    const clave = claveDe(q.codigo);
+    $('[data-tuya]').hidden = !clave;
+    $('[data-olvidar]').hidden = Boolean(clave);
+    $('[data-cancelar]').textContent = q.cancelada ? 'Recuperar quedada' : 'Cancelar quedada';
+    $('[data-url]').textContent = `${location.host}/q/${q.codigo}`;
+    pintarPrevision();
+    pintarCamino();
+  }
+
+  async function cargarQuedada() {
+    quedadaPedidaEl = Date.now();
+    try {
+      q = await ver(codigo);
+      deGuardada = false;
+      recordar(q);
+      if (!formListo && claveDe(q.codigo)) {
+        prepararForm(formCambiar, q);
+        formListo = true;
+      }
+    } catch (err) {
+      if (err instanceof ErrorApi && err.status === 404) {
+        olvidar(codigo);
+        return noEsta();
+      }
+      console.error(err);
+      if (!q) {
+        $('[data-cargando]').textContent = '';
+        aviso('Ahora no se puede cargar la quedada', navigator.onLine ? 'Lo volvemos a probar en un minuto.' : 'Sin conexión. Se carga sola al volver la cobertura.');
+        return;
+      }
+      deGuardada = true;
+    }
+    pintar();
+  }
+
+  function noEsta() {
+    q = null;
+    noExiste = true;
+    $('[data-cargando]').hidden = true;
+    $('[data-contenido]').hidden = true;
+    $('[data-titulo]').textContent = 'No está';
+    $('[data-horario]').textContent = '';
+    aviso('Esta quedada no existe o ya pasó', 'Las quedadas se borran al día siguiente. Revisa el enlace o crea una nueva en Quedadas.');
+    cielo();
+  }
+
+  async function cargarRutas() {
+    rutasPedidasEl = Date.now();
+    try {
+      ({ porRuta, guardadaEl: rutasGuardadaEl } = await pedirRutas());
+      rutasEl = rutasGuardadaEl ?? Date.now();
+      rutasFalla = false;
+    } catch (err) {
+      console.error(err);
+      rutasFalla = true;
+    }
+    pintarPrevision();
+  }
+
+  async function cargarZona() {
+    const zona = (camino.elements.namedItem('zona') as HTMLSelectElement).value;
+    zonaPedida = zona;
+    porZona = null;
+    pintarCamino();
+    try {
+      const r = await cargarPrevision([zona]);
+      if (zonaPedida !== zona) return;
+      porZona = r.porZona;
+    } catch (err) {
+      console.error(err);
+      porZona = new Map();
+    }
+    pintarCamino();
+  }
+
+  if (!CODIGO_RE.test(codigo)) noEsta();
+  else {
+    const guardada = mias().find((m) => m.codigo === codigo);
+    if (guardada) {
+      q = guardada.q;
+      if (guardada.clave) {
+        prepararForm(formCambiar, q);
+        formListo = true;
+      }
+      pintar();
+    }
+    $('[data-nueva]').hidden = !new URLSearchParams(location.search).has('nueva');
+    cargarQuedada();
+    cargarRutas();
+    cargarZona();
+  }
+
+  camino.addEventListener('submit', (e) => e.preventDefault());
+  camino.addEventListener('change', (e) => ((e.target as HTMLSelectElement).name === 'zona' ? cargarZona() : pintarCamino()));
+
+  $('[data-compartir]').addEventListener('click', async () => {
+    if (!q) return;
+    const estado = $('[data-compartir-estado]');
+    const texto = textoCompartir(q, hoy(), `${location.origin}/q/${q.codigo}`);
+    if (navigator.share) {
+      try {
+        // Solo `text` (con el enlace dentro): con `url` aparte, WhatsApp lo pone dos veces
+        await navigator.share({ title: 'Quedada en moto', text: texto });
+        return;
+      } catch (err) {
+        if ((err as Error).name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(texto);
+      estado.textContent = 'Copiado. Pégalo en el grupo.';
+    } catch {
+      estado.textContent = `Copia el enlace: ${location.origin}/q/${q.codigo}`;
+    }
+  });
+
+  formCambiar.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const estado = $('[data-estado]', formCambiar);
+    const clave = q && claveDe(q.codigo);
+    if (!q || !clave) return;
+    const datos = leerForm(formCambiar);
+    if (typeof datos === 'string') return void (estado.textContent = datos);
+    estado.textContent = 'Guardando…';
+    try {
+      q = await cambiar(q.codigo, clave, datos);
+      deGuardada = false;
+      recordar(q);
+      prepararForm(formCambiar, q);
+      estado.textContent = 'Guardado. Quien abra el enlace verá el cambio.';
+      pintar();
+    } catch (err) {
+      console.error(err);
+      estado.textContent = err instanceof ErrorApi && err.status === 403 ? 'Este navegador ya no puede cambiarla.' : porQue(err);
+    }
+  });
+
+  $('[data-cancelar]').addEventListener('click', async () => {
+    const estado = $('[data-estado]', formCambiar);
+    const clave = q && claveDe(q.codigo);
+    if (!q || !clave) return;
+    const cancelar = !q.cancelada;
+    if (cancelar && !confirm('¿Cancelar la quedada? Quien abra el enlace verá que está cancelada.')) return;
+    try {
+      q = await cambiar(q.codigo, clave, { cancelada: cancelar });
+      deGuardada = false;
+      recordar(q);
+      estado.textContent = cancelar ? 'Cancelada. Si cambiáis de idea, puedes recuperarla.' : 'Recuperada.';
+      pintar();
+    } catch (err) {
+      console.error(err);
+      estado.textContent = porQue(err);
+    }
+  });
+
+  $('[data-olvidar]').addEventListener('click', () => {
+    olvidar(codigo);
+    location.assign('/quedadas');
+  });
+
+  const repasar = () => {
+    if (document.hidden || noExiste) return;
+    if (Date.now() - quedadaPedidaEl >= (deGuardada || !q ? REINTENTO_MS : REFRESCO_QUEDADA_MS)) cargarQuedada();
+    if (Date.now() - rutasPedidasEl >= (rutasFalla || rutasGuardadaEl !== null ? REINTENTO_MS : REFRESCO_MS)) cargarRutas();
+    else pintar();
+  };
+  setInterval(repasar, 60_000);
+  document.addEventListener('visibilitychange', repasar);
+  addEventListener('online', repasar);
+</script>

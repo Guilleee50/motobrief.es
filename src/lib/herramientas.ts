@@ -128,10 +128,9 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     nombre: 'Quedadas',
     grupo: 3,
     icono: 'quedadas',
-    estado: 'pronto',
+    estado: 'lista',
     descripcion: 'Comparte una ruta con hora de salida y cada uno ve su previsión.',
-    ruta: null,
-    idea: 'Quedadas',
+    ruta: '/quedadas',
   },
   {
     id: 'mantenimiento',

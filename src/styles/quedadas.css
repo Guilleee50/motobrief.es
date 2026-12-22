@@ -1,0 +1,85 @@
+/*
+ * Quedadas (/quedadas y /q/<código>), 0.40.0. Sin maqueta propia: piezas de las páginas interiores
+ * (interior.css), los campos de Tu trayecto (trayecto.css) y los mapas y colores de Ruta del finde
+ * (rutas.css: data-nota pone --ru-color). Nunca solo color: cada hora dice su texto.
+ */
+.qd-marco { display: flex; flex-direction: column; gap: 28px; max-width: 1000px; }
+.qd-contenido { display: flex; flex-direction: column; gap: 32px; }
+.qd-intro { max-width: 640px; font-size: 18px; line-height: 1.5; }
+.qd-bloque { display: flex; flex-direction: column; gap: 14px; max-width: 1000px; }
+.qd-bloque > .tr-form, .qd-bloque > .qd-lista, .qd-bloque > p, .qd-compartir { max-width: 640px; }
+.qd-titulo { font-size: 24px; font-weight: 600; line-height: 1.2; }
+.qd-volver { color: inherit; text-decoration: none; }
+.qd-volver:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Tus quedadas */
+.qd-lista { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.qd-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--color-raya);
+  color: inherit;
+  text-decoration: none;
+}
+.qd-fila:hover .qd-fila-nombre { text-decoration: underline; text-underline-offset: 3px; }
+.qd-fila-textos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.qd-fila-nombre { font-size: 17px; font-weight: 600; }
+.qd-fila-horas { font-size: 15px; color: var(--color-gris); }
+.qd-fila-marcas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.qd-marca {
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: var(--suave);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.qd-marca-cancelada { background: var(--fondo-probadores); color: var(--texto-probadores); }
+
+/* Compartir */
+.qd-compartir { display: flex; flex-direction: column; gap: 10px; }
+.qd-nueva { font-size: 18px; font-weight: 600; }
+.qd-compartir-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.qd-compartir-fila .int-boton { gap: 8px; }
+.qd-url { font-size: 15px; color: var(--color-gris); overflow-wrap: anywhere; }
+
+/* Previsión */
+.qd-prevision { display: flex; flex-direction: column; gap: 8px; }
+.qd-respuesta { font-size: 24px; font-weight: 600; line-height: 1.2; color: var(--ru-color, inherit); }
+.qd-motivo { font-size: 17px; line-height: 1.45; }
+.qd-datos { font-size: 15px; color: var(--color-gris); }
+.qd-noche { font-size: 16px; font-weight: 600; }
+.qd-horas { display: flex; flex-direction: column; margin: 6px 0 0; padding: 0; list-style: none; }
+.qd-hora {
+  display: grid;
+  grid-template-columns: 3.2em minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 0 9px 12px;
+  border-bottom: 1px solid var(--color-raya);
+  border-left: 4px solid var(--ru-color, var(--color-raya));
+}
+.qd-hora[data-nota='regular'] { border-left-style: dashed; }
+.qd-hora[data-nota='mala'] { border-left-style: dotted; }
+.qd-hora-h { font-weight: 600; font-variant-numeric: tabular-nums; }
+.qd-hora-texto { font-weight: 500; color: var(--ru-color, inherit); }
+.qd-hora-temp { color: var(--color-gris); font-variant-numeric: tabular-nums; }
+.qd-camino { max-width: 640px; font-size: 17px; font-weight: 500; line-height: 1.45; }
+.qd-camino:empty { display: none; }
+
+.qd-pie { font-size: 15px; color: var(--color-gris); }
+.qd-olvidar {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.qd-olvidar[hidden] { display: none; }

@@ -174,10 +174,10 @@ function masLargo(horas: Horas, vale: (h: HourStatus) => boolean): Rato | null {
   }
   return mejor;
 }
-const dura = (r: Rato | null) => (r ? r.hasta - r.desde : 0);
+export const dura = (r: Rato | null) => (r ? r.hasta - r.desde : 0);
 
-/** Lo que pasa ese día, lo peor primero (dos cosas como mucho) */
-function motivo(horas: Horas): string {
+/** Lo que pasa en esas horas, lo peor primero (dos cosas como mucho). También lo usan las quedadas */
+export function motivo(horas: Horas): string {
   const xs: string[] = [];
   const lluvia = spells(horas).find((s) => s.level === 'rain');
   const quizas = spells(horas).find((s) => s.level === 'maybe');
