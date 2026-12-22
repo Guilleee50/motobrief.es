@@ -149,6 +149,8 @@ const alert = (over: Partial<AlertRow> = {}) => ({
   destino: 'barcelona',
   ida_dia: null,
   vuelta_dia: null,
+  antelacion: LEAD_MINUTES,
+  siempre: 0,
   ...over,
 });
 
@@ -172,6 +174,13 @@ test('cuándo: un trayecto pasada la medianoche se avisa la noche antes (con el 
   assert.deepEqual(due, [{ kind: 'ida', day: '2026-12-14', time: '00:20', minutesLeft: 30 }]);
   // Si el lunes no está marcado, nada (aunque el domingo sí lo esté)
   assert.deepEqual(dueTrips(alert({ ida: '00:20', dias: '0000001' }), '2026-12-13T23:50'), []);
+});
+
+test('cuándo: con la antelación de cada uno', () => {
+  const tarde = { ida: '19:50', vuelta: '22:45' };
+  assert.deepEqual(dueTrips(alert({ ...tarde, antelacion: 15 }), '2026-12-07T19:34'), []);
+  assert.equal(dueTrips(alert({ ...tarde, antelacion: 15 }), '2026-12-07T19:35')[0].minutesLeft, 15);
+  assert.equal(dueTrips(alert({ ...tarde, antelacion: 120 }), '2026-12-07T17:50')[0].minutesLeft, 120);
 });
 
 // ---- Qué dice ----
@@ -209,6 +218,14 @@ test('mensaje: lluvia, puede llover, suelo mojado, rachas; seco, nada', () => {
     tripMessage('ida', '08:00', trip({ level: 'rain', rainMm: 2, wind: 'gusts', maxGust: 52 }))!.body,
     'Lluvia en el trayecto: 2 mm. Traje de agua y más distancia de frenado. Rachas de 52 km/h.',
   );
+  // Seco: nada, salvo que se haya pedido
+  assert.equal(tripMessage('ida', '19:50', trip({ minTemp: 9.4 })), null);
+  assert.deepEqual(tripMessage('ida', '19:50', trip({ minTemp: 9.4 }), true), {
+    title: 'Ida a las 19:50: seco',
+    body: 'Ni lluvia, ni suelo mojado, ni rachas. Unos 9 °C.',
+  });
+  assert.equal(tripMessage('ida', '08:00', trip({ level: 'rain', rainMm: 1 }), true)!.title, 'Ida a las 8:00: te mojas');
+  assert.match(testMessage(alert({ antelacion: 90, siempre: 1 })).body, /1 hora y media antes de salir .*esté como esté el tiempo/);
   assert.match(testMessage(alert()).body, /45 minutos antes de salir \(a las 8:00 y a las 18:00, Barcelona\)/);
   assert.match(testMessage(alert({ origen: 'sabadell' })).body, /\(a las 8:00 y a las 18:00, Sabadell ↔ Barcelona\)/);
   // Con dos zonas, dónde está lo peor (si solo está en una)
@@ -312,6 +329,11 @@ test('cambiar las horas vuelve a mirar los trayectos de hoy; revocar borra los a
   assert.equal(listAlerts(db)[0].ida_dia, '2026-12-07', 'la ida no cambia');
   assert.equal(listAlerts(db)[0].vuelta_dia, null, 'la vuelta sí');
   assert.equal(listAlerts(db)[0].dias, '1111111');
+  // Cambiar la antelación, también
+  markChecked(db, sub.endpoint, 'vuelta', '2026-12-07');
+  saveAlert(db, token, sub, { ida: '08:00', vuelta: '19:00', minutos: 30, dias: '1111111', origen: 'barcelona', destino: 'barcelona', antelacion: 30 });
+  assert.equal(listAlerts(db)[0].vuelta_dia, null);
+  markChecked(db, sub.endpoint, 'ida', '2026-12-07');
   // Cambiar de zona: se vuelven a mirar los dos
   markChecked(db, sub.endpoint, 'vuelta', '2026-12-07');
   saveAlert(db, token, sub, { ida: '08:00', vuelta: '19:00', minutos: 30, dias: '1111111', origen: 'sabadell', destino: 'barcelona' });
@@ -365,6 +387,9 @@ test('HTTP: avisos solo con sesión, con datos válidos y a servicios de push co
     { ...good, dias: '11111' },
     { ...good, origen: 'madrid' },
     { ...good, destino: '../../etc' },
+    { ...good, antelacion: 20 },
+    { ...good, antelacion: '30' },
+    { ...good, siempre: 1 },
   ]) {
     assert.equal((await post('/api/beta/avisos', bad)).status, 400, JSON.stringify(bad));
   }
@@ -373,12 +398,17 @@ test('HTTP: avisos solo con sesión, con datos válidos y a servicios de push co
   const save = await post('/api/beta/avisos', good);
   assert.equal(save.status, 200);
   // Sin zonas (navegadores con la página de antes de la 0.13.0): Barcelona
-  const saved = { ida: '08:15', vuelta: '18:00', minutos: 30, dias: '1111100', origen: 'barcelona', destino: 'barcelona' };
+  const saved = { ida: '08:15', vuelta: '18:00', minutos: 30, dias: '1111100', origen: 'barcelona', destino: 'barcelona', antelacion: 45, siempre: false };
   assert.deepEqual(await save.json(), { aviso: saved });
   const again = await fetch(`${base}/api/beta/avisos`, { headers: { cookie } });
   assert.deepEqual(((await again.json()) as { aviso: unknown }).aviso, saved);
   const route = await post('/api/beta/avisos', { ...good, origen: 'terrassa', destino: 'sant-cugat' });
   assert.deepEqual(await route.json(), { aviso: { ...saved, origen: 'terrassa', destino: 'sant-cugat' } });
+  // Antelación y «también si está seco»; al cambiar solo el trayecto (/trayecto) se quedan como estaban
+  const antes = await post('/api/beta/avisos', { ...good, antelacion: 90, siempre: true });
+  assert.deepEqual(await antes.json(), { aviso: { ...saved, antelacion: 90, siempre: true } });
+  const otra = await post('/api/beta/avisos', { ...good, ida: '08:30' });
+  assert.deepEqual(await otra.json(), { aviso: { ...saved, ida: '08:30', antelacion: 90, siempre: true } });
 
   assert.equal((await post('/api/beta/avisos/prueba', {})).status, 200);
   assert.ok(listAlerts(db)[0].prueba);
@@ -423,6 +453,8 @@ test('base de datos de la 0.12 (avisos sin zonas): se actualiza al abrirla y que
   assert.equal(row.origen, 'barcelona');
   assert.equal(row.destino, 'barcelona');
   assert.equal(row.ida, '09:00');
+  assert.equal(row.antelacion, 45);
+  assert.equal(row.siempre, 0);
   db.close();
   // Abrirla otra vez (el otro proceso) no falla
   openDb(path).close();
@@ -433,9 +465,10 @@ test('base de datos de la 0.12 (avisos sin zonas): se actualiza al abrirla y que
 
 test('resumen: horas que se pueden elegir', () => {
   assert.equal(SUMMARY_TIMES[0], '05:00');
-  assert.equal(SUMMARY_TIMES.at(-1), '11:00');
+  assert.equal(SUMMARY_TIMES.at(-1), '22:00');
+  assert.ok(SUMMARY_TIMES.includes('19:15'));
   assert.ok(SUMMARY_TIMES.includes('07:30'));
-  for (const bad of ['04:45', '11:15', '07:10', '7:30', 730, null]) assert.equal(validSummaryTime(bad), false, String(bad));
+  for (const bad of ['04:45', '22:15', '07:10', '7:30', 730, null]) assert.equal(validSummaryTime(bad), false, String(bad));
 });
 
 test('resumen: cuándo toca (los días marcados, a su hora, hasta una hora tarde, una vez)', () => {

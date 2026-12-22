@@ -1,5 +1,5 @@
 ---
-// «Resumen de la mañana» (probadores), con la plantilla de las páginas interiores desde la 0.27.0.
+// «Resumen del día» (hasta la 0.38.0, «de la mañana»; probadores), con la plantilla de las páginas interiores desde la 0.27.0.
 // Está bajo /beta, así que nginx solo la sirve con invitación. A la hora elegida, una notificación
 // con la respuesta de la portada para una zona. Lo envía diademoto-avisos (api/avisos.ts); aquí se
 // activa y se elige hora, zona y días. Campos y días de trayecto.css; la tarjeta, la de «Avísame»
@@ -14,15 +14,15 @@ import { DAY_LABELS } from '../../lib/avisos.ts';
 import { clock, DEFAULT_SUMMARY, SUMMARY_TIMES } from '../../lib/resumen.ts';
 import { zonesForPicker } from '../../lib/zones.ts';
 ---
-<Interior title="Resumen de la mañana — diademoto" noindex>
+<Interior title="Resumen del día — diademoto" noindex>
   <Fragment slot="cabecera">
     <p class="int-antetitulo">Probadores</p>
-    <h1 class="int-titulo">Resumen de la mañana</h1>
+    <h1 class="int-titulo">Resumen del día</h1>
   </Fragment>
 
   <div class="pr-marco">
     <p class="pr-texto pr-grande">
-      Cada mañana, a la hora que elijas, una notificación con la previsión de tu zona: lo mismo que verías al abrir
+      A la hora que elijas, por la mañana o antes de salir, una notificación con la previsión de tu zona: lo mismo que verías al abrir
       diademoto, sin abrirla. Aunque esté seco.
     </p>
 
@@ -64,7 +64,7 @@ import { zonesForPicker } from '../../lib/zones.ts';
       </div>
       <p data-estado class="iv-avisos-estado empty:hidden" aria-live="polite">Comprobando…</p>
       <p class="iv-avisos-nota">
-        Si tienes avisos en «Ida y vuelta» en este dispositivo, el resumen añade cómo pintan tus trayectos de hoy.
+        Si tienes avisos en «Ida y vuelta» en este dispositivo, el resumen añade cómo pintan los trayectos que te queden hoy.
         Para enviártelo, diademoto guarda en el servidor la hora, la zona y los días de este dispositivo. Al
         desactivarlo se borran.
       </p>

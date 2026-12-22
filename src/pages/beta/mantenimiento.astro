@@ -1,15 +1,18 @@
 ---
 // Mantenimiento (0.35.0, probadores): qué le toca a la moto y cuándo. Bajo /beta: nginx solo la sirve
 // con invitación. Lógica en src/lib/mantenimiento.ts; se guarda en este navegador y, con cuenta, la
-// sincroniza Layout. Campos de trayecto.css, tarjetas de probadores.css y lo propio en mantenimiento.css.
+// sincroniza Layout. Los avisos (0.39.0), en src/scripts/avisos-moto.ts. Campos de trayecto.css, tarjetas de probadores.css y lo propio en mantenimiento.css.
 import '../../styles/lluvia.css';
 import '../../styles/trayecto.css';
+import '../../styles/ida-vuelta.css';
 import '../../styles/probadores.css';
 import '../../styles/mantenimiento.css';
 import Interior from '../../layouts/Interior.astro';
 import Icono from '../../components/interfaz/Icono.astro';
 import { MAX_NOMBRE, MAX_TEXTO } from '../../lib/mantenimiento.ts';
 import { GUIAS } from '../../lib/guias-moto.ts';
+import { HORA_MOTO, HORAS_MOTO } from '../../lib/avisos-moto.ts';
+import { clock } from '../../lib/resumen.ts';
 ---
 <Interior title="Mantenimiento — diademoto" noindex>
   <Fragment slot="cabecera">
@@ -56,6 +59,38 @@ import { GUIAS } from '../../lib/guias-moto.ts';
             <button type="submit" class="int-boton int-boton-oscuro">Guardar</button>
           </div>
         </form>
+      </section>
+
+      <section data-avisos class="iv-avisos" aria-labelledby="t-avisos">
+        <div class="iv-avisos-cabeza">
+          <span class="int-icono c-aviso"><Icono nombre="campana" tam={22} trazo={2} /></span>
+          <h2 id="t-avisos" class="iv-avisos-titulo">Avísame</h2>
+        </div>
+        <p class="iv-avisos-texto">
+          Una notificación cuando algo se acerque (un mes y una semana antes) y el día que toque. Lo que se repite cada
+          poco, solo el día que toca. Como mucho, una al día.
+        </p>
+        <label data-avisos-campos class="tr-etiqueta">A qué hora
+          <span class="tr-lista">
+            <select data-avisos-hora class="tr-campo">
+              {HORAS_MOTO.map((h) => <option value={h} selected={h === HORA_MOTO}>{clock(h)}</option>)}
+            </select>
+            <Icono nombre="abajo" tam={18} trazo={2.4} />
+          </span>
+        </label>
+        <div class="iv-avisos-botones">
+          <button data-avisos-activar type="button" hidden class="int-boton int-boton-oscuro">Activar avisos</button>
+          <button data-avisos-prueba type="button" hidden class="int-boton int-boton-borde">Enviar uno de prueba</button>
+          <button data-avisos-quitar type="button" hidden class="iv-quitar">Desactivar</button>
+        </div>
+        <p data-avisos-sin-cuenta hidden class="iv-avisos-estado">
+          Hace falta una cuenta, para que el servidor sepa qué le toca a tu moto. <a class="int-enlace" href="/cuenta">Crear cuenta o entrar</a>
+        </p>
+        <p data-avisos-estado class="iv-avisos-estado empty:hidden" aria-live="polite">Comprobando…</p>
+        <p class="iv-avisos-nota">
+          Lo que va por kilómetros se calcula con tu ritmo: apúntalos de vez en cuando. Cada dispositivo va por
+          separado y, si sales de tu cuenta, dejan de llegar.
+        </p>
       </section>
 
       <details data-ficha class="ma-plegado">
@@ -179,6 +214,7 @@ import { GUIAS } from '../../lib/guias-moto.ts';
   } from '../../lib/mantenimiento';
   import { hayCuenta } from '../../lib/cuenta';
   import { nowInZone } from '../../lib/commute';
+  import { avisosMoto } from '../../scripts/avisos-moto';
   import { el, icono } from '../../lib/render';
   import type { NombreIcono } from '../../components/interfaz/iconos';
 
@@ -444,11 +480,11 @@ import { GUIAS } from '../../lib/guias-moto.ts';
 
     $('otra').hidden = motos.length >= MAX_MOTOS;
     const donde = $('donde');
-    if (hayCuenta(document.cookie)) donde.textContent = 'Se guarda en este navegador y en tu cuenta. No manda avisos: lo ves al entrar aquí.';
+    if (hayCuenta(document.cookie)) donde.textContent = 'Se guarda en este navegador y en tu cuenta.';
     else {
       const enlace = el('a', 'int-enlace', 'crea una cuenta');
       enlace.href = '/cuenta';
-      donde.replaceChildren('Se guarda solo en este navegador, y puede perderse si pasas días sin entrar o cambias de móvil: para tener copia, ', enlace, '. No manda avisos: lo ves al entrar aquí.');
+      donde.replaceChildren('Se guarda solo en este navegador, y puede perderse si pasas días sin entrar o cambias de móvil: para tener copia, ', enlace, '.');
     }
   }
 
@@ -556,6 +592,7 @@ import { GUIAS } from '../../lib/guias-moto.ts';
   conSeguro($<HTMLButtonElement>('de-cero'), () => escribir([], ''));
 
   pintar();
+  avisosMoto($('avisos'));
   // Al volver otro día a la página abierta, las fechas cambian; con un formulario a medias, no
   let pintada = hoy();
   document.addEventListener('visibilitychange', () => {

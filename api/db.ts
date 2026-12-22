@@ -15,12 +15,14 @@
  *   (endpoint y claves que da el navegador), las horas de ida y vuelta, lo que tarda y los
  *   días. Van ligados a la sesión: se borran al desactivarlos, al revocar la invitación o si
  *   el servicio de push dice que la suscripción ya no existe. Los envía api/avisos.ts.
- * - Resumen de la mañana (desde la 0.14.0): igual, con la hora, la zona y los días (tabla
+ * - Resumen del día (desde la 0.14.0): igual, con la hora, la zona y los días (tabla
  *   resumenes, aparte: se puede tener uno sin el otro; el mismo navegador usa la misma suscripción).
  * - Mudanza (0.20.0, de motobrief.es a diademoto.com): desde una sesión del dominio viejo se
  *   pide un código (MOVE_MINUTES minutos, un solo uso) que el dominio nuevo canjea. La sesión
  *   cambia de token y se lleva sus avisos y su resumen: no gasta dispositivo y la cookie vieja
  *   deja de valer. Libera la app (invitaciones.app) para poder instalar la nueva.
+ * - Avisos de Mantenimiento (0.39.0): igual, con la hora (tabla mantenimientos). Las motos se leen de la
+ *   cuenta, así que van ligados también a la sesión de la cuenta: al salir de ella se borran.
  * - Cuentas (0.34.0): en las tablas cuenta*, ver api/cuentas.ts.
  * - Nada más: ni IP, ni navegador, ni email.
  *
@@ -31,6 +33,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { ESQUEMA_CUENTAS } from './cuentas.ts';
+import { LEAD_MINUTES } from '../src/lib/avisos.ts';
+import { MOTO_KEY } from '../src/lib/mantenimiento.ts';
 import { generateVapidKeys, vapidPublicKey } from './push.ts';
 
 export const MAX_DEVICES = 3;
@@ -117,7 +121,9 @@ export function openDb(path: string): DatabaseSync {
       creada     TEXT NOT NULL,
       ida_dia    TEXT,              -- último día (AAAA-MM-DD) cuya ida ya se miró
       vuelta_dia TEXT,
-      prueba     TEXT               -- aviso de prueba pedido, pendiente de enviar
+      prueba     TEXT,              -- aviso de prueba pedido, pendiente de enviar
+      antelacion INTEGER NOT NULL DEFAULT ${LEAD_MINUTES},  -- minutos antes de salir (0.39.0)
+      siempre    INTEGER NOT NULL DEFAULT 0    -- 1: avisar también si está seco (0.39.0)
     );
     CREATE TABLE IF NOT EXISTS resumenes (
       token_hash TEXT PRIMARY KEY REFERENCES sesiones(token_hash) ON DELETE CASCADE,
@@ -161,6 +167,18 @@ export function openDb(path: string): DatabaseSync {
       valor TEXT NOT NULL
     );
     ${ESQUEMA_CUENTAS}
+    CREATE TABLE IF NOT EXISTS mantenimientos (
+      token_hash    TEXT PRIMARY KEY REFERENCES sesiones(token_hash) ON DELETE CASCADE,
+      cuenta_sesion INTEGER NOT NULL REFERENCES cuenta_sesiones(id) ON DELETE CASCADE,
+      endpoint      TEXT NOT NULL UNIQUE,
+      p256dh        TEXT NOT NULL,
+      auth          TEXT NOT NULL,
+      hora          TEXT NOT NULL,              -- HH:MM
+      creada        TEXT NOT NULL,
+      mirado        TEXT,                       -- último día (AAAA-MM-DD) que se miró
+      avisado       TEXT NOT NULL DEFAULT '{}', -- JSON: hasta qué hito se ha avisado de cada tarea
+      prueba        TEXT
+    );
   `);
   // Bases de datos de la 0.6/0.7.0, sin la columna app
   const columns = db.prepare('PRAGMA table_info(invitaciones)').all() as { name: string }[];
@@ -168,10 +186,16 @@ export function openDb(path: string): DatabaseSync {
   // Avisos de antes de la 0.13.0, sin zonas: eran de Barcelona. Dos procesos abren la base de
   // datos a la vez (API y avisos): si el otro ya ha añadido la columna, no pasa nada
   const alertColumns = (db.prepare('PRAGMA table_info(avisos)').all() as { name: string }[]).map((c) => c.name);
-  for (const col of ['origen', 'destino']) {
+  // Y de antes de la 0.39.0, sin antelación: siguen como estaban
+  for (const [col, tipo] of [
+    ['origen', "TEXT NOT NULL DEFAULT 'barcelona'"],
+    ['destino', "TEXT NOT NULL DEFAULT 'barcelona'"],
+    ['antelacion', `INTEGER NOT NULL DEFAULT ${LEAD_MINUTES}`],
+    ['siempre', 'INTEGER NOT NULL DEFAULT 0'],
+  ]) {
     if (alertColumns.includes(col)) continue;
     try {
-      db.exec(`ALTER TABLE avisos ADD COLUMN ${col} TEXT NOT NULL DEFAULT 'barcelona'`);
+      db.exec(`ALTER TABLE avisos ADD COLUMN ${col} ${tipo}`);
     } catch (err) {
       if (!/duplicate column/i.test((err as Error).message)) throw err;
     }
@@ -316,6 +340,7 @@ export function acceptMove(db: DatabaseSync, codigo: string, currentToken: strin
     );
     db.prepare('UPDATE avisos SET token_hash = ? WHERE token_hash = ?').run(hash, row.token_hash);
     db.prepare('UPDATE resumenes SET token_hash = ? WHERE token_hash = ?').run(hash, row.token_hash);
+    db.prepare('UPDATE mantenimientos SET token_hash = ? WHERE token_hash = ?').run(hash, row.token_hash);
     db.prepare('DELETE FROM sesiones WHERE token_hash = ?').run(row.token_hash);
     db.prepare('UPDATE invitaciones SET app = NULL WHERE numero = ?').run(row.numero);
     db.exec('COMMIT');
@@ -371,9 +396,14 @@ export interface AlertSettings {
   /** Zonas de salida y llegada (ids de src/lib/zones.ts) */
   origen: string;
   destino: string;
+  /** Minutos antes de salir */
+  antelacion: number;
+  /** Avisar también si está seco */
+  siempre: boolean;
 }
 
-export interface AlertRow extends AlertSettings {
+export interface AlertRow extends Omit<AlertSettings, 'siempre'> {
+  siempre: number;
   token_hash: string;
   endpoint: string;
   p256dh: string;
@@ -395,38 +425,46 @@ export function vapidKeys(db: DatabaseSync): { privateJwk: string; publicKey: st
 /** Lo que tiene activado la sesión, o null */
 export function alertFor(db: DatabaseSync, token: string): AlertSettings | null {
   const row = db
-    .prepare('SELECT ida, vuelta, minutos, dias, origen, destino FROM avisos WHERE token_hash = ?')
+    .prepare('SELECT ida, vuelta, minutos, dias, origen, destino, antelacion, siempre FROM avisos WHERE token_hash = ?')
     .get(sessionHash(token)) as AlertSettings | undefined;
-  return row ? { ...row } : null;
+  return row ? { ...row, siempre: Boolean(row.siempre) } : null;
 }
 
 /**
  * Activa o actualiza los avisos de una sesión. Si el mismo endpoint estaba en otra sesión (p. ej.
- * el mismo navegador con otra invitación), pasa a esta. Si cambian las horas o las zonas, se
- * vuelven a mirar los trayectos de hoy.
+ * el mismo navegador con otra invitación), pasa a esta. Si cambia algo de lo que
+ * depende el aviso (horas, zonas, antelación...), se vuelven a mirar los trayectos de hoy. Sin
+ * antelación o sin `siempre`, se queda lo que hubiera.
  */
 export function saveAlert(
   db: DatabaseSync,
   token: string,
   sub: { endpoint: string; p256dh: string; auth: string },
-  settings: AlertSettings,
+  settings: Omit<AlertSettings, 'antelacion' | 'siempre'> & Partial<Pick<AlertSettings, 'antelacion' | 'siempre'>>,
 ): void {
   const hash = sessionHash(token);
+  const antes = alertFor(db, token);
+  const antelacion = settings.antelacion ?? antes?.antelacion ?? LEAD_MINUTES;
+  const siempre = Number(settings.siempre ?? antes?.siempre ?? false);
   db.prepare('DELETE FROM avisos WHERE endpoint = ? AND token_hash <> ?').run(sub.endpoint, hash);
   db.prepare(
-    `INSERT INTO avisos (token_hash, endpoint, p256dh, auth, ida, vuelta, minutos, dias, origen, destino, creada)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO avisos (token_hash, endpoint, p256dh, auth, ida, vuelta, minutos, dias, origen, destino, creada, antelacion, siempre)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (token_hash) DO UPDATE SET
        endpoint = excluded.endpoint, p256dh = excluded.p256dh, auth = excluded.auth,
        ida_dia    = CASE WHEN ida    = excluded.ida    AND minutos = excluded.minutos
-                          AND origen = excluded.origen AND destino = excluded.destino THEN ida_dia    END,
+                          AND origen = excluded.origen AND destino = excluded.destino
+                          AND antelacion = excluded.antelacion AND siempre = excluded.siempre THEN ida_dia    END,
        vuelta_dia = CASE WHEN vuelta = excluded.vuelta AND minutos = excluded.minutos
-                          AND origen = excluded.origen AND destino = excluded.destino THEN vuelta_dia END,
+                          AND origen = excluded.origen AND destino = excluded.destino
+                          AND antelacion = excluded.antelacion AND siempre = excluded.siempre THEN vuelta_dia END,
        ida = excluded.ida, vuelta = excluded.vuelta, minutos = excluded.minutos, dias = excluded.dias,
-       origen = excluded.origen, destino = excluded.destino`,
+       origen = excluded.origen, destino = excluded.destino,
+       antelacion = excluded.antelacion, siempre = excluded.siempre`,
   ).run(
     hash, sub.endpoint, sub.p256dh, sub.auth,
     settings.ida, settings.vuelta, settings.minutos, settings.dias, settings.origen, settings.destino, nowIso(),
+    antelacion, siempre,
   );
 }
 
@@ -452,10 +490,11 @@ export function clearTest(db: DatabaseSync, endpoint: string): void {
   db.prepare('UPDATE avisos SET prueba = NULL WHERE endpoint = ?').run(endpoint);
 }
 
-/** La suscripción ya no existe (el servicio de push respondió 404/410): fuera avisos y resumen */
+/** La suscripción ya no existe (el servicio de push respondió 404/410): fuera avisos, resumen y los de Mantenimiento */
 export function deleteEndpoint(db: DatabaseSync, endpoint: string): void {
   db.prepare('DELETE FROM avisos WHERE endpoint = ?').run(endpoint);
   db.prepare('DELETE FROM resumenes WHERE endpoint = ?').run(endpoint);
+  db.prepare('DELETE FROM mantenimientos WHERE endpoint = ?').run(endpoint);
 }
 
 /** Cuántos dispositivos tienen avisos, por invitación (para cli.ts lista) */
@@ -466,7 +505,7 @@ export function alertCounts(db: DatabaseSync): Map<number, number> {
   return new Map(rows.map((r) => [r.numero, r.n]));
 }
 
-// ---- Resumen de la mañana ----
+// ---- Resumen del día ----
 
 export interface SummarySettings {
   hora: string;
@@ -538,4 +577,68 @@ export function summaryCounts(db: DatabaseSync): Map<number, number> {
     .prepare('SELECT s.numero, count(*) AS n FROM resumenes r JOIN sesiones s USING (token_hash) GROUP BY s.numero')
     .all() as { numero: number; n: number }[];
   return new Map(rows.map((r) => [r.numero, r.n]));
+}
+
+// ---- Avisos de Mantenimiento (0.39.0) ----
+
+export interface MotoRow {
+  token_hash: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  hora: string;
+  mirado: string | null;
+  avisado: string;
+  prueba: string | null;
+  /** Lo guardado en la cuenta (MOTO_KEY), o null */
+  motos: string | null;
+}
+
+export function motoAvisosDe(db: DatabaseSync, token: string): { hora: string } | null {
+  const row = db.prepare('SELECT hora FROM mantenimientos WHERE token_hash = ?').get(sessionHash(token)) as { hora: string } | undefined;
+  return row ? { ...row } : null;
+}
+
+/** Activa o actualiza los de una sesión (como saveSummary). Lo ya avisado se conserva al cambiar de hora */
+export function guardarMotoAvisos(
+  db: DatabaseSync,
+  token: string,
+  cuentaSesion: number,
+  sub: { endpoint: string; p256dh: string; auth: string },
+  hora: string,
+): void {
+  const hash = sessionHash(token);
+  db.prepare('DELETE FROM mantenimientos WHERE endpoint = ? AND token_hash <> ?').run(sub.endpoint, hash);
+  db.prepare(
+    `INSERT INTO mantenimientos (token_hash, cuenta_sesion, endpoint, p256dh, auth, hora, creada)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (token_hash) DO UPDATE SET
+       cuenta_sesion = excluded.cuenta_sesion, endpoint = excluded.endpoint, p256dh = excluded.p256dh,
+       auth = excluded.auth, mirado = CASE WHEN hora = excluded.hora THEN mirado END, hora = excluded.hora`,
+  ).run(hash, cuentaSesion, sub.endpoint, sub.p256dh, sub.auth, hora, nowIso());
+}
+
+export function quitarMotoAvisos(db: DatabaseSync, token: string): void {
+  db.prepare('DELETE FROM mantenimientos WHERE token_hash = ?').run(sessionHash(token));
+}
+
+export function pedirPruebaMoto(db: DatabaseSync, token: string): boolean {
+  return Number(db.prepare('UPDATE mantenimientos SET prueba = ? WHERE token_hash = ?').run(nowIso(), sessionHash(token)).changes) > 0;
+}
+
+export function listMotoAvisos(db: DatabaseSync): MotoRow[] {
+  return db
+    .prepare(
+      `SELECT m.*, d.valor AS motos FROM mantenimientos m JOIN cuenta_sesiones s ON s.id = m.cuenta_sesion
+       LEFT JOIN cuenta_datos d ON d.cuenta = s.cuenta AND d.clave = ?`,
+    )
+    .all(MOTO_KEY) as unknown as MotoRow[];
+}
+
+export function marcarMoto(db: DatabaseSync, endpoint: string, dia: string, avisado: string): void {
+  db.prepare('UPDATE mantenimientos SET mirado = ?, avisado = ? WHERE endpoint = ?').run(dia, avisado, endpoint);
+}
+
+export function quitarPruebaMoto(db: DatabaseSync, endpoint: string): void {
+  db.prepare('UPDATE mantenimientos SET prueba = NULL WHERE endpoint = ?').run(endpoint);
 }

@@ -13,7 +13,7 @@ import '../styles/ida-vuelta.css';
 import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
 import { DEFAULT_SPAN } from '../lib/commute.ts';
-import { DAY_LABELS, LEAD_MINUTES } from '../lib/avisos.ts';
+import { ANTELACIONES, DAY_LABELS, LEAD_MINUTES } from '../lib/avisos.ts';
 import { zonesForPicker } from '../lib/zones.ts';
 import { TIEMPO } from '../scripts/dibujos';
 
@@ -71,9 +71,21 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
       <h2 id="avisos-titulo" class="iv-avisos-titulo">Avísame</h2>
     </div>
     <p class="iv-avisos-texto">
-      Una notificación {LEAD_MINUTES} minutos antes de la ida y de la vuelta si va a llover, el suelo está mojado,
-      hay rachas o puede haber hielo. Si está seco, no te molesta.
+      Una notificación antes de la ida y otra antes de la vuelta si va a llover, el suelo está mojado, hay rachas o
+      puede haber hielo. Tú eliges con cuánto tiempo.
     </p>
+    <div data-avisos-cuando class="iv-cuando">
+      <label class="tr-etiqueta">Cuánto antes de salir
+        <span class="tr-lista">
+          <select data-avisos-antelacion class="tr-campo">
+            {ANTELACIONES.map(([min, texto]) => <option value={min} selected={min === LEAD_MINUTES}>{texto}</option>)}
+          </select>
+          <Icono nombre="abajo" tam={18} trazo={2.4} />
+        </span>
+      </label>
+      <p data-avisos-horas class="iv-avisos-nota empty:hidden"></p>
+      <label class="iv-casilla"><input data-avisos-siempre type="checkbox" />Avísame también si está seco</label>
+    </div>
     <fieldset data-avisos-dias class="tr-dias">
       <legend class="tr-etiqueta">Qué días</legend>
       <div class="tr-dias-lista">
@@ -91,8 +103,8 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
     </div>
     <p data-avisos-estado class="iv-avisos-estado empty:hidden" aria-live="polite">Comprobando…</p>
     <p class="iv-avisos-nota">
-      Para avisarte, diademoto guarda en el servidor las horas, lo que tardas, las zonas y los días de este dispositivo. Al
-      desactivarlos se borran. Cada dispositivo va por separado: si los activas en dos, te llegan a los dos.
+      Para avisarte, diademoto guarda en el servidor las horas, lo que tardas, las zonas, los días y con cuánto tiempo
+      avisar a este dispositivo. Al desactivarlos se borran. Cada dispositivo va por separado: si los activas en dos, te llegan a los dos.
     </p>
   </section>
 
@@ -102,7 +114,7 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
       <h2 id="avisos-invitacion-titulo" class="iv-avisos-titulo">Avísame</h2>
     </div>
     <p class="iv-avisos-texto">
-      Una notificación {LEAD_MINUTES} minutos antes de cada trayecto, solo si hace falta. De momento, para probadores.
+      Una notificación antes de cada trayecto, con el tiempo que tú elijas. De momento, para probadores.
     </p>
     <p class="iv-avisos-nota">¿Tienes invitación? Entra desde <a class="int-enlace" href="/beta">Probadores</a>.</p>
   </section>
@@ -367,6 +379,8 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
     off: alertsBox.querySelector<HTMLButtonElement>('[data-avisos-quitar]')!,
   };
   const alertStatus = alertsBox.querySelector<HTMLElement>('[data-avisos-estado]')!;
+  const antelacion = alertsBox.querySelector<HTMLSelectElement>('[data-avisos-antelacion]')!;
+  const siempre = alertsBox.querySelector<HTMLInputElement>('[data-avisos-siempre]')!;
   const dayInputs = [...alertsBox.querySelectorAll<HTMLInputElement>('[data-avisos-dias] input')];
   let vapidKey = '';
   let subscription: PushSubscription | null = null;
@@ -375,6 +389,17 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   const alertDays = () => dayInputs.map((d) => (d.checked ? '1' : '0')).join('');
   function setDays(d: string) {
     dayInputs.forEach((input, i) => (input.checked = d[i] === '1'));
+  }
+  /** «Te avisará a las 19:05 y a las 22:00» */
+  function pintarHoras() {
+    if (!trayecto) return;
+    const aviso = (salida: string) => {
+      const [h, m] = salida.split(':').map(Number);
+      const t = (h * 60 + m - Number(antelacion.value) + 1440) % 1440;
+      const texto = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+      return `${texto.startsWith('1:') ? 'a la' : 'a las'} ${texto}`;
+    };
+    $('[data-avisos-horas]').textContent = `Con tu trayecto, ${aviso(trayecto.ida)} y ${aviso(trayecto.vuelta)}.`;
   }
   function showAlerts(active: boolean, status: string) {
     alertButtons.on.hidden = active;
@@ -385,7 +410,7 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   /** Sin avisos posibles: ni botones ni días */
   function noAlerts(status: string) {
     Object.values(alertButtons).forEach((b) => (b.hidden = true));
-    alertsBox.querySelector<HTMLElement>('[data-avisos-dias]')!.hidden = true;
+    for (const x of ['dias', 'cuando']) alertsBox.querySelector<HTMLElement>(`[data-avisos-${x}]`)!.hidden = true;
     alertStatus.textContent = status;
   }
 
@@ -400,6 +425,7 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
     // sin avisos activos siempre salía L-V)
     const guardados = get(KEYS.dias);
     setDays(trayecto?.dias ?? (validDays(guardados) ? guardados : DEFAULT_DAYS));
+    pintarHoras();
     if (support === 'ios-instalar') {
       return noAlerts(
         'En iPhone y iPad, los avisos solo llegan con diademoto instalada: en Safari, Compartir → «Añadir a pantalla de inicio», ábrela desde allí, entra con tu código para la app (en Probadores) y actívalos en esta página.',
@@ -412,6 +438,9 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
       subscription = await reg.pushManager.getSubscription();
       if (aviso && subscription) {
         setDays(aviso.dias);
+        antelacion.value = String(aviso.antelacion);
+        siempre.checked = aviso.siempre;
+        pintarHoras();
         showAlerts(true, 'Activados en este dispositivo.');
       } else {
         showAlerts(false, Notification.permission === 'denied' ? blockedText : '');
@@ -436,7 +465,7 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
       alertStatus.textContent = 'Marca al menos un día.';
       return false;
     }
-    await saveAlerts(subscription!, c, alertDays());
+    await saveAlerts(subscription!, c, alertDays(), { antelacion: Number(antelacion.value), siempre: siempre.checked });
     return true;
   }
 
@@ -458,6 +487,11 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
       set(KEYS.dias, alertDays());
       saveTrip();
     }
+    syncAlertsSoon();
+  });
+
+  alertsBox.querySelector('[data-avisos-cuando]')!.addEventListener('change', () => {
+    pintarHoras();
     syncAlertsSoon();
   });
 
@@ -498,7 +532,7 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   alertButtons.off.addEventListener('click', async () => {
     alertButtons.off.disabled = true;
     try {
-      // Sin anular la suscripción del navegador: el resumen de la mañana usa la misma
+      // Sin anular la suscripción del navegador: el resumen y Mantenimiento usan la misma
       await removeAlerts();
       showAlerts(false, 'Desactivados. Lo guardado en el servidor se ha borrado.');
     } catch (err) {
