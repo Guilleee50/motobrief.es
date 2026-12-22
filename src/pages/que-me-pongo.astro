@@ -1,0 +1,193 @@
+---
+// «Qué me pongo hoy» (0.31.0): la ropa para tu trayecto (o, sin él, para la mañana y la tarde de tu
+// zona), hoy y mañana. La lógica, en src/lib/ropa.ts; las tarjetas son las de Lluvia. Abierta a todo
+// el mundo: «friolero / normal / caluroso» se queda en el navegador.
+import '../styles/lluvia.css';
+import '../styles/ida-vuelta.css';
+import '../styles/ropa.css';
+import Interior from '../layouts/Interior.astro';
+import Icono from '../components/interfaz/Icono.astro';
+import { MARGEN, SENSIBILIDADES } from '../lib/ropa.ts';
+import { TIEMPO } from '../scripts/dibujos';
+
+const volver = '/trayecto?volver=/que-me-pongo';
+---
+<Interior
+  title="Qué me pongo hoy para ir en moto — diademoto"
+  description="Qué ropa llevar hoy y mañana en moto por Barcelona y alrededores: chaqueta, guantes, pantalón y traje de agua según la temperatura, la lluvia y el viento de tu trayecto. Gratis y sin cuentas."
+>
+  <img slot="dibujo" data-dibujo class="int-dibujo" src={TIEMPO.dia} alt="" width="480" height="480" hidden />
+  <Fragment slot="cabecera">
+    <p class="int-antetitulo">Qué me pongo hoy</p>
+    <h1 id="respuesta" data-titular class="int-titulo"><span class="hueco" aria-hidden="true"></span><span class="sr-only">Qué me pongo para ir en moto</span></h1>
+  </Fragment>
+
+  <section class="ll-arriba" aria-labelledby="respuesta">
+    <p data-detalle class="ll-consejo empty:hidden"></p>
+    <noscript><p>Hace falta JavaScript para ver la previsión.</p></noscript>
+    <p data-respuesta-hora class="ll-hora-prevision empty:hidden" aria-live="polite"></p>
+  </section>
+
+  <form data-frio>
+    <fieldset class="ro-frio">
+      <legend>¿Cómo llevas el frío?</legend>
+      <div class="iv-modos">
+        {SENSIBILIDADES.map((s) => (
+          <label><input class="sr-only" type="radio" name="frio" value={s.id} checked={s.id === 'normal'} />{s.nombre}</label>
+        ))}
+      </div>
+    </fieldset>
+  </form>
+
+  <section aria-label="Hoy y mañana" class="iv-porque">
+    <div data-dias class="ll-dias ro-dias"><p class="int-gris">Cargando la previsión…</p></div>
+    <a href={volver} class="iv-cambiar"><Icono nombre="trayecto" tam={18} /><span data-ruta>Pon tu trayecto</span></a>
+  </section>
+
+  <a href="/ida-y-vuelta" class="ll-ida iv-lluvia">
+    <span class="int-icono c-ida"><Icono nombre="ida-y-vuelta" tam={24} trazo={2} /></span>
+    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span class="ll-ida-titulo">Ida y vuelta</span>
+      <span class="ll-ida-texto">¿Te mojas al ir o al volver?</span>
+    </span>
+  </a>
+
+  <Fragment slot="fuentes">
+    Es una orientación: los cortes de temperatura son un criterio nuestro y cada uno lleva el frío a su manera.
+    «Friolero» y «Caluroso» los mueven {MARGEN.caluroso} grados. Previsión de
+    <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
+    (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
+    modelo AROME de Météo-France.
+  </Fragment>
+</Interior>
+
+<script>
+  import { nowInZone } from '../lib/commute';
+  import { escena, momento } from '../lib/escena';
+  import { offlineStatus, theClock } from '../lib/offline';
+  import { conHora, esNoche, rutaTrayecto, zonasNecesarias, type PorZona } from '../lib/portada';
+  import { el, listaFilas, sinCorte } from '../lib/render';
+  import { consejoRopa, diasRopa, leerSensibilidad, respuestaRopa, SENSIBILIDAD_KEY, type DiaRopa } from '../lib/ropa';
+  import { sol } from '../lib/sol';
+  import { dayLabel } from '../lib/time';
+  import { TOMORROW_NOTE } from '../lib/view';
+  import { zoneById } from '../lib/zones';
+  import { TIEMPO } from '../scripts/dibujos';
+  import { cargarPrevision, contextoGuardado } from '../scripts/hoy';
+
+  const REFRESCO_MS = 15 * 60 * 1000;
+  /** Sin conexión (o si falla), cada cuánto se reintenta */
+  const REINTENTO_MS = 60 * 1000;
+
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const storage = (() => {
+    try {
+      return localStorage;
+    } catch {
+      return null; // bloqueado: lo elegido vale para esta visita
+    }
+  })();
+  const { trayecto, zonaLluvia } = contextoGuardado();
+  const zona = (trayecto && zoneById(trayecto.salida)) || zonaLluvia;
+  const reloj = new Intl.DateTimeFormat('es-ES', { timeZone: zona.timezone, hour: '2-digit', minute: '2-digit' });
+  const ahora = () => conHora(nowInZone(zona.timezone), location.search);
+
+  let frio = leerSensibilidad(storage?.getItem(SENSIBILIDAD_KEY) ?? null);
+  let porZona: PorZona | null = null;
+  let guardadaEl: number | null = null;
+  let llegoEl = 0;
+  let pedidoEl = 0;
+  let falla = false;
+
+  /** El paisaje, como en Ida y vuelta: la hora y, con previsión, la lluvia y el dibujo */
+  function pintarCielo(a: string) {
+    const dibujo = $<HTMLImageElement>('[data-dibujo]');
+    let paleta: string = momento(a.slice(11, 16), sol(a.slice(0, 10), zona));
+    dibujo.hidden = true;
+    const horas = porZona?.get(zona.id);
+    if (horas) {
+      try {
+        const e = escena(horas, zona, a);
+        paleta = e.paleta;
+        if (dibujo.getAttribute('src') !== TIEMPO[e.dibujo]) dibujo.src = TIEMPO[e.dibujo];
+        dibujo.hidden = false;
+      } catch {
+        // La copia guardada ya no llega a la hora actual: solo la hora
+      }
+    }
+    document.documentElement.dataset.escena = paleta;
+    const barra = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (barra) barra.content = getComputedStyle(document.documentElement).getPropertyValue('--cielo-arriba').trim();
+  }
+
+  function tarjeta(d: DiaRopa): HTMLElement {
+    const c = consejoRopa(d, frio);
+    const section = el('section', 'll-tarjeta');
+    const h2 = el('h2', 'll-tarjeta-titulo', d.title);
+    h2.id = `ropa-${d.day}`;
+    section.setAttribute('aria-labelledby', h2.id);
+    const cabeza = el('div');
+    cabeza.append(h2, el('p', 'll-tarjeta-fecha', dayLabel(d.day)));
+    if (d.title === 'Mañana') cabeza.append(el('p', 'll-nota', TOMORROW_NOTE));
+    section.append(cabeza);
+    if (c) section.append(el('p', 'iv-frase', sinCorte(c.detalle)), listaFilas(c.filas));
+    else section.append(el('p', 'iv-frase', 'Sin previsión todavía'));
+    return section;
+  }
+
+  function pintar() {
+    const a = ahora();
+    pintarCielo(a);
+    if (!porZona) {
+      if (!falla) return;
+      const sinRed = !navigator.onLine;
+      $('[data-titular]').textContent = sinRed ? 'Sin conexión' : 'Sin datos';
+      $('[data-dias]').replaceChildren(
+        el('p', 'int-gris', sinRed ? 'No hay previsión guardada de tus zonas. Se carga sola al volver la cobertura.' : 'No se ha podido cargar la previsión. Lo volvemos a probar en un minuto.'),
+      );
+      return;
+    }
+    const dias = diasRopa(porZona, a, trayecto, zona.id);
+    $('[data-titular]').textContent = respuestaRopa(dias, frio, esNoche(a, trayecto)).texto;
+    $('[data-detalle]').textContent = trayecto ? '' : `En ${zona.name}, por la mañana y por la tarde. Con tu trayecto, a tus horas.`;
+    const sinRed = guardadaEl !== null || !navigator.onLine;
+    $('[data-respuesta-hora]').textContent = sinRed
+      ? offlineStatus(llegoEl, Date.now(), zona.timezone)
+      : `Previsión de ${theClock(reloj.format(llegoEl).replace(/^0(\d)/, '$1'))}`;
+    $('[data-dias]').replaceChildren(...dias.map(tarjeta));
+  }
+
+  async function cargar() {
+    pedidoEl = Date.now();
+    try {
+      ({ porZona, guardadaEl } = await cargarPrevision(zonasNecesarias(trayecto, zona)));
+      llegoEl = guardadaEl ?? Date.now();
+      falla = false;
+    } catch (err) {
+      console.error(err);
+      falla = true;
+    }
+    pintar();
+  }
+
+  if (trayecto) $('[data-ruta]').textContent = `${rutaTrayecto(trayecto)} · Cambiar trayecto`;
+  const form = $<HTMLFormElement>('[data-frio]');
+  form.querySelector<HTMLInputElement>(`input[value="${frio}"]`)!.checked = true;
+  form.addEventListener('submit', (e) => e.preventDefault());
+  form.addEventListener('change', () => {
+    frio = leerSensibilidad(new FormData(form).get('frio') as string);
+    storage?.setItem(SENSIBILIDAD_KEY, frio);
+    pintar();
+  });
+
+  pintar();
+  cargar();
+  const repasar = () => {
+    if (document.hidden) return;
+    if (Date.now() - pedidoEl >= (falla || guardadaEl !== null ? REINTENTO_MS : REFRESCO_MS)) cargar();
+    else pintar();
+  };
+  setInterval(repasar, 60_000);
+  document.addEventListener('visibilitychange', repasar);
+  addEventListener('online', cargar);
+</script>

@@ -71,10 +71,9 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     nombre: 'Qué me pongo',
     grupo: 1,
     icono: 'ropa',
-    estado: 'pronto',
+    estado: 'lista',
     descripcion: 'La ropa para tu trayecto según la temperatura, la lluvia y el viento.',
-    ruta: null,
-    idea: 'Qué me pongo hoy',
+    ruta: '/que-me-pongo',
   },
   {
     id: 'trafico',

@@ -7,6 +7,13 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.31.0 — 2026-12-22
+
+- **Nueva herramienta: Qué me pongo hoy.** Chaqueta, guantes, pantalón y lo que haga falta contra el frío o la lluvia, para tu trayecto de hoy y de mañana. También te dice qué te sobrará o qué te faltará a la vuelta.
+- Con 10° o menos, cuánto frío se siente en marcha.
+- ¿Friolero o caluroso? Elígelo y la ropa cambia. Se queda en tu navegador.
+- Sin trayecto, la mañana y la tarde de tu zona. Sale en la portada y funciona sin conexión.
+
 ## 0.30.1 — 2026-12-22
 
 - En iPhone, las horas de Tu trayecto y de «Una franja» ya no se montan una sobre otra ni se salen del recuadro.

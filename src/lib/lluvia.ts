@@ -23,9 +23,10 @@ export interface Trozo {
 }
 
 export interface FilaDia {
-  tono: Tono;
+  /** Clase c-* del círculo (interior.css); «ropa» e «ida», en Qué me pongo */
+  tono: Tono | 'ropa' | 'ida' | 'frio' | 'fuertes';
   /** Icono (src/components/interfaz/iconos.ts); reloj, en Ida y vuelta, si la previsión no llega */
-  icono: 'gota' | 'puede-llover' | 'suelo-mojado' | 'sol' | 'rachas' | 'helada' | 'reloj';
+  icono: 'gota' | 'puede-llover' | 'suelo-mojado' | 'sol' | 'rachas' | 'helada' | 'reloj' | 'ropa' | 'guantes' | 'pantalon' | 'termometro';
   /** Sin datos: círculo gris (Ida y vuelta) */
   apagada?: boolean;
   titulo: string;

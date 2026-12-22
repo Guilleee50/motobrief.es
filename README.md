@@ -66,7 +66,7 @@ Diseño «opción H» (paisaje, hoja y pollito). Estática: `public/portada.js` 
 
 - **Momento del día** (`src/lib/escena.ts`, `sol.ts`): `dia`, `atardecer`, `noche` o `lluvia` (solo si hoy el nivel es `rain`). Los colores de cada uno, en `paisaje.css` (compartido con las páginas interiores); la barra del sistema toma `--cielo-arriba`.
 - **Zona**: la elegida; si no hay, la salida del trayecto. «Tu trayecto» está en el mismo selector.
-- **Filas** (`filasPortada` en `src/lib/portada.ts`): solo lo que funciona. Rachas y frío, solo cuando los hay; Ida y vuelta, siempre (sin trayecto, «Pon tu trayecto»).
+- **Filas** (`filasPortada` en `src/lib/portada.ts`): solo lo que funciona. Rachas y frío, solo cuando los hay; Ida y vuelta (sin trayecto, «Pon tu trayecto») y Qué me pongo, siempre.
 - **Estados**: cargando, sin conexión o datos de más de 1 h (aviso con su hora), y fuente caída («Sin datos»).
 - **Tamaños**: todo el paisaje se mide en `--k`, un píxel de la maqueta en esa pantalla. Tres disposiciones por la forma de la pantalla: hoja (vertical y estrecha), lista debajo (vertical desde 700 px) y lista al lado (apaisada desde 560 px). La condición de la hoja está en `portada.css` y en `HAY_HOJA` de `src/scripts/hoja.ts`: `tests/hoja.test.ts` comprueba que coinciden.
 - **Pollito**: con gorro del 1 de diciembre al 6 de enero.
@@ -86,6 +86,7 @@ Diseño en el lienzo «III1 pulida» (aspecto) y «III1 revisada» (estados); pl
 
 - **Tu trayecto** (`/trayecto`, `dm-trayecto` en `localStorage`): la única fuente de salida, llegada, horas, minutos y días. La primera vez se rellena con `mb-ida-vuelta` y `mb-avisos-dias`; las claves viejas se siguen escribiendo (`guardarTrayecto`) y nunca se borran. «Quitar mi trayecto» guarda `ninguno`. Si el dispositivo tiene avisos, guardar los actualiza en la API. Va en `MOVE_KEYS` de la mudanza.
 - **Páginas de herramienta**: desde la 0.25.0 todas usan la plantilla interior (ver «Páginas interiores»); la de la 0.21.0 (`Herramienta.astro`, con grupo, «Atención» y vecinas) se ha quitado. `/ida-y-vuelta` es para todos desde la 0.30.0 (`/beta/ida-y-vuelta` redirige); solo su bloque de avisos es para probadores.
+- **Qué me pongo hoy** (0.31.0, `/que-me-pongo`, `lib/ropa.ts`): la ropa según la temperatura más baja de cada viaje. Cortes en `NIVELES` (5, 10, 15, 20 y 25°; criterio nuestro, aprobado el 2026-12-22, no medido); «friolero / caluroso» los mueve 3° (`dm-ropa`, solo en el navegador). Sin trayecto, la zona de 7 a 14 y de 14 a 20 h.
 - **Herramienta nueva**: añadirla a `HERRAMIENTAS` (y quitar su idea de «Pronto» en `ROADMAP.md`), su icono en `iconos.ts`, su respuesta en `estadoHerramienta` y su página con `Interior.astro`.
 - Reglas de acabado: esquinas de 12 y 20 px, sin bordes de color en tarjetas, como mucho una etiqueta por fila, mayúsculas espaciadas solo en títulos de grupo, nada discontinuo, espacio duro entre número y unidad, naranja solo para «Atención».
 

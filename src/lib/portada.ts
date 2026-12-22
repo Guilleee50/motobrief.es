@@ -14,6 +14,7 @@ import { selectView } from './view.ts';
 import { range, verdict, type Verdict } from './verdict.ts';
 import { spells, type HourStatus } from './rules.ts';
 import { dayOf } from './time.ts';
+import { diasRopa, respuestaRopa, type Sensibilidad } from './ropa.ts';
 import { aCommute, type Trayecto } from './trayecto.ts';
 import { zoneById, type Zone } from './zones.ts';
 
@@ -184,7 +185,7 @@ export function fechaPortada(ahora: string): string {
 
 /** Una fila de la portada: la respuesta de hoy y, debajo, de qué es */
 export interface Fila {
-  id: 'lluvia' | 'viento' | 'frio' | 'ida-y-vuelta';
+  id: 'lluvia' | 'viento' | 'frio' | 'ida-y-vuelta' | 'ropa';
   texto: string;
   detalle: string;
   ruta: string;
@@ -192,7 +193,7 @@ export interface Fila {
 
 /**
  * Las filas de la portada, solo con lo que hay: la lluvia (con trayecto, la de tus trayectos), el
- * viento y el frío si hay algo que avisar en la zona, e Ida y vuelta. Nada de
+ * viento y el frío si hay algo que avisar en la zona, Ida y vuelta y Qué me pongo. Nada de
  * herramientas que aún no existen: están en la hoja de ruta. `porZona` null: no hay previsión.
  */
 export function filasPortada(c: {
@@ -200,8 +201,10 @@ export function filasPortada(c: {
   porZona: PorZona | null;
   zona: Zone;
   trayecto: Trayecto | null;
+  /** Friolero, normal o caluroso (ropa.ts) */
+  frio?: Sensibilidad;
 }): Fila[] {
-  const { ahora, porZona, zona, trayecto } = c;
+  const { ahora, porZona, zona, trayecto, frio = 'normal' } = c;
   const filas: Fila[] = [];
   const manana = esNoche(ahora, trayecto);
   const datos = { ahora, porZona, falla: !porZona, trayecto, zonaLluvia: zona, manana };
@@ -228,6 +231,10 @@ export function filasPortada(c: {
   else if (e.tipo === 'necesita-trayecto') {
     filas.push({ id: 'ida-y-vuelta', texto: 'Pon tu trayecto', detalle: 'Ida y vuelta', ruta: `/trayecto?volver=${encodeURIComponent(ruta)}` });
   } else filas.push({ id: 'ida-y-vuelta', texto: 'Ida y vuelta', detalle: 'Sin datos ahora', ruta });
+
+  const ropa = porZona ? respuestaRopa(diasRopa(porZona, ahora, trayecto, zona.id), frio, manana).texto : '';
+  const hayRopa = ropa !== '' && !/sin previsión/i.test(ropa);
+  filas.push({ id: 'ropa', texto: hayRopa ? ropa : 'Qué me pongo', detalle: hayRopa ? 'Qué me pongo' : 'Sin datos ahora', ruta: '/que-me-pongo' });
   return filas;
 }
 

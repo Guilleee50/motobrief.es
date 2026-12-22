@@ -294,6 +294,8 @@ body.portada {
 .fila-viento { background: #1f7a78; }
 .fila-frio { background: #6a45b0; }
 .fila-ida-y-vuelta { background: #2f7a4b; }
+/* Qué me pongo */
+.fila-ropa { background: #b8500f; }
 .fila-trayecto { background: #b8500f; }
 .fila-textos {
   display: flex;

@@ -36,7 +36,7 @@ test('imágenes del <head>: icono de iPhone e imagen al compartir', () => {
 
 test('service worker: guarda la portada, la lluvia e Ida y vuelta en una caché nueva', () => {
   const sw = readFileSync(pub('/sw.js'), 'utf8');
-  assert.ok(sw.includes("const SHELLS = [SHELL, '/lluvia', '/ida-y-vuelta'];"), 'la portada, /lluvia e /ida-y-vuelta, para usarlas sin conexión');
+  assert.ok(sw.includes("const SHELLS = [SHELL, '/lluvia', '/ida-y-vuelta', '/que-me-pongo'];"), 'la portada y las herramientas, para usarlas sin conexión');
   assert.ok(sw.includes("const SHELL = '/';"));
   // Caché nueva: al activarse borra la de la portada vieja (motobrief-1)
   assert.ok(sw.includes("const CACHE = 'motobrief-2';"));
