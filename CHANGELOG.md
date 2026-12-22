@@ -7,6 +7,10 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.29.2 — 2026-12-22
+
+- La zona de probadores responde «no autorizado» (401) a quien llega sin invitación, con la misma página de siempre. Antes respondía como si todo existiera, y eso confundía a la vigilancia del servidor.
+
 ## 0.29.1 — 2026-12-19
 
 - Hoja de ruta al día: «Diseño nuevo» en lo hecho (el paisaje en todas las páginas) y en qué punto está el cambio de nombre a diademoto.

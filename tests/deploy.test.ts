@@ -42,7 +42,7 @@ test('nginx: /beta solo con sesión de probador, y a la API solo le llegan sus r
   const beta = nginx.match(/location \/beta \{([^}]*)\}/);
   assert.ok(beta, 'falta "location /beta" (prefijo: cubre también /beta/ y /beta/index.html)');
   assert.ok(beta[1].includes('auth_request /_beta_auth;'));
-  assert.ok(beta[1].includes('error_page 401 = @solo_invitados;'));
+  assert.ok(beta[1].includes('error_page 401 @solo_invitados;'));
   assert.ok(beta[1].includes('error_page 500 502 503 504 =503 @no_disponible;'), 'API caída: página propia');
   // Lo que se sirve en lugar de /beta no se puede quedar en la caché del navegador como /beta
   for (const name of ['solo_invitados', 'no_disponible']) {
