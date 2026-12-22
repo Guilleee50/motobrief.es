@@ -4,8 +4,6 @@
  * ya no salen en ninguna página desde la 0.25.0: están en la hoja de ruta.
  *
  * - `lista`: abierta a todo el mundo.
- * - `probadores`: con candado. `ruta` es la de los probadores (/beta/...) y `rutaPublica`, la
- *   página que se lo explica a los demás.
  * - `pronto`: aún no existe. Solo sale en «Pronto: …» de su grupo y tiene que ser una idea de
  *   ROADMAP.md (`idea` = su nombre allí; lo comprueba tests/herramientas.test.ts).
  */
@@ -19,7 +17,7 @@ export const GRUPOS = [
 
 export type Grupo = (typeof GRUPOS)[number];
 export type NumGrupo = Grupo['num'];
-export type Estado = 'lista' | 'probadores' | 'pronto';
+export type Estado = 'lista' | 'pronto';
 
 /** Nombres de los iconos de src/components/interfaz/Icono.astro */
 export type IconoHerramienta =
@@ -45,8 +43,6 @@ export interface Herramienta {
   descripcion: string;
   /** Página de la herramienta (null si es `pronto`) */
   ruta: string | null;
-  /** Solo `probadores`: la página para quien no lo es */
-  rutaPublica?: string;
   /** Solo `pronto`: nombre de la idea en ROADMAP.md */
   idea?: string;
 }
@@ -66,10 +62,9 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     nombre: 'Ida y vuelta',
     grupo: 1,
     icono: 'ida-y-vuelta',
-    estado: 'probadores',
+    estado: 'lista',
     descripcion: '¿Te mojas a la ida o a la vuelta?, con zona de salida y de llegada.',
-    ruta: '/beta/ida-y-vuelta',
-    rutaPublica: '/ida-y-vuelta',
+    ruta: '/ida-y-vuelta',
   },
   {
     id: 'ropa',

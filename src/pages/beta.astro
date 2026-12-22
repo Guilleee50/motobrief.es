@@ -29,13 +29,13 @@ import { PAIR_MINUTES } from '../../api/db.ts';
         Aquí aparecen las funciones nuevas de diademoto antes de llegar a todo el mundo. Pueden estar a medias o
         cambiar de un día para otro.
       </p>
-      {/* Cada función en su página, dentro de /beta (protegidas por nginx) */}
+      {/* Los avisos van en Ida y vuelta, que es pública; el resto, dentro de /beta (protegido por nginx) */}
       <div class="pr-funciones">
-        <a href="/beta/ida-y-vuelta" class="ll-ida pr-funcion">
+        <a href="/ida-y-vuelta#avisos" class="ll-ida pr-funcion">
           <span class="int-icono c-ida"><Icono nombre="ida-y-vuelta" tam={24} trazo={2} /></span>
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="ll-ida-titulo">Ida y vuelta</span>
-            <span class="ll-ida-texto">¿Te mojas en el trayecto o entre dos horas (de 8:00 a 16:00)? Para hoy y mañana, con avisos en el móvil antes de salir.</span>
+            <span class="ll-ida-titulo">Avisos de Ida y vuelta</span>
+            <span class="ll-ida-texto">Una notificación antes de cada trayecto si llueve, hay rachas o hace frío. Ida y vuelta ya es para todos; los avisos, solo para ti.</span>
           </span>
           <Icono nombre="adelante" tam={20} trazo={2.4} />
         </a>

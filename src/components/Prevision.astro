@@ -54,12 +54,12 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
       ))}
     </nav>
 
-    {/* Ida y vuelta: a los probadores, la de verdad; al resto, qué es (rutaPublica en lib/herramientas.ts) */}
-    <a data-ida href="/ida-y-vuelta" class="ll-ida">
+    {/* Ida y vuelta */}
+    <a href="/ida-y-vuelta" class="ll-ida">
       <span class="int-icono c-ida"><Icono nombre="ida-y-vuelta" tam={24} trazo={2} /></span>
       <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span class="ll-ida-titulo">Ida y vuelta<Icono nombre="candado" tam={15} /><span class="sr-only">, solo para probadores</span></span>
-        <span class="ll-ida-texto">Tu salida y tu vuelta. De momento, solo para probadores.</span>
+        <span class="ll-ida-titulo">Ida y vuelta</span>
+        <span class="ll-ida-texto">¿Te mojas al ir o al volver? Con tus horas y tus zonas.</span>
       </span>
     </a>
 
@@ -99,7 +99,6 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
   import { zonePath } from '../lib/zones';
   import { chooseZone, zonaPropia, ZONE_KEY } from '../lib/zone-choice';
   import { TIEMPO } from '../scripts/dibujos';
-  import { esProbador } from '../scripts/hoy';
 
   /** "07:45" → "7:45" */
   const reloj = (hhmm: string) => hhmm.replace(/^0(\d)/, '$1');
@@ -278,11 +277,6 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
     } catch {
       shareStatus.textContent = `Copia este enlace: ${url}`;
     }
-  });
-
-  // ── Ida y vuelta: a los probadores, la suya ──
-  esProbador().then((si) => {
-    if (si) document.querySelector<HTMLAnchorElement>('[data-ida]')!.href = '/beta/ida-y-vuelta';
   });
 
   // ── Aviso de instalar ──

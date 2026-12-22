@@ -13,7 +13,7 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 - **[Acierto medido](/como-funciona)**: Cada día comparamos lo que dijimos con lo que midió Meteocat.
 - **App y sin conexión**: Se instala en el móvil y enseña la última previsión aunque no haya cobertura.
 - **Diseño nuevo**: Un paisaje de Barcelona que cambia con la hora y la lluvia, en todas las páginas. La portada dice de un vistazo si hoy y mañana toca lluvia, en tu zona o en tu trayecto, con las herramientas debajo.
-- **[Ida y vuelta](/ida-y-vuelta)** (probadores): ¿Te mojas en el trayecto de ida o en el de vuelta?, con zona de salida y de llegada.
+- **[Ida y vuelta](/ida-y-vuelta)**: ¿Te mojas en el trayecto de ida o en el de vuelta?, con zona de salida y de llegada.
 - **Avisos en el móvil** (probadores): 45 minutos antes de cada trayecto, si va a llover, sopla fuerte o hace frío.
 - **Resumen de la mañana** (probadores): La previsión de tu zona en una notificación, a la hora que elijas.
 
@@ -23,7 +23,7 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 
 ## Siguiente
 
-- **Ida y vuelta para todos y versión 1.0**: «Ida y vuelta» abierta a todo el mundo y fin de las pruebas.
+- **Versión 1.0**: Fin de las pruebas, cuando los avisos y el acierto estén comprobados con más días de lluvia y de frío.
 
 ## Ideas
 

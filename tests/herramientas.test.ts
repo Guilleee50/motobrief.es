@@ -30,10 +30,6 @@ test('herramientas: cada estado con lo suyo', () => {
       assert.match(h.ruta ?? '', /^\/[a-z/-]+$/, `${h.id}: ruta`);
       assert.equal(h.idea, undefined);
     }
-    if (h.estado === 'probadores') {
-      assert.match(h.ruta ?? '', /^\/beta\//, `${h.id}: la de probadores va bajo /beta (nginx la protege)`);
-      assert.match(h.rutaPublica ?? '', /^\/(?!beta)[a-z-]+$/, `${h.id}: falta la página pública`);
-    }
   }
   assert.deepEqual(abiertas().map((h) => h.id), ['lluvia', 'ida-y-vuelta']);
   assert.deepEqual(pronto(1), ['Qué me pongo', 'Tráfico', 'ZBE']);

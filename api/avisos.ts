@@ -145,7 +145,7 @@ export function testMessage(a: Pick<AlertRow, 'ida' | 'vuelta' | 'origen' | 'des
 }
 
 /** Al tocar el aviso se abre esta página (el service worker solo abre rutas de la propia web) */
-const OPEN_URL = '/beta/ida-y-vuelta';
+const OPEN_URL = '/ida-y-vuelta';
 
 // ---- Resumen de la mañana ----
 

@@ -1,10 +1,10 @@
 /*
- * Ida y vuelta (/ida-y-vuelta y /beta/ida-y-vuelta), 0.25.0: sin maqueta propia, con las piezas de
+ * Ida y vuelta (/ida-y-vuelta), 0.25.0: sin maqueta propia, con las piezas de
  * Lluvia (lluvia.css: tarjetas, lista, recuadro amarillo) y de Tu trayecto (trayecto.css: campos y
  * días). Aquí, lo que solo tiene esta página.
  */
 
-/* Botón de arriba («Pon tu trayecto», «Ver Lluvia»): a su tamaño, no a todo el ancho */
+/* Botón de arriba («Pon tu trayecto»): a su tamaño, no a todo el ancho */
 .iv-poner { align-self: flex-start; }
 
 /* Tus trayectos / Una franja: dos pastillas, la elegida rellena */
@@ -150,22 +150,3 @@
   background: var(--suave);
 }
 .iv-lluvia .ll-ida-texto { color: var(--color-gris); }
-
-/* Página pública */
-.iv-candado {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.iv-que-hace {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  max-width: 640px;
-}
-.iv-h2 {
-  font-size: 26px;
-  font-weight: 600;
-  line-height: 1.15;
-}
-.iv-que-hace .ll-fila { align-items: flex-start; }

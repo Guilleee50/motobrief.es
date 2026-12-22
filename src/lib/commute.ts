@@ -1,5 +1,5 @@
 /**
- * «Ida y vuelta» (probadores), con dos modos, para hoy y mañana:
+ * «Ida y vuelta», con dos modos, para hoy y mañana:
  * - Ida y vuelta: con la hora de ida, la de vuelta y lo que se tarda, qué tiempo hace en cada trayecto.
  * - Franja: desde una hora hasta otra (8:00 a 16:00), qué tiempo hace en cada tramo.
  * Sin DOM: lo pinta commute-render.ts.

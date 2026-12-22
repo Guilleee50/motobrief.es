@@ -49,6 +49,8 @@ test('nginx: /beta solo con sesión de probador, y a la API solo le llegan sus r
     const block = nginx.match(new RegExp(`location @${name} \\{([^}]*)\\}`));
     assert.ok(block?.[1].includes('add_header Cache-Control "no-store" always;'), `@${name} sin no-store`);
   }
+  // Ida y vuelta, pública desde la 0.30.0: los enlaces de probadores siguen valiendo
+  assert.ok(/location ~ \^\/beta\/ida-y-vuelta\/\?\$ \{\s+return 301 \/ida-y-vuelta\$is_args\$args;/.test(nginx));
   assert.ok(/location = \/_beta_auth \{\s+internal;/.test(nginx), '/_beta_auth tiene que ser internal');
   // Las únicas locations que llegan a la API
   const toApi = nginx

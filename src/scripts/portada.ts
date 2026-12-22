@@ -12,13 +12,16 @@ import { ZONE_KEY } from '../lib/zone-choice';
 import { zoneById } from '../lib/zones';
 import { POLLITO, TIEMPO } from './dibujos';
 import { iniciarHoja } from './hoja';
-import { cargarPrevision, contextoGuardado, esProbador } from './hoy';
+import { cargarPrevision, contextoGuardado } from './hoy';
 
 const REFRESCO_MS = 15 * 60 * 1000;
 const REINTENTO_MS = 60 * 1000;
 const VIEJOS_MS = 60 * 60 * 1000;
 /** En iPad y PC, el pollito asoma una vez, un momento después de cargar */
 const POLLITO_MS = 700;
+
+/** Filas que están siempre: mientras carga, con su hueco (las demás, según el día) */
+const SIEMPRE = ['lluvia', 'ida-y-vuelta'];
 
 export function iniciarPortada(): void {
   const html = document.documentElement;
@@ -36,7 +39,6 @@ export function iniciarPortada(): void {
   let guardadaEl: number | null = null;
   /** Cuándo llegó lo que se ve, sea copia o no: hace falta si la red se va con la página abierta */
   let llegoEl = 0;
-  let probador = false;
   let pedidoEl = 0;
   /** Para no pintar una respuesta que llega tarde, de la zona de antes */
   let turno = 0;
@@ -130,10 +132,10 @@ export function iniciarPortada(): void {
     pintarCartel('hoy', e?.hoy ?? null, cargando);
     pintarCartel('manana', e?.manana ?? null, cargando);
 
-    const filas = cargando ? [] : filasPortada({ ahora: a, porZona, zona, trayecto, probador });
+    const filas = cargando ? [] : filasPortada({ ahora: a, porZona, zona, trayecto });
     for (const el of $$('[data-fila]')) {
       const f = filas.find((x) => x.id === el.dataset.fila);
-      el.hidden = !f && !(cargando && el.dataset.fila === 'lluvia');
+      el.hidden = !f && !(cargando && SIEMPRE.includes(el.dataset.fila!));
       if (!f) {
         hueco($('[data-fila-texto]', el));
         continue;
@@ -227,10 +229,6 @@ export function iniciarPortada(): void {
   pintarZona();
   pintar();
   cargar();
-  esProbador().then((si) => {
-    probador = si;
-    if (si) pintar();
-  });
   const repasar = () => {
     if (document.hidden) return;
     const espera = falla || guardadaEl !== null || !porZona?.has(zona.id) ? REINTENTO_MS : REFRESCO_MS;
