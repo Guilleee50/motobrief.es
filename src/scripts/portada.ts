@@ -12,6 +12,15 @@ import { ZONE_KEY } from '../lib/zone-choice';
 import { zoneById } from '../lib/zones';
 import { POLLITO, TIEMPO } from './dibujos';
 import { iniciarHoja } from './hoja';
+import { proxima, titulo, hora } from '../lib/quedadas';
+import { mias } from '../lib/quedadas-web';
+
+/** Tu próxima quedada para su fila: «Montseny, sábado 27 a las 9:30» */
+function textoQuedada(ahora: string): { texto: string; ruta: string } | null {
+  const m = proxima(mias(), ahora);
+  if (!m) return null;
+  return { texto: `${titulo(m.q, ahora.slice(0, 10))} a las ${hora(m.q.salida)}`, ruta: `/q/${m.codigo}` };
+}
 import { cargarPrevision, contextoGuardado, sensibilidadGuardada } from './hoy';
 
 const REFRESCO_MS = 15 * 60 * 1000;
@@ -21,7 +30,7 @@ const VIEJOS_MS = 60 * 60 * 1000;
 const POLLITO_MS = 700;
 
 /** Filas que están siempre: mientras carga, con su hueco (las demás, según el día) */
-const SIEMPRE = ['lluvia', 'ida-y-vuelta', 'ropa', 'gasolina', 'ruta'];
+const SIEMPRE = ['lluvia', 'ida-y-vuelta', 'ropa', 'gasolina', 'ruta', 'quedadas'];
 
 export function iniciarPortada(): void {
   const html = document.documentElement;
@@ -133,7 +142,7 @@ export function iniciarPortada(): void {
     pintarCartel('hoy', e?.hoy ?? null, cargando);
     pintarCartel('manana', e?.manana ?? null, cargando);
 
-    const filas = cargando ? [] : filasPortada({ ahora: a, porZona, zona, trayecto, frio });
+    const filas = cargando ? [] : filasPortada({ ahora: a, porZona, zona, trayecto, frio, quedada: textoQuedada(a) });
     for (const el of $$('[data-fila]')) {
       const f = filas.find((x) => x.id === el.dataset.fila);
       el.hidden = !f && !(cargando && SIEMPRE.includes(el.dataset.fila!));

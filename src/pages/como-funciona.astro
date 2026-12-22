@@ -216,7 +216,7 @@ const INDICE = [
               <h4>En tu navegador</h4>
               <p class="int-gris">
                 Se guarda la zona que eliges, tu trayecto si lo pones (zona de salida y de llegada, horas
-                de ida y vuelta, lo que tardas y qué días), la franja de horas de Ida y vuelta, cómo llevas el frío (Qué me pongo), la zona de Ruta del finde, qué gasolina buscas y dónde (Gasolineras), los kilómetros, los datos y el mantenimiento de tu moto (probadores), si dijiste «Ahora no» al aviso de instalar, y la
+                de ida y vuelta, lo que tardas y qué días), la franja de horas de Ida y vuelta, cómo llevas el frío (Qué me pongo), la zona de Ruta del finde, qué gasolina buscas y dónde (Gasolineras), tus quedadas (con la clave para cambiar las que creas), los kilómetros, los datos y el mantenimiento de tu moto (probadores), si dijiste «Ahora no» al aviso de instalar, y la
                 última previsión, para poder enseñarla sin conexión. Todo se queda solo en tu navegador, en
                 este móvil u ordenador: no sale de él ni se copia a otros.
               </p>
@@ -246,6 +246,24 @@ const INDICE = [
                 (Backblaze, en la Unión Europea).
               </p>
               <p><strong>Cuándo se borra:</strong> lo borrado puede seguir en ellas como mucho 12 meses, hasta que caducan.</p>
+            </div>
+          </li>
+        </ul>
+
+        <h3 class="cf-grupo">Si creas una quedada</h3>
+        <ul class="cf-rejilla">
+          <li class="cf-item">
+            <span class="int-icono c-servidor"><Icono nombre="quedadas" tam={24} trazo={2} /></span>
+            <div class="cf-item-textos">
+              <h4>Quedadas</h4>
+              <p class="int-gris">
+                Para que el enlace funcione, el servidor guarda la ruta, el día y las horas, cómo era antes del último cambio y si
+                está cancelada. Ni nombres ni mensajes: nada que diga quién la ha creado o quién va. Para cambiarla hace falta una
+                clave que solo tiene el navegador que la creó (y tu cuenta, si tienes); el servidor guarda solo su huella. Para
+                que nadie cree quedadas en masa, recuerda durante un día cuántas se han creado desde tu conexión, sin guardarlo
+                con la quedada.
+              </p>
+              <p><strong>Cuándo se borra:</strong> sola, al día siguiente de la quedada.</p>
             </div>
           </li>
         </ul>
@@ -290,7 +308,7 @@ const INDICE = [
             <div class="cf-item-textos">
               <h4>Tu cuenta</h4>
               <p class="int-gris">
-                Es opcional. Guarda en el servidor los ajustes de tu navegador (también tu trayecto, con sus horas, y el mantenimiento de tu moto),
+                Es opcional. Guarda en el servidor los ajustes de tu navegador (también tu trayecto, con sus horas, el mantenimiento de tu moto y tus quedadas),
                 el nombre si lo pones, qué tipo de dispositivos usas y cuándo entraron por última vez, y la parte
                 pública de tus llaves de acceso. Sin contraseña; tu cara o tu huella no salen de tu móvil.
                 Dos cookies mantienen la sesión. Para que nadie cree cuentas en masa, el servidor recuerda durante un día

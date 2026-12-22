@@ -24,6 +24,7 @@
  * - Avisos de Mantenimiento (0.39.0): igual, con la hora (tabla mantenimientos). Las motos se leen de la
  *   cuenta, así que van ligados también a la sesión de la cuenta: al salir de ella se borran.
  * - Cuentas (0.34.0): en las tablas cuenta*, ver api/cuentas.ts.
+ * - Quedadas (0.40.0): tabla quedadas, ver api/quedadas.ts. Sin nada de quién las crea.
  * - Nada más: ni IP, ni navegador, ni email.
  *
  * La usan dos procesos (api/server.ts y api/avisos.ts, en contenedores distintos con el
@@ -33,6 +34,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { ESQUEMA_CUENTAS } from './cuentas.ts';
+import { ESQUEMA_QUEDADAS } from './quedadas.ts';
 import { LEAD_MINUTES } from '../src/lib/avisos.ts';
 import { MOTO_KEY } from '../src/lib/mantenimiento.ts';
 import { generateVapidKeys, vapidPublicKey } from './push.ts';
@@ -167,6 +169,7 @@ export function openDb(path: string): DatabaseSync {
       valor TEXT NOT NULL
     );
     ${ESQUEMA_CUENTAS}
+    ${ESQUEMA_QUEDADAS}
     CREATE TABLE IF NOT EXISTS mantenimientos (
       token_hash    TEXT PRIMARY KEY REFERENCES sesiones(token_hash) ON DELETE CASCADE,
       cuenta_sesion INTEGER NOT NULL REFERENCES cuenta_sesiones(id) ON DELETE CASCADE,

@@ -26,6 +26,7 @@
  *   POST /api/beta/mantenimiento   {suscripcion, hora}; 409 sin sesión de cuenta (de ahí salen las motos)
  *   POST /api/beta/mantenimiento/quitar, /api/beta/mantenimiento/prueba
  *   /api/cuenta...           cuentas opcionales (0.34.0): api/cuenta-http.ts
+ *   /api/quedadas...         quedadas (0.40.0): api/quedadas.ts
  *   GET  /salud              healthcheck del contenedor
  *
  * Los POST solo se aceptan desde la propia web: JSON (otra web no puede mandarlo sin
@@ -59,6 +60,7 @@ import {
 } from './db.ts';
 import { limpiar, sesionDe } from './cuentas.ts';
 import { rutaCuenta } from './cuenta-http.ts';
+import { limpiarQuedadas, rutaQuedadas } from './quedadas.ts';
 import { crearTopes } from './topes.ts';
 import { COOKIE, readCookie, readJson, send } from './http.ts';
 import { allowedEndpoint, validKeys } from './push.ts';
@@ -244,6 +246,7 @@ export function handler(db: DatabaseSync) {
       }
 
       if (path === '/api/cuenta' || path.startsWith('/api/cuenta/')) return await rutaCuenta(db, topes, req, res, path);
+      if (path === '/api/quedadas' || path.startsWith('/api/quedadas/')) return await rutaQuedadas(db, topes, req, res, path);
 
       if (route === 'GET /salud') {
         db.prepare('SELECT 1').get();
@@ -268,6 +271,13 @@ if (import.meta.main) {
   };
   limpieza();
   setInterval(limpieza, 24 * 3600_000).unref();
+  // Quedadas de días ya pasados: cada hora, para que no pasen de un día guardadas
+  const quedadas = () => {
+    const n = limpiarQuedadas(db);
+    if (n) console.log(`Quedadas borradas por pasadas: ${n}`);
+  };
+  quedadas();
+  setInterval(quedadas, 3600_000).unref();
   const port = Number(process.env.PORT ?? 8081);
   const server = createServer(handler(db)).listen(port, () => console.log(`motobrief-api en :${port}`));
   // docker stop: cerrar limpio para no dejar la base de datos a medias

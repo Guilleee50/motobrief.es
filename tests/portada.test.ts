@@ -134,7 +134,9 @@ test('portada: filas solo con lo que hay', () => {
   const ropa = 'ropa: Qué me pongo (Sin datos ahora) /que-me-pongo';
   const gas = 'gasolina: ¿Dónde reposto barato? (Gasolineras) /gasolineras';
   const finde = 'ruta: ¿Qué día salgo de curvas? (Ruta del finde) /ruta-del-finde';
-  assert.deepEqual(de({}), ['lluvia: Seco hoy y mañana (Lluvia hora a hora) /lluvia', iv, ropa, gas, finde], 'ni viento, ni frío, ni «pronto»');
+  const qd = 'quedadas: ¿Salís en grupo? (Quedadas) /quedadas';
+  assert.deepEqual(de({}), ['lluvia: Seco hoy y mañana (Lluvia hora a hora) /lluvia', iv, ropa, gas, finde, qd], 'ni viento, ni frío, ni «pronto»');
+  assert.equal(de({ quedada: { texto: 'Montseny, sábado 26 a las 9:30', ruta: '/q/ABCDEFGHJK' } }).at(-1), 'quedadas: Montseny, sábado 26 a las 9:30 (Tu próxima quedada) /q/ABCDEFGHJK');
   const mal = horas({ '2026-12-14T15:00': { wind: 'gusts', gustKmh: 55 }, '2026-12-15T06:00': { cold: true, tempC: 1 } });
   assert.deepEqual(de({ porZona: zonas(mal) }), [
     'lluvia: Seco hoy y mañana (Lluvia hora a hora) /lluvia',
@@ -144,6 +146,7 @@ test('portada: filas solo con lo que hay', () => {
     ropa,
     gas,
     finde,
+    qd,
   ]);
 });
 
@@ -155,20 +158,21 @@ test('portada: filas con trayecto', () => {
     ['Qué me pongo', 'Sin datos ahora'],
     ['¿Dónde reposto barato?', 'Gasolineras'],
     ['¿Qué día salgo de curvas?', 'Ruta del finde'],
+    ['¿Salís en grupo?', 'Quedadas'],
   ]);
   const frias = zonas(horas().map((h) => ({ ...h, tempC: 11 })), horas().map((h) => ({ ...h, tempC: 11 })));
-  assert.deepEqual(filasPortada({ ...c, porZona: frias }).at(-3), { id: 'ropa', texto: 'Chaqueta con forro y guantes gordos', detalle: 'Qué me pongo', ruta: '/que-me-pongo' });
-  assert.equal(filasPortada({ ...c, porZona: frias, frio: 'friolero' }).at(-3)!.texto, 'Chaqueta de invierno y guantes gordos');
+  assert.deepEqual(filasPortada({ ...c, porZona: frias }).at(-4), { id: 'ropa', texto: 'Chaqueta con forro y guantes gordos', detalle: 'Qué me pongo', ruta: '/que-me-pongo' });
+  assert.equal(filasPortada({ ...c, porZona: frias, frio: 'friolero' }).at(-4)!.texto, 'Chaqueta de invierno y guantes gordos');
   assert.equal(filasPortada({ ...c, ahora: '2026-12-14T22:00' })[0].texto, 'Mañana: seco a la ida y a la vuelta');
   assert.deepEqual(filasPortada({ ...c, trayecto: null })[1], { id: 'ida-y-vuelta', texto: 'Pon tu trayecto', detalle: 'Ida y vuelta', ruta: '/trayecto?volver=%2Fida-y-vuelta' });
   // Falta la previsión de la llegada: la de la zona sigue valiendo
   const media = filasPortada({ ...c, zona: zoneById('badalona')!, porZona: new Map([['badalona', horas()]]) });
-  assert.deepEqual(media.map((f) => [f.texto, f.detalle]), [['Seco hoy y mañana', 'Lluvia hora a hora'], ['Ida y vuelta', 'Sin datos ahora'], ['Qué me pongo', 'Sin datos ahora'], ['¿Dónde reposto barato?', 'Gasolineras'], ['¿Qué día salgo de curvas?', 'Ruta del finde']]);
+  assert.deepEqual(media.map((f) => [f.texto, f.detalle]), [['Seco hoy y mañana', 'Lluvia hora a hora'], ['Ida y vuelta', 'Sin datos ahora'], ['Qué me pongo', 'Sin datos ahora'], ['¿Dónde reposto barato?', 'Gasolineras'], ['¿Qué día salgo de curvas?', 'Ruta del finde'], ['¿Salís en grupo?', 'Quedadas']]);
 });
 
 test('portada: filas sin previsión: los enlaces siguen ahí y no se inventa nada', () => {
   const c = { ahora: '2026-12-14T07:50', zona: BCN, trayecto: T };
-  const esperado = [['Lluvia hora a hora', 'Sin datos ahora'], ['Ida y vuelta', 'Sin datos ahora'], ['Qué me pongo', 'Sin datos ahora'], ['¿Dónde reposto barato?', 'Gasolineras'], ['¿Qué día salgo de curvas?', 'Ruta del finde']];
+  const esperado = [['Lluvia hora a hora', 'Sin datos ahora'], ['Ida y vuelta', 'Sin datos ahora'], ['Qué me pongo', 'Sin datos ahora'], ['¿Dónde reposto barato?', 'Gasolineras'], ['¿Qué día salgo de curvas?', 'Ruta del finde'], ['¿Salís en grupo?', 'Quedadas']];
   assert.deepEqual(filasPortada({ ...c, porZona: null }).map((f) => [f.texto, f.detalle]), esperado);
   assert.deepEqual(filasPortada({ ...c, trayecto: null, porZona: zonas(horas()), ahora: '2026-12-20T07:50' }).map((f) => [f.texto, f.detalle]), [esperado[0], ['Pon tu trayecto', 'Ida y vuelta'], ...esperado.slice(2)], 'copia demasiado vieja');
 });

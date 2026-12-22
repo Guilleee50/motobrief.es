@@ -185,7 +185,7 @@ export function fechaPortada(ahora: string): string {
 
 /** Una fila de la portada: la respuesta de hoy y, debajo, de qué es */
 export interface Fila {
-  id: 'lluvia' | 'viento' | 'frio' | 'ida-y-vuelta' | 'ropa' | 'ruta' | 'gasolina';
+  id: 'lluvia' | 'viento' | 'frio' | 'ida-y-vuelta' | 'ropa' | 'ruta' | 'gasolina' | 'quedadas';
   texto: string;
   detalle: string;
   ruta: string;
@@ -193,7 +193,7 @@ export interface Fila {
 
 /**
  * Las filas de la portada, solo con lo que hay: la lluvia (con trayecto, la de tus trayectos), el
- * viento y el frío si hay algo que avisar en la zona, Ida y vuelta, Qué me pongo, Gasolineras y Ruta del finde. Nada de
+ * viento y el frío si hay algo que avisar en la zona, Ida y vuelta, Qué me pongo, Gasolineras, Ruta del finde y Quedadas. Nada de
  * herramientas que aún no existen: están en la hoja de ruta. `porZona` null: no hay previsión.
  */
 export function filasPortada(c: {
@@ -203,8 +203,10 @@ export function filasPortada(c: {
   trayecto: Trayecto | null;
   /** Friolero, normal o caluroso (ropa.ts) */
   frio?: Sensibilidad;
+  /** Tu próxima quedada, si hay (quedadas.ts): «Montseny, sábado 27 a las 9:30» y su enlace */
+  quedada?: { texto: string; ruta: string } | null;
 }): Fila[] {
-  const { ahora, porZona, zona, trayecto, frio = 'normal' } = c;
+  const { ahora, porZona, zona, trayecto, frio = 'normal', quedada = null } = c;
   const filas: Fila[] = [];
   const manana = esNoche(ahora, trayecto);
   const datos = { ahora, porZona, falla: !porZona, trayecto, zonaLluvia: zona, manana };
@@ -239,6 +241,8 @@ export function filasPortada(c: {
   filas.push({ id: 'gasolina', texto: '¿Dónde reposto barato?', detalle: 'Gasolineras', ruta: '/gasolineras' });
   // Sin respuesta aquí: su previsión es otra (7 rutas, 5 días) y solo se pide en su página
   filas.push({ id: 'ruta', texto: '¿Qué día salgo de curvas?', detalle: 'Ruta del finde', ruta: '/ruta-del-finde' });
+  // Sin previsión aquí: la de tu próxima quedada está en su página
+  filas.push(quedada ? { id: 'quedadas', texto: quedada.texto, detalle: 'Tu próxima quedada', ruta: quedada.ruta } : { id: 'quedadas', texto: '¿Salís en grupo?', detalle: 'Quedadas', ruta: '/quedadas' });
   return filas;
 }
 

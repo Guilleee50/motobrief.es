@@ -7,6 +7,12 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.40.0 — 2026-12-23
+
+- **Quedadas**: elige una ruta del finde, el día y las horas, y comparte el enlace con tu grupo. Cada uno ve la previsión de esa ruta a esas horas, hora a hora, y la de su camino hasta la salida desde su zona.
+- Quien la crea la puede **cambiar o cancelar**, y quien abra el enlace verá el cambio, con lo que había antes. Las tuyas salen en la portada y, si tienes cuenta, en todos tus dispositivos.
+- Se guardan en el servidor sin nombres ni mensajes, y se borran al día siguiente de la quedada. Más en Cómo funciona.
+
 ## 0.39.0 — 2026-12-22
 
 - **Avisos de Mantenimiento** (probadores): una notificación un mes antes, una semana antes y el día que toque cada cosa, a la hora que elijas. Lo que va por kilómetros se calcula con tu ritmo. Hace falta tener cuenta.

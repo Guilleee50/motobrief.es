@@ -1,0 +1,114 @@
+---
+// «Quedadas» (0.40.0): crear una (ruta de Ruta del finde, día y horas) y ver las tuyas. La quedada en
+// sí, con su previsión, está en /q/<código> (quedada.astro). Lógica: src/lib/quedadas.ts y quedadas-web.ts.
+import '../styles/trayecto.css';
+import '../styles/quedadas.css';
+import Interior from '../layouts/Interior.astro';
+import Icono from '../components/interfaz/Icono.astro';
+import FormQuedada from '../components/quedadas/FormQuedada.astro';
+---
+<Interior
+  title="Quedadas en moto: comparte ruta, día y hora con la previsión — diademoto"
+  description="Crea una quedada en moto por el Montseny, Garraf, Collserola, Montserrat, el Berguedà, el Montsec o Prades y comparte el enlace: cada uno ve la previsión de esa ruta a esas horas. Gratis y sin registrarte."
+>
+  <Fragment slot="cabecera">
+    <p class="int-antetitulo">El finde</p>
+    <h1 class="int-titulo">Quedadas</h1>
+    <p class="int-subtitulo">la ruta, el día y la hora, con su previsión</p>
+  </Fragment>
+
+  <div class="qd-marco">
+    <p class="qd-intro">
+      Elige ruta, día y horas, y manda el enlace a tu grupo. Cada uno verá la previsión de esa ruta a esas horas
+      y la de su camino hasta allí. Si cambiáis de plan, cámbiala y lo verán todos.
+    </p>
+
+    <section data-mias class="qd-bloque" aria-labelledby="tus-quedadas" hidden>
+      <h2 id="tus-quedadas" class="qd-titulo">Tus quedadas</h2>
+      <ul data-lista class="qd-lista"></ul>
+    </section>
+
+    <section class="qd-bloque" aria-labelledby="nueva">
+      <h2 id="nueva" class="qd-titulo">Nueva quedada</h2>
+      <FormQuedada id="crear" boton="Crear quedada" />
+      <noscript><p>Hace falta JavaScript para crear una quedada.</p></noscript>
+    </section>
+
+    <div class="int-recuadro">
+      <span class="int-icono c-servidor"><Icono nombre="servidor" tam={24} trazo={2} /></span>
+      <div class="int-recuadro-textos">
+        <p class="int-recuadro-titulo">Qué se guarda</p>
+        <p class="int-recuadro-texto">
+          La ruta, el día y las horas, en el servidor, para que el enlace funcione. Ni nombres ni mensajes. Solo quien la crea
+          puede cambiarla, desde este navegador (o desde su <a class="int-enlace" href="/cuenta">cuenta</a>, si tiene). Se borra
+          al día siguiente de la quedada. Más en <a class="int-enlace" href="/como-funciona#privacidad">Cómo funciona y privacidad</a>.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <Fragment slot="fuentes">
+    La previsión es la de Ruta del finde: el punto más alto y el más bajo de cada ruta, a las horas de la quedada, hasta cuatro días
+    antes. Previsión de <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
+    (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>).
+  </Fragment>
+</Interior>
+
+<script>
+  import { el } from '../lib/render';
+  import { cuando, horario, hora, type Mia } from '../lib/quedadas';
+  import { rutaPorId } from '../lib/rutas';
+  import { crear, hoy, leerForm, mias, porQue, prepararForm, recordar } from '../lib/quedadas-web';
+
+  const form = document.getElementById('crear') as HTMLFormElement;
+  const estado = form.querySelector<HTMLElement>('[data-estado]')!;
+  const boton = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+
+  function fila(m: Mia): HTMLLIElement {
+    const li = el('li');
+    const a = el('a', 'qd-fila');
+    a.href = `/q/${m.codigo}`;
+    const textos = el('span', 'qd-fila-textos');
+    const nombre = `${rutaPorId(m.q.ruta)?.nombre ?? 'Ruta'}, ${cuando(m.q.dia, hoy())}`;
+    textos.append(el('span', 'qd-fila-nombre', nombre), el('span', 'qd-fila-horas', `${hora(m.q.salida)} a ${hora(m.q.vuelta)}`));
+    a.append(textos);
+    const marcas = el('span', 'qd-fila-marcas');
+    if (m.q.cancelada) marcas.append(el('span', 'qd-marca qd-marca-cancelada', 'Cancelada'));
+    if (m.clave) marcas.append(el('span', 'qd-marca', 'Tuya'));
+    a.append(marcas);
+    a.setAttribute('aria-label', `${nombre}. ${horario(m.q)}${m.q.cancelada ? '. Cancelada' : ''}${m.clave ? '. Creada por ti' : ''}`);
+    li.append(a);
+    return li;
+  }
+
+  function pintarMias() {
+    const xs = mias();
+    document.querySelector<HTMLElement>('[data-mias]')!.hidden = xs.length === 0;
+    document.querySelector('[data-lista]')!.replaceChildren(...xs.map(fila));
+  }
+
+  prepararForm(form);
+  pintarMias();
+  // La cuenta puede traer las de otro dispositivo al poco de abrir
+  addEventListener('storage', pintarMias);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const datos = leerForm(form);
+    if (typeof datos === 'string') {
+      estado.textContent = datos;
+      return;
+    }
+    boton.disabled = true;
+    estado.textContent = 'Creando…';
+    try {
+      const { quedada, clave } = await crear(datos);
+      recordar(quedada, clave);
+      location.assign(`/q/${quedada.codigo}?nueva`);
+    } catch (err) {
+      console.error(err);
+      estado.textContent = porQue(err);
+      boton.disabled = false;
+    }
+  });
+</script>
