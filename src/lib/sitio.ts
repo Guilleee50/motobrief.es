@@ -23,6 +23,7 @@ export const MOVE_KEYS = [
   'dm-trayecto',
   'dm-ropa',
   'dm-ruta',
+  'dm-gasolina',
 ] as const;
 const MAX_VALUE = 500;
 const CODE_RE = /^[A-Za-z0-9_-]{22}$/;

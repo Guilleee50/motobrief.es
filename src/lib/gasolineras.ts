@@ -1,0 +1,234 @@
+/**
+ * Gasolineras (0.33.0): la más barata en tu trayecto, cerca de una zona o en una ruta del finde.
+ *
+ * Los precios son los oficiales del Ministerio (los que cada gasolinera está obligada a comunicar).
+ * Los descarga y resume el contenedor motobrief-gasolineras (api/gasolineras.ts) y nginx los da en
+ * GASOLINERAS_API: el navegador recibe toda Cataluña y busca él, así que dónde buscas no sale de aquí.
+ */
+import { savedAt } from './api.ts';
+
+export const GASOLINERAS_API = '/api/gasolineras';
+/** Lo elegido (qué gasolina y dónde), solo en este navegador */
+export const GASOLINA_KEY = 'dm-gasolina';
+/** Lo que se reposta en una moto: para decir cuánto se ahorra */
+export const LITROS = 10;
+/** Hasta dónde se busca, en km y en línea recta */
+export const RADIO = { trayecto: 1, zona: 5, ruta: 2 } as const;
+export const MAXIMO = 10;
+
+export type Tipo = '95' | '98';
+export const TIPOS: readonly Tipo[] = ['95', '98'];
+export type Punto = readonly [number, number];
+
+/** Una gasolinera, como viaja: [marca, dirección, municipio, lat, lon, horario, precio 95, precio 98] */
+export type Fila = [string, string, string, number, number, string, number | null, number | null];
+export interface Respuesta {
+  /** Cuándo se descargaron del Ministerio (ms) */
+  actualizado: number;
+  estaciones: Fila[];
+}
+
+// ---- Del Ministerio a lo nuestro (lo usa la API) ----
+
+const numero = (s: unknown): number | null => {
+  const n = typeof s === 'string' && s.trim() ? Number(s.replace(',', '.')) : NaN;
+  return Number.isFinite(n) ? n : null;
+};
+/** Fuera de esto es un error al teclear, no un chollo */
+const precio = (s: unknown): number | null => {
+  const n = numero(s);
+  return n !== null && n >= 0.7 && n <= 3.5 ? n : null;
+};
+
+const SIGLAS = new Set(['BP', 'Q8', 'GM', 'S/N', 'KM', 'SL', 'SA', 'CP', 'N', 'C', 'AP', 'B', 'BV', 'GP', 'TV']);
+const PEQUENAS = new Set(['de', 'del', 'la', 'las', 'el', 'els', 'les', 'los', 'i', 'y', 'en', 'a', 'al', 'dels']);
+/** "CALLE HOSTAL DEL PI, 3" -> "Calle Hostal del Pi, 3"; lo que ya viene en minúsculas, igual */
+export function bonito(s: string): string {
+  const limpio = s.replace(/\s+/g, ' ').trim();
+  if (/[a-zà-ú]/.test(limpio)) return limpio;
+  return limpio
+    .split(' ')
+    .map((p, i) => {
+      if (SIGLAS.has(p.replace(/[.,]/g, '')) || /\d/.test(p)) return p;
+      const m = p.toLocaleLowerCase('es');
+      if (i > 0 && PEQUENAS.has(m)) return m;
+      // «d'En», «l'Alzina»: la mayúscula va después del apóstrofo
+      const [, articulo = '', resto] = m.match(/^([dl]['’](?=.))?(.*)$/)!;
+      const nombre = resto.replace(/(^|[-(.])([a-zà-ú])/g, (_, a: string, b: string) => a + b.toLocaleUpperCase('es'));
+      return (i === 0 ? articulo.toLocaleUpperCase('es') : articulo) + nombre;
+    })
+    .join(' ');
+}
+/** "Hospitalet de Llobregat (L')" -> "L'Hospitalet de Llobregat"; "Bruc (El)" -> "El Bruc" */
+export function municipio(s: string): string {
+  const m = s.trim().match(/^(.+?) \((L'|El|La|Els|Les|Es|Sa|Los|Las)\)$/i);
+  return m ? `${m[2]}${m[2].endsWith("'") ? '' : ' '}${m[1]}` : bonito(s);
+}
+
+/** Una provincia del Ministerio, resumida. Lanza si no tiene buena pinta: mejor los precios de antes */
+export function resumir(raw: unknown): Fila[] {
+  const r = raw as { ResultadoConsulta?: unknown; ListaEESSPrecio?: unknown } | null;
+  if (!r || r.ResultadoConsulta !== 'OK' || !Array.isArray(r.ListaEESSPrecio)) throw new Error('Respuesta del Ministerio con formato inesperado');
+  const filas: Fila[] = [];
+  for (const e of r.ListaEESSPrecio as Record<string, unknown>[]) {
+    // «P»: abierta al público (las restringidas son de cooperativas y empresas)
+    if (e['Tipo Venta'] !== 'P') continue;
+    const [lat, lon] = [numero(e['Latitud']), numero(e['Longitud (WGS84)'])];
+    const [p95, p98] = [precio(e['Precio Gasolina 95 E5']), precio(e['Precio Gasolina 98 E5'])];
+    if (lat === null || lon === null || (p95 === null && p98 === null)) continue;
+    // Cataluña y poco más: unas coordenadas a cero o cambiadas no salen
+    if (lat < 40 || lat > 43 || lon < 0 || lon > 3.5) continue;
+    const texto = (k: string) => String(e[k] ?? '').slice(0, 120);
+    filas.push([bonito(texto('Rótulo')) || 'Gasolinera', bonito(texto('Dirección')), municipio(texto('Municipio')), Number(lat.toFixed(4)), Number(lon.toFixed(4)), texto('Horario').trim(), p95, p98]);
+  }
+  return filas;
+}
+
+// ---- Horario ----
+
+const DIAS = 'LMXJVSD';
+/** Minutos desde el lunes a las 0:00 en que abre y cierra; null: no se entiende */
+export function tramos(horario: string): [number, number][] | null {
+  const res: [number, number][] = [];
+  const partes = horario.split(';').map((p) => p.trim()).filter(Boolean);
+  // «L: 24H» a secas: 40 gasolineras de Cataluña dicen abrir solo los lunes. Es un descuido al rellenarlo
+  if (!partes.length || (partes.length === 1 && /^L:/.test(partes[0]))) return null;
+  for (const parte of partes) {
+    const m = parte.match(/^([LMXJVSD])(?:-([LMXJVSD]))?:\s*(.+)$/);
+    if (!m) return null;
+    const [de, a] = [DIAS.indexOf(m[1]), DIAS.indexOf(m[2] ?? m[1])];
+    if (a < de) return null;
+    for (const rato of m[3].split(' y ')) {
+      const h = rato === '24H' ? ['', '0', '00', '24', '00'] : rato.trim().match(/^(\d{1,2}):(\d\d)-(\d{1,2}):(\d\d)$/);
+      if (!h) return null;
+      const abre = Number(h[1]) * 60 + Number(h[2]);
+      let cierra = Number(h[3]) * 60 + Number(h[4]);
+      if (cierra % 60 === 59) cierra++; // «23:59» es medianoche
+      if (cierra <= abre) cierra += 24 * 60; // cierra pasada la medianoche
+      for (let d = de; d <= a; d++) res.push([d * 1440 + abre, d * 1440 + cierra]);
+    }
+  }
+  return res;
+}
+
+export type Apertura = { abierta: true; texto: string } | { abierta: false; texto: string } | { abierta: null; texto: string };
+const SEMANA = 7 * 1440;
+const reloj = (min: number) => `${Math.floor((min % 1440) / 60)}:${String(min % 60).padStart(2, '0')}`;
+const las = (min: number) => `${Math.floor((min % 1440) / 60) === 1 ? 'la' : 'las'} ${reloj(min)}`;
+
+/** `ahora`: "2026-12-22T13:05", hora de aquí */
+export function apertura(horario: string, ahora: string): Apertura {
+  const ts = tramos(horario);
+  if (!ts) return { abierta: null, texto: 'Horario sin confirmar' };
+  const dia = (new Date(`${ahora.slice(0, 10)}T12:00:00Z`).getUTCDay() + 6) % 7;
+  const t = dia * 1440 + Number(ahora.slice(11, 13)) * 60 + Number(ahora.slice(14, 16));
+  // También la semana de antes: el domingo por la noche puede seguir abierta el lunes
+  const todos = ts.flatMap(([a, b]) => [[a - SEMANA, b - SEMANA], [a, b], [a + SEMANA, b + SEMANA]]).sort((x, y) => x[0] - y[0]);
+  let fin = t;
+  for (const [a, b] of todos) if (a <= fin && b > fin) fin = b;
+  if (fin > t) return { abierta: true, texto: fin - t >= 2 * 1440 ? 'Abierta 24 h' : `Abierta hasta ${las(fin)}` };
+  const prox = todos.find(([a]) => a > t);
+  if (!prox) return { abierta: false, texto: 'Cerrada' };
+  const dias = Math.floor(prox[0] / 1440) - dia;
+  const cuando = dias === 0 ? '' : dias === 1 ? ' mañana' : ` el ${['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'][(((dia + dias) % 7) + 7) % 7]}`;
+  return { abierta: false, texto: `Cerrada, abre${cuando} a ${las(prox[0])}` };
+}
+
+// ---- Dónde ----
+
+/** Lo elegido en la página: «trayecto», «zona:sabadell» o «ruta:montseny» */
+export type Donde = string;
+export interface Ajustes {
+  tipo: Tipo;
+  donde: Donde | null;
+}
+export function leerAjustes(raw: string | null | undefined, vale: (donde: string) => boolean): Ajustes {
+  try {
+    const { tipo, donde } = JSON.parse(raw ?? '') as Record<string, unknown>;
+    return { tipo: tipo === '98' ? '98' : '95', donde: typeof donde === 'string' && vale(donde) ? donde : null };
+  } catch {
+    return { tipo: '95', donde: null };
+  }
+}
+
+/** El camino entre dos zonas (src/data/caminos.json guarda un solo sentido) */
+export function caminoEntre(trayectos: Record<string, readonly Punto[]>, a: string, b: string): readonly Punto[] | null {
+  return trayectos[`${a}_${b}`] ?? trayectos[`${b}_${a}`] ?? null;
+}
+
+const KM = 111.195;
+/** Km en línea recta de un punto a un camino (o a un solo punto) */
+export function distancia(p: Punto, camino: readonly Punto[]): number {
+  const f = Math.cos((p[0] * Math.PI) / 180);
+  let menor = Infinity;
+  for (let i = 0; i < Math.max(1, camino.length - 1); i++) {
+    const [a, b] = [camino[i], camino[i + 1] ?? camino[i]];
+    const [ax, ay, bx, by] = [(a[1] - p[1]) * f * KM, (a[0] - p[0]) * KM, (b[1] - p[1]) * f * KM, (b[0] - p[0]) * KM];
+    const [dx, dy] = [bx - ax, by - ay];
+    const L = dx * dx + dy * dy;
+    const u = L ? Math.min(1, Math.max(0, -(ax * dx + ay * dy) / L)) : 0;
+    menor = Math.min(menor, Math.hypot(ax + u * dx, ay + u * dy));
+  }
+  return menor;
+}
+
+export interface Gasolinera {
+  marca: string;
+  direccion: string;
+  municipio: string;
+  lat: number;
+  lon: number;
+  precio: number;
+  km: number;
+  apertura: Apertura;
+}
+export interface Busqueda {
+  /** De la más barata a la más cara; a igual precio, la más cercana */
+  lista: Gasolinera[];
+  /** Precio normal: el del medio de todas las del sitio, abiertas o no */
+  normal: number | null;
+  total: number;
+}
+
+export function buscar(filas: readonly Fila[], camino: readonly Punto[], radio: number, tipo: Tipo, ahora: string, soloAbiertas: boolean): Busqueda {
+  const todas: Gasolinera[] = [];
+  for (const [marca, direccion, muni, lat, lon, horario, p95, p98] of filas) {
+    const p = tipo === '95' ? p95 : p98;
+    if (p === null) continue;
+    const km = distancia([lat, lon], camino);
+    if (km > radio) continue;
+    todas.push({ marca, direccion, municipio: muni, lat, lon, precio: p, km, apertura: apertura(horario, ahora) });
+  }
+  todas.sort((a, b) => a.precio - b.precio || a.km - b.km);
+  const normal = todas.length ? todas[Math.floor((todas.length - 1) / 2)].precio : null;
+  return { lista: soloAbiertas ? todas.filter((g) => g.apertura.abierta) : todas, normal, total: todas.length };
+}
+
+// ---- Textos ----
+
+/** 1.199 -> «1,199 €» (con espacio duro) */
+export const euros = (n: number, decimales = 3) => `${n.toFixed(decimales).replace('.', ',')} €`;
+/** 0.23 -> «200 m»; 1.84 -> «1,8 km» */
+export function lejos(km: number): string {
+  if (km < 0.95) return `${Math.max(1, Math.round(km * 10)) * 100} m`;
+  return `${km.toFixed(1).replace('.', ',').replace(',0', '')} km`;
+}
+/** «En 10 litros, 3,00 € menos que en una normal (1,499 €).» Vacío si no compensa decirlo */
+export function ahorro(g: Gasolinera, normal: number | null): string {
+  const menos = normal === null ? 0 : (normal - g.precio) * LITROS;
+  return menos >= 0.2 ? `En ${LITROS} litros, ${euros(menos, 2)} menos que en una de precio normal (${euros(normal!)}).` : '';
+}
+export const enMapa = (g: Pick<Gasolinera, 'lat' | 'lon'>) => `https://www.google.com/maps/dir/?api=1&destination=${g.lat},${g.lon}`;
+
+// ---- En el navegador ----
+
+export function leerRespuesta(raw: unknown): Respuesta {
+  const r = raw as Partial<Respuesta> | null;
+  if (!r || typeof r.actualizado !== 'number' || !Array.isArray(r.estaciones) || !r.estaciones.length) throw new Error('Respuesta de gasolineras con formato inesperado');
+  return r as Respuesta;
+}
+export async function pedirGasolineras(): Promise<Respuesta & { guardadaEl: number | null }> {
+  const res = await fetch(GASOLINERAS_API, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15_000) });
+  if (!res.ok) throw new Error(`La API ha respondido ${res.status}`);
+  return { ...leerRespuesta(await res.json()), guardadaEl: savedAt(res.headers) };
+}

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { API_PATH } from '../src/lib/api.ts';
 import { OPEN_METEO_ORIGIN, openMeteoPath } from '../src/lib/sources/open-meteo.ts';
 import { openMeteoRutasPath, RUTAS_API } from '../src/lib/rutas.ts';
+import { GASOLINERAS_API } from '../src/lib/gasolineras.ts';
 import { ZONES, zoneApiPath } from '../src/lib/zones.ts';
 
 const nginx = readFileSync(new URL('../deploy/nginx.conf', import.meta.url), 'utf8');
@@ -25,6 +26,15 @@ test('nginx: cada zona hace la misma consulta a Open-Meteo que el código, y sol
   assert.deepEqual(entries, expected, 'el map de deploy/nginx.conf no coincide con ZONES y openMeteoPath(): actualízalo');
   assert.equal(zoneApiPath(ZONES[0]), API_PATH, 'Barcelona sigue en /api/lluvia');
   for (const z of ZONES) assert.match(zoneApiPath(z), /^\/api\/lluvia(\/[a-z-]+)?$/, `${z.id}: la location no la cubriría`);
+});
+
+test('nginx: los precios de las gasolineras, sin pasar nada del visitante', () => {
+  const b = nginx.match(/location = \/api\/gasolineras \{([\s\S]*?)\n    \}/);
+  assert.ok(b, 'falta la location de /api/gasolineras');
+  for (const x of ['limit_except GET { deny all; }', 'set $gasolineras motobrief-gasolineras:8081;', 'proxy_pass http://$gasolineras/gasolineras;', 'proxy_pass_request_headers off;', 'proxy_pass_request_body off;', 'proxy_cache_key $uri;']) {
+    assert.ok(b[1].includes(x), x);
+  }
+  assert.equal(GASOLINERAS_API, '/api/gasolineras');
 });
 
 test('nginx: www.diademoto.com y www.motobrief.es redirigen al dominio principal', () => {

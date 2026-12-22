@@ -132,8 +132,9 @@ test('portada: filas solo con lo que hay', () => {
   const de = (x: Partial<Parameters<typeof filasPortada>[0]>) => filasPortada({ ...c, ...x }).map((f) => `${f.id}: ${f.texto} (${f.detalle}) ${f.ruta}`);
   const iv = 'ida-y-vuelta: Pon tu trayecto (Ida y vuelta) /trayecto?volver=%2Fida-y-vuelta';
   const ropa = 'ropa: Qué me pongo (Sin datos ahora) /que-me-pongo';
+  const gas = 'gasolina: ¿Dónde reposto barato? (Gasolineras) /gasolineras';
   const finde = 'ruta: ¿Qué día salgo de curvas? (Ruta del finde) /ruta-del-finde';
-  assert.deepEqual(de({}), ['lluvia: Seco hoy y mañana (Lluvia hora a hora) /lluvia', iv, ropa, finde], 'ni viento, ni frío, ni «pronto»');
+  assert.deepEqual(de({}), ['lluvia: Seco hoy y mañana (Lluvia hora a hora) /lluvia', iv, ropa, gas, finde], 'ni viento, ni frío, ni «pronto»');
   const mal = horas({ '2026-12-14T15:00': { wind: 'gusts', gustKmh: 55 }, '2026-12-15T06:00': { cold: true, tempC: 1 } });
   assert.deepEqual(de({ porZona: zonas(mal) }), [
     'lluvia: Seco hoy y mañana (Lluvia hora a hora) /lluvia',
@@ -141,6 +142,7 @@ test('portada: filas solo con lo que hay', () => {
     'frio: Frío (1 °C) mañana de 6 a 7 h: puede haber hielo (Frío) /lluvia',
     iv,
     ropa,
+    gas,
     finde,
   ]);
 });
@@ -151,23 +153,24 @@ test('portada: filas con trayecto', () => {
     ['Llueve a la vuelta, de 17 a 20 h', 'Lluvia en tu trayecto'],
     ['Ida seca · vuelta con lluvia', 'Ida y vuelta'],
     ['Qué me pongo', 'Sin datos ahora'],
+    ['¿Dónde reposto barato?', 'Gasolineras'],
     ['¿Qué día salgo de curvas?', 'Ruta del finde'],
   ]);
   const frias = zonas(horas().map((h) => ({ ...h, tempC: 11 })), horas().map((h) => ({ ...h, tempC: 11 })));
-  assert.deepEqual(filasPortada({ ...c, porZona: frias }).at(-2), { id: 'ropa', texto: 'Chaqueta con forro y guantes gordos', detalle: 'Qué me pongo', ruta: '/que-me-pongo' });
-  assert.equal(filasPortada({ ...c, porZona: frias, frio: 'friolero' }).at(-2)!.texto, 'Chaqueta de invierno y guantes gordos');
+  assert.deepEqual(filasPortada({ ...c, porZona: frias }).at(-3), { id: 'ropa', texto: 'Chaqueta con forro y guantes gordos', detalle: 'Qué me pongo', ruta: '/que-me-pongo' });
+  assert.equal(filasPortada({ ...c, porZona: frias, frio: 'friolero' }).at(-3)!.texto, 'Chaqueta de invierno y guantes gordos');
   assert.equal(filasPortada({ ...c, ahora: '2026-12-14T22:00' })[0].texto, 'Mañana: seco a la ida y a la vuelta');
   assert.deepEqual(filasPortada({ ...c, trayecto: null })[1], { id: 'ida-y-vuelta', texto: 'Pon tu trayecto', detalle: 'Ida y vuelta', ruta: '/trayecto?volver=%2Fida-y-vuelta' });
   // Falta la previsión de la llegada: la de la zona sigue valiendo
   const media = filasPortada({ ...c, zona: zoneById('badalona')!, porZona: new Map([['badalona', horas()]]) });
-  assert.deepEqual(media.map((f) => [f.texto, f.detalle]), [['Seco hoy y mañana', 'Lluvia hora a hora'], ['Ida y vuelta', 'Sin datos ahora'], ['Qué me pongo', 'Sin datos ahora'], ['¿Qué día salgo de curvas?', 'Ruta del finde']]);
+  assert.deepEqual(media.map((f) => [f.texto, f.detalle]), [['Seco hoy y mañana', 'Lluvia hora a hora'], ['Ida y vuelta', 'Sin datos ahora'], ['Qué me pongo', 'Sin datos ahora'], ['¿Dónde reposto barato?', 'Gasolineras'], ['¿Qué día salgo de curvas?', 'Ruta del finde']]);
 });
 
 test('portada: filas sin previsión: los enlaces siguen ahí y no se inventa nada', () => {
   const c = { ahora: '2026-12-14T07:50', zona: BCN, trayecto: T };
-  const esperado = [['Lluvia hora a hora', 'Sin datos ahora'], ['Ida y vuelta', 'Sin datos ahora'], ['Qué me pongo', 'Sin datos ahora'], ['¿Qué día salgo de curvas?', 'Ruta del finde']];
+  const esperado = [['Lluvia hora a hora', 'Sin datos ahora'], ['Ida y vuelta', 'Sin datos ahora'], ['Qué me pongo', 'Sin datos ahora'], ['¿Dónde reposto barato?', 'Gasolineras'], ['¿Qué día salgo de curvas?', 'Ruta del finde']];
   assert.deepEqual(filasPortada({ ...c, porZona: null }).map((f) => [f.texto, f.detalle]), esperado);
-  assert.deepEqual(filasPortada({ ...c, trayecto: null, porZona: zonas(horas()), ahora: '2026-12-20T07:50' }).map((f) => [f.texto, f.detalle]), [esperado[0], ['Pon tu trayecto', 'Ida y vuelta'], esperado[2], esperado[3]], 'copia demasiado vieja');
+  assert.deepEqual(filasPortada({ ...c, trayecto: null, porZona: zonas(horas()), ahora: '2026-12-20T07:50' }).map((f) => [f.texto, f.detalle]), [esperado[0], ['Pon tu trayecto', 'Ida y vuelta'], ...esperado.slice(2)], 'copia demasiado vieja');
 });
 
 test('portada: ?hora= para probar otra hora del día', () => {
