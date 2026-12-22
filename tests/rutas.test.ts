@@ -32,6 +32,17 @@ test('cuenta lo peor de los dos puntos', () => {
   assert.deepEqual([h.level, h.cold, h.tempC, h.wind, h.gustKmh, h.wetRoad], ['rain', true, 1, 'strong', 70, false]);
 });
 
+test('hielo abajo (inversión), arriba o en toda la ruta: dice dónde', () => {
+  const con = (alto: number, bajo: number) => {
+    const de = (t: number) => semana((_, h) => ({ tempC: h < 11 ? t : 12, cold: h < 11 && t <= 3 }));
+    return diasRuta(R, peorDe(de(alto), de(bajo)), AHORA)[0];
+  };
+  assert.equal(con(5, 1).motivo, 'Puede haber hielo abajo de 9 a 11 h.');
+  assert.equal(con(1, 5).motivo, 'Puede haber hielo arriba de 9 a 11 h.');
+  assert.equal(con(1, 2).motivo, 'Puede haber hielo de 9 a 11 h.');
+  assert.equal(con(1, 15).temperaturas, 'De 1° a 15°');
+});
+
 test('notas de una hora', () => {
   const t = '2026-12-22T10:00';
   assert.equal(notaHora(hora(t)), 'buena');
@@ -51,11 +62,11 @@ test('hoy y 4 días más: nombres, finde, orientativo y horas de sol', () => {
 });
 
 test('hielo por la mañana: el rato empieza después y lo dice', () => {
-  const [d] = diasRuta(R, semana((_, h) => (h < 11 ? { cold: true, tempC: 1 } : {})), AHORA);
+  const [d] = diasRuta(R, semana((_, h) => (h < 11 ? { cold: true, tempC: 1, frioEn: 'arriba' } : {})), AHORA);
   assert.equal(d.nota, 'buena');
   assert.equal(d.respuesta, 'De 11 a 17 h');
   assert.equal(d.motivo, 'Puede haber hielo arriba de 9 a 11 h.');
-  assert.equal(d.temperaturas, '1° a 12° arriba');
+  assert.equal(d.temperaturas, 'De 1° a 12°');
 });
 
 test('lluvia todo el día: no es buen día; y si es todos, ninguno', () => {

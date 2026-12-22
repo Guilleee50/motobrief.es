@@ -11,7 +11,7 @@ const todos = datos.rutas.flatMap((r) => r.trazado) as unknown as LatLon[];
 const m = marco(todos, W, H, [18, 26, 22, 18]);
 const BCN: LatLon = [41.387, 2.17];
 /** Nombre: debajo de la ruta, salvo donde taparía a otra */
-const LADO: Record<string, 'arriba' | 'abajo' | 'derecha'> = { bergueda: 'derecha', collserola: 'arriba', montsec: 'abajo', montseny: 'arriba' };
+const LADO: Record<string, 'arriba' | 'abajo' | 'derecha'> = { bergueda: 'derecha', collserola: 'arriba', montsec: 'abajo', montseny: 'arriba', montserrat: 'arriba' };
 const rutas = datos.rutas.map((r) => {
   const xs = r.trazado.map((p) => m.x(p[1]));
   const ys = r.trazado.map((p) => m.y(p[0]));

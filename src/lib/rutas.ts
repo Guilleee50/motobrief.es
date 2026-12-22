@@ -73,7 +73,9 @@ export function openMeteoRutasPath(): string {
   return `/v1/forecast?${params}`;
 }
 
-export type Horas = HourStatus[];
+/** `tempC`, la del sitio más frío; `tempMax`, la del más templado; `frioEn`, dónde puede haber hielo (con inversión, abajo) */
+export type HoraRuta = HourStatus & { tempMax?: number | null; frioEn?: 'arriba' | 'abajo' | 'todo' };
+export type Horas = HoraRuta[];
 /** Horas evaluadas de cada ruta (id), ya con lo peor de sus dos puntos */
 export type PorRuta = Map<string, Horas>;
 
@@ -82,8 +84,8 @@ const VIENTO = ['calm', 'gusts', 'strong'] as const;
 const maxNulo = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : Math.max(a, b));
 const minNulo = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : Math.min(a, b));
 
-/** Hora a hora, lo peor de los dos puntos */
-export function peorDe(a: Horas, b: Horas): Horas {
+/** Hora a hora, lo peor de los dos puntos: `a`, el alto; `b`, el bajo */
+export function peorDe(a: HourStatus[], b: HourStatus[]): Horas {
   const otro = new Map(b.map((h) => [h.time, h]));
   return a.flatMap((x) => {
     const y = otro.get(x.time);
@@ -99,6 +101,8 @@ export function peorDe(a: Horas, b: Horas): Horas {
       gustKmh: maxNulo(x.gustKmh, y.gustKmh),
       tempC: minNulo(x.tempC, y.tempC),
       cold: x.cold || y.cold,
+      tempMax: maxNulo(x.tempC, y.tempC),
+      ...(x.cold || y.cold ? { frioEn: x.cold && y.cold ? 'todo' as const : x.cold ? 'arriba' as const : 'abajo' as const } : {}),
     }];
   });
 }
@@ -181,7 +185,11 @@ function motivo(horas: Horas): string {
   const vientos = windSpells(horas);
   const viento = vientos.find((w) => w.level === 'strong') ?? vientos[0];
   if (lluvia) xs.push(`Llueve ${range(lluvia)}`);
-  if (hielo) xs.push(`Puede haber hielo arriba ${range(hielo)}`);
+  if (hielo) {
+    const donde = new Set(horas.filter((h) => h.cold && h.time >= hielo.from && h.time < hielo.to).map((h) => h.frioEn));
+    const solo = donde.size === 1 ? [...donde][0] : undefined;
+    xs.push(`Puede haber hielo ${solo === 'arriba' || solo === 'abajo' ? `${solo} ` : ''}${range(hielo)}`);
+  }
   if (viento) xs.push(`${viento.level === 'strong' ? 'Rachas fuertes' : 'Rachas'} de hasta ${Math.round(viento.maxGust)} km/h`);
   if (!lluvia && quizas) xs.push(`Puede llover ${range(quizas)}`);
   if (!lluvia && !quizas && horas.some((h) => h.wetRoad)) xs.push('Suelo mojado');
@@ -216,14 +224,14 @@ export function diasRuta(ruta: Ruta, todas: Horas, ahora: string): DiaRuta[] {
     const regular = masLargo(horas, (h) => notaHora(h) !== 'mala');
     const nota: Nota = dura(bueno) >= MINIMO_H ? 'buena' : dura(regular) >= MINIMO_H ? 'regular' : 'mala';
     const rato = nota === 'buena' ? bueno : nota === 'regular' ? regular : null;
-    const temps = horas.map((h) => h.tempC).filter((t): t is number => t !== null);
+    const temps = horas.flatMap((h) => [h.tempC, h.tempMax ?? null]).filter((t): t is number => t !== null);
     out.push({
       ...base,
       nota,
       rato,
       respuesta: rato ? `De ${rato.desde} a ${rato.hasta} h` : 'No es buen día',
       motivo: motivo(horas),
-      temperaturas: temps.length ? `${Math.round(Math.min(...temps)) || 0}° a ${Math.round(Math.max(...temps)) || 0}° arriba` : null,
+      temperaturas: temps.length ? `De ${Math.round(Math.min(...temps)) || 0}° a ${Math.round(Math.max(...temps)) || 0}°` : null,
     });
   }
   return out;

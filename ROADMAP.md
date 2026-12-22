@@ -15,7 +15,7 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 - **Diseño nuevo**: Un paisaje de Barcelona que cambia con la hora y la lluvia, en todas las páginas. La portada dice de un vistazo si hoy y mañana toca lluvia, en tu zona o en tu trayecto, con las herramientas debajo.
 - **[Ida y vuelta](/ida-y-vuelta)**: ¿Te mojas en el trayecto de ida o en el de vuelta?, con zona de salida y de llegada.
 - **[Qué me pongo hoy](/que-me-pongo)**: Chaqueta, guantes, pantalón y traje de agua según la temperatura, la lluvia y el viento de tu trayecto, y qué cambia a la vuelta.
-- **[Ruta del finde](/ruta-del-finde)**: Qué día y a qué horas salir por siete zonas de curvas, hoy y los cuatro días siguientes, con lluvia, hielo arriba, viento y puesta de sol, en un mapa.
+- **[Ruta del finde](/ruta-del-finde)**: Qué día y a qué horas salir por siete zonas de curvas, hoy y los cuatro días siguientes, con lluvia, hielo, viento y puesta de sol, en un mapa.
 - **Avisos en el móvil** (probadores): 45 minutos antes de cada trayecto, si va a llover, sopla fuerte o hace frío.
 - **Resumen de la mañana** (probadores): La previsión de tu zona en una notificación, a la hora que elijas.
 
