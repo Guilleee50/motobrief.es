@@ -22,6 +22,7 @@
  *   GET  /api/beta/resumen   {clave, resumen}: igual, para el resumen de la mañana
  *   POST /api/beta/resumen   {suscripcion, hora, zona, dias}: activa o actualiza el resumen
  *   POST /api/beta/resumen/quitar, /api/beta/resumen/prueba   como los de avisos
+ *   /api/cuenta...           cuentas opcionales (0.34.0): api/cuenta-http.ts
  *   GET  /salud              healthcheck del contenedor
  *
  * Los POST solo se aceptan desde la propia web: JSON (otra web no puede mandarlo sin
@@ -49,6 +50,9 @@ import {
   validDays,
   vapidKeys,
 } from './db.ts';
+import { limpiar } from './cuentas.ts';
+import { rutaCuenta } from './cuenta-http.ts';
+import { COOKIE, readCookie, readJson, send } from './http.ts';
 import { allowedEndpoint, validKeys } from './push.ts';
 import { parseCommute } from '../src/lib/commute.ts';
 import { validSummaryTime, validZone } from '../src/lib/resumen.ts';
@@ -62,46 +66,8 @@ function pushSubscription(raw: unknown): { endpoint: string; p256dh: string; aut
   return { endpoint, p256dh: sub!.keys!.p256dh as string, auth: sub!.keys!.auth as string };
 }
 
-export const COOKIE = '__Host-mb_beta';
+export { COOKIE, readCookie };
 const COOKIE_MAX_AGE = 365 * 24 * 3600;
-/** Una suscripción de push son unos 500 bytes (el endpoint de Apple o Google y dos claves) */
-const MAX_BODY = 2048;
-
-export function readCookie(header: string | undefined, name: string): string | undefined {
-  for (const part of (header ?? '').split(';')) {
-    const i = part.indexOf('=');
-    if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
-  }
-  return undefined;
-}
-
-function send(res: ServerResponse, status: number, body?: unknown, headers: Record<string, string> = {}) {
-  const json = body === undefined ? '' : JSON.stringify(body);
-  res.writeHead(status, {
-    'Cache-Control': 'no-store',
-    ...(json ? { 'Content-Type': 'application/json' } : {}),
-    ...headers,
-  });
-  res.end(json);
-}
-
-/** POST de la propia web con JSON; si no, null */
-async function readJson(req: IncomingMessage): Promise<Record<string, unknown> | null> {
-  const site = req.headers['sec-fetch-site'];
-  if (site !== undefined && site !== 'same-origin') return null;
-  if (!(req.headers['content-type'] ?? '').startsWith('application/json')) return null;
-  let body = '';
-  for await (const chunk of req) {
-    body += chunk;
-    if (body.length > MAX_BODY) return null;
-  }
-  try {
-    const data = JSON.parse(body || '{}');
-    return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
-  } catch {
-    return null;
-  }
-}
 
 export function handler(db: DatabaseSync) {
   return async (req: IncomingMessage, res: ServerResponse) => {
@@ -233,6 +199,8 @@ export function handler(db: DatabaseSync) {
         return send(res, 404);
       }
 
+      if (path === '/api/cuenta' || path.startsWith('/api/cuenta/')) return await rutaCuenta(db, req, res, path);
+
       if (route === 'GET /salud') {
         db.prepare('SELECT 1').get();
         return send(res, 200, 'ok');
@@ -249,6 +217,13 @@ export function handler(db: DatabaseSync) {
 
 if (import.meta.main) {
   const db = openDb(process.env.MOTOBRIEF_DB ?? '/data/motobrief.db');
+  // Cuentas sin usar en un año y códigos caducados: al arrancar y cada día
+  const limpieza = () => {
+    const n = limpiar(db);
+    if (n) console.log(`Cuentas borradas por no usarse: ${n}`);
+  };
+  limpieza();
+  setInterval(limpieza, 24 * 3600_000).unref();
   const port = Number(process.env.PORT ?? 8081);
   const server = createServer(handler(db)).listen(port, () => console.log(`motobrief-api en :${port}`));
   // docker stop: cerrar limpio para no dejar la base de datos a medias

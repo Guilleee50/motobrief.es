@@ -21,6 +21,7 @@
  *   pide un código (MOVE_MINUTES minutos, un solo uso) que el dominio nuevo canjea. La sesión
  *   cambia de token y se lleva sus avisos y su resumen: no gasta dispositivo y la cookie vieja
  *   deja de valer. Libera la app (invitaciones.app) para poder instalar la nueva.
+ * - Cuentas (0.34.0): en las tablas cuenta*, ver api/cuentas.ts.
  * - Nada más: ni IP, ni navegador, ni email.
  *
  * La usan dos procesos (api/server.ts y api/avisos.ts, en contenedores distintos con el
@@ -29,6 +30,7 @@
  */
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
+import { ESQUEMA_CUENTAS } from './cuentas.ts';
 import { generateVapidKeys, vapidPublicKey } from './push.ts';
 
 export const MAX_DEVICES = 3;
@@ -158,6 +160,7 @@ export function openDb(path: string): DatabaseSync {
       clave TEXT PRIMARY KEY,
       valor TEXT NOT NULL
     );
+    ${ESQUEMA_CUENTAS}
   `);
   // Bases de datos de la 0.6/0.7.0, sin la columna app
   const columns = db.prepare('PRAGMA table_info(invitaciones)').all() as { name: string }[];

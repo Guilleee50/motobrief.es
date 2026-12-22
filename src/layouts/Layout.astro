@@ -102,6 +102,16 @@ const ogImage = new URL('/og.png', Astro.site);
 </script>
 
 <script>
+  // Con cuenta (0.34.0), los ajustes de este dispositivo se sincronizan con ella. Sin cuenta no hace nada
+  import { empezar } from '../scripts/cuenta-sync';
+  try {
+    if (location.pathname.replace(/\/$/, '') !== '/cuenta') empezar();
+  } catch {
+    // localStorage o cookies bloqueados: como sin cuenta
+  }
+</script>
+
+<script>
   // Service worker (public/sw.js): la portada y la última previsión, también sin conexión
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch((err) => console.error('Service worker:', err));

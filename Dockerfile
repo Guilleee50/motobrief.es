@@ -5,6 +5,8 @@ FROM node:24-alpine AS build
 WORKDIR /app
 ENV ASTRO_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json ./
+# La API es un workspace: su única dependencia (passkeys) la usan los tests
+COPY api/package.json api/
 RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm test && npm run build

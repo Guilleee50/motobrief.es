@@ -135,7 +135,7 @@ Open-Meteo es gratis para webs sin publicidad ni suscripciones (máx. 10.000 lla
 
 ## Probadores (invitaciones)
 
-La previsión es pública; `/beta` es la zona de probadores, solo con invitación. La lleva una API pequeña en su propio contenedor (`api/`, Node sin dependencias: `node:sqlite`, `node:http` y `node:crypto`), en una red Docker interna sin salida a Internet. Solo le llegan las rutas que le pasa nginx:
+La previsión es pública; `/beta` es la zona de probadores, solo con invitación. La lleva una API pequeña en su propio contenedor (`api/`: `node:sqlite`, `node:http` y `node:crypto`, sin dependencias salvo la de las [cuentas](#cuentas-opcionales)), en una red Docker interna sin salida a Internet. Solo le llegan las rutas que le pasa nginx:
 
 | Ruta | Qué hace |
 |---|---|
@@ -163,6 +163,18 @@ La previsión es pública; `/beta` es la zona de probadores, solo con invitació
 - Una función nueva para probadores: una página dentro de `src/pages/beta/` (queda protegida sola) o una sección de `src/pages/beta.astro`.
 - Crear, ver y revocar invitaciones (en el servidor, desde el repo homelab: `~/homelab/motobrief/invitar.sh crear Marta`, `lista`, `revocar 3`, `app-liberar 3`). Es `node cli.ts ...` dentro del contenedor (`api/cli.ts`).
 - Tests: `tests/api.test.ts` (API), `tests/avisos.test.ts` (cifrado, cuándo y qué se avisa, rutas) y `tests/deploy.test.ts` (que nginx proteja `/beta` y solo pase a la API sus rutas).
+
+## Cuentas (opcionales)
+
+Desde la 0.34.0, en `/cuenta` (`noindex`, enlazada solo desde `/beta`): los mismos ajustes en todos los dispositivos. De momento solo las crea quien tiene sesión de probador; entrar en una ya creada no pide invitación ni gasta dispositivo. Sin cuenta la web no hace ni una petición de más.
+
+- **Entrar**: passkey (WebAuthn, `api/passkeys.ts` con `@simplewebauthn/server`, la única dependencia de la API, que es un workspace de npm), código `XXXX-XXXX` pedido en otro dispositivo (10 min, un solo uso) o código de recuperación (16 caracteres; al usarlo se cambia por otro). Ni correo ni contraseña. La recuperación por correo está prevista para cuando se abra a todo el mundo.
+- Las passkeys son de un dominio: `CUENTA_ORIGEN` (por defecto `https://diademoto.com`; en la vista previa, `http://localhost:18080`). No funcionan en `motobrief.es`, que manda a `diademoto.com/cuenta`.
+- **Rutas**: en la cabecera de `api/cuenta-http.ts`. nginx solo pasa esas (dos locations: las de crear y entrar, con 10 por minuto).
+- **Sesión**: cookie `__Host-dm_cuenta` (`HttpOnly`) y una marca sin secreto, `__Host-dm_hay_cuenta`, que dice a la página si tiene que sincronizar. Es una cookie porque Safari borra `localStorage` tras 7 días sin entrar: al volver, se recupera todo.
+- **Sincronizar** (`src/lib/cuenta.ts` y `src/scripts/cuenta-sync.ts`, en todas las páginas): `localStorage` sigue mandando y funciona sin conexión. Se sincronizan los ajustes de `MOVE_KEYS` (`src/lib/sitio.ts`): **una herramienta nueva que guarde algo tiene que añadir ahí su clave**. Si algo cambia en dos sitios, vale lo último; cada dispositivo dice hace cuánto cambió y la hora la pone el servidor. Al entrar, manda lo de la cuenta. Nunca se borra un ajuste de la cuenta porque falte en un dispositivo.
+- **Base de datos**: tablas `cuenta*` (`api/cuentas.ts`). Sesiones, códigos y retos, solo su SHA-256. Las cuentas sin usar en 12 meses se borran solas.
+- Tests: `tests/cuentas.test.ts` (base de datos y rutas) y `tests/cuenta-sync.test.ts`. Las passkeys de verdad se prueban con Chromium y un autenticador virtual.
 
 ## Versiones
 

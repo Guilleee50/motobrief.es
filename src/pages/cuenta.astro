@@ -1,0 +1,378 @@
+---
+// Tu cuenta (0.34.0): opcional, para tener los mismos ajustes en todos tus dispositivos. Se entra con
+// una passkey («llave de acceso», como la llaman iPhone y Android en castellano) o con un código. De
+// momento solo la crea quien tiene invitación de probador, y solo se enlaza desde /beta. La página
+// es la misma para todos: lo que se enseña lo decide el script con la API (api/cuenta-http.ts).
+import '../styles/lluvia.css';
+import '../styles/probadores.css';
+import '../styles/cuenta.css';
+import Interior from '../layouts/Interior.astro';
+import Icono from '../components/interfaz/Icono.astro';
+import { MESES_SIN_USO, MINUTOS_CODIGO } from '../../api/cuentas.ts';
+import { DOMAIN } from '../lib/sitio';
+---
+<Interior title="Tu cuenta — diademoto" noindex>
+  <Fragment slot="cabecera">
+    <p class="int-antetitulo">Opcional · en pruebas</p>
+    <h1 id="titulo" class="int-titulo">Tu cuenta</h1>
+  </Fragment>
+
+  <div class="pr-marco">
+    <p id="aviso" class="cu-aviso" role="status" hidden></p>
+
+    <div id="cargando" class="pr-texto">Un momento…</div>
+
+    {/* El código de recuperación, solo cuando se acaba de crear */}
+    <section id="recuperacion" class="cu-guarda" aria-labelledby="t-recuperacion" hidden>
+      <h2 id="t-recuperacion" class="pr-h2">Guarda este código</h2>
+      <p class="pr-texto">
+        Es tu código de recuperación: sirve para entrar si pierdes el móvil. No lo volveremos a enseñar, y sin él
+        ni tu llave no hay manera de recuperar la cuenta. Haz una captura o apúntalo.
+      </p>
+      <p id="recuperacion-valor" class="pr-codigo-valor cu-largo"></p>
+      <div class="cu-botones">
+        <button id="copiar" type="button" class="int-boton int-boton-borde">Copiar</button>
+        <button id="guardado" type="button" class="int-boton int-boton-oscuro">Ya lo tengo guardado</button>
+      </div>
+    </section>
+
+    <div id="fuera" class="cu-bloque" hidden>
+      <p class="pr-texto pr-grande">
+        Tu trayecto, tu zona y lo que eliges en cada herramienta, igual en el móvil y en el ordenador. Sin correo
+        ni contraseña. Si no quieres cuenta, todo sigue funcionando como siempre.
+      </p>
+
+      <section class="pr-seccion" aria-labelledby="t-entrar">
+        <h2 id="t-entrar" class="pr-h2">Ya tengo cuenta</h2>
+        <button id="entrar" type="button" class="int-boton int-boton-oscuro pr-boton"><Icono nombre="llave" tam={18} />Entrar</button>
+        <form id="form-codigo" class="pr-form" novalidate>
+          <label for="codigo" class="pr-etiqueta">¿Sin llave en este dispositivo? Escribe un código de otro, o el de recuperación</label>
+          <div class="pr-fila">
+            <input id="codigo" name="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7P4-QX2M" class="pr-campo" />
+            <button type="submit" class="int-boton int-boton-borde">Usar</button>
+          </div>
+        </form>
+        <p class="pr-nota">Al entrar, este dispositivo pasa a usar los ajustes de tu cuenta.</p>
+      </section>
+
+      <section id="crear" class="pr-seccion" aria-labelledby="t-crear" hidden>
+        <h2 id="t-crear" class="pr-h2">Crear una cuenta</h2>
+        <p class="pr-texto">
+          Tu móvil guarda una llave de acceso (<em>passkey</em>) y la abre con tu cara, tu huella o tu PIN. Nada de
+          eso sale de él.
+        </p>
+        <form id="form-crear" class="pr-form" novalidate>
+          <label for="nombre" class="pr-etiqueta">Nombre (si quieres; vale un apodo)</label>
+          <div class="pr-fila">
+            <input id="nombre" name="nombre" autocomplete="off" maxlength="30" class="pr-campo" />
+            <button type="submit" class="int-boton int-boton-oscuro">Crear</button>
+          </div>
+        </form>
+      </section>
+      <p id="solo-probadores" class="pr-nota" hidden>
+        De momento solo pueden crear cuenta los <a class="int-enlace" href="/beta">probadores</a>.
+      </p>
+    </div>
+
+    <div id="dentro" class="cu-bloque" hidden>
+      <p id="sincronizado" class="pr-texto pr-grande"></p>
+
+      <section class="pr-seccion" aria-labelledby="t-otro">
+        <h2 id="t-otro" class="pr-h2">Usarla en otro dispositivo</h2>
+        <p class="pr-texto">
+          Abre <strong>{DOMAIN}/cuenta</strong> en el otro. Si comparte tu iCloud o tu cuenta de Google, toca «Entrar».
+          Si no, pide aquí un código y escríbelo allí.
+        </p>
+        <button id="pedir-codigo" type="button" class="int-boton int-boton-oscuro pr-boton"><Icono nombre="movil" tam={18} /><span data-texto>Pedir un código</span></button>
+        <div id="codigo-nuevo" class="pr-codigo" hidden>
+          <p class="pr-codigo-titulo">Escríbelo en el otro dispositivo:</p>
+          <p id="codigo-valor" class="pr-codigo-valor"></p>
+          <p class="pr-codigo-nota">Vale {MINUTOS_CODIGO} minutos y un solo uso. No se lo des a nadie: con él se entra en tu cuenta.</p>
+        </div>
+      </section>
+
+      <section class="pr-seccion" aria-labelledby="t-dispositivos">
+        <h2 id="t-dispositivos" class="pr-h2">Tus dispositivos</h2>
+        <ul id="dispositivos" class="cu-lista"></ul>
+      </section>
+
+      <section class="pr-seccion" aria-labelledby="t-llaves">
+        <h2 id="t-llaves" class="pr-h2">Tus llaves de acceso</h2>
+        <ul id="llaves" class="cu-lista"></ul>
+        <p class="pr-nota">
+          Si pierdes un dispositivo, ciérralo arriba y quita también su llave. En iPhone, Mac y Android la llave se
+          copia sola a los demás dispositivos de tu iCloud o tu cuenta de Google.
+        </p>
+        <div class="cu-botones">
+          <button id="otra-llave" type="button" class="int-boton int-boton-borde"><Icono nombre="llave" tam={18} />Añadir una llave aquí</button>
+          <button id="otra-recuperacion" type="button" class="int-boton int-boton-borde">Cambiar el código de recuperación</button>
+        </div>
+      </section>
+
+      <section class="pr-seccion" aria-labelledby="t-datos">
+        <h2 id="t-datos" class="pr-h2">Tus datos</h2>
+        <p class="pr-texto">
+          Guardamos el nombre si lo has puesto, tus ajustes, tus dispositivos y la parte pública de tus llaves. Si no
+          usas la cuenta en {MESES_SIN_USO} meses, se borra.
+        </p>
+        <div class="cu-botones">
+          <a href="/api/cuenta/descargar" download class="int-boton int-boton-borde">Descargar mis datos</a>
+          <button id="salir" type="button" class="int-boton int-boton-borde">Salir en este dispositivo</button>
+          <button id="borrar" type="button" class="int-boton int-boton-borde">Borrar la cuenta</button>
+        </div>
+        <div id="borrar-seguro" class="pr-codigo" hidden>
+          <p class="pr-codigo-titulo">¿Borrar la cuenta para siempre?</p>
+          <p class="pr-codigo-nota">Se borra del servidor y se cierra en todos tus dispositivos. Cada uno conserva los ajustes que tiene ahora.</p>
+          <div class="cu-botones">
+            <button id="borrar-si" type="button" class="int-boton int-boton-oscuro">Sí, borrarla</button>
+            <button id="borrar-no" type="button" class="int-boton int-boton-borde">No</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</Interior>
+
+<script>
+  import { browserSupportsWebAuthn, startAuthentication, startRegistration } from '@simplewebauthn/browser';
+  import { whoAmI } from '../lib/beta';
+  import { CUENTA_API, SYNC_KEY } from '../lib/cuenta';
+  import { DOMAIN, isOldDomain } from '../lib/sitio';
+  import { sincronizar } from '../scripts/cuenta-sync';
+
+  interface Cuenta {
+    nombre: string | null;
+    dispositivos: { id: number; aparato: string; vista: string; este: boolean }[];
+    llaves: { id: string; aparato: string; creada: string }[];
+  }
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  /** Un error que ya trae la frase para enseñar */
+  class Aviso extends Error {}
+
+  const DESPUES = 'No se ha podido hacer ahora mismo. Comprueba la conexión y prueba de nuevo.';
+  const SIN_LLAVES = 'Este navegador no puede usar llaves de acceso. Entra con un código de otro dispositivo.';
+
+  function avisar(texto: string) {
+    $('aviso').textContent = texto;
+    $('aviso').hidden = !texto;
+    if (texto) $('aviso').scrollIntoView({ block: 'nearest' });
+  }
+
+  async function api(ruta: string, body?: unknown): Promise<Response> {
+    const res = await fetch(CUENTA_API + ruta, {
+      cache: 'no-store',
+      ...(body !== undefined && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+    });
+    if (res.status === 429) throw new Aviso('Demasiados intentos seguidos. Espera un minuto.');
+    if (res.status >= 500) throw new Error(`HTTP ${res.status}`);
+    return res;
+  }
+
+  /** Un botón a la vez, y si algo falla se dice */
+  async function hacer(boton: HTMLButtonElement, fn: () => Promise<void>) {
+    if (boton.disabled) return;
+    boton.disabled = true;
+    avisar('');
+    try {
+      await fn();
+    } catch (err) {
+      const nombre = (err as Error).name;
+      if (err instanceof Aviso) avisar(err.message);
+      else if (nombre === 'NotAllowedError' || nombre === 'AbortError') avisar('Cancelado: no se ha cambiado nada.');
+      else if (nombre === 'InvalidStateError') avisar('Este dispositivo ya tiene una llave de tu cuenta.');
+      else {
+        console.error(err);
+        avisar(DESPUES);
+      }
+    } finally {
+      boton.disabled = false;
+    }
+  }
+  const alPulsar = (id: string, fn: () => Promise<void>) =>
+    $(id).addEventListener('click', () => hacer($<HTMLButtonElement>(id), fn));
+  const alEnviar = (id: string, fn: () => Promise<void>) =>
+    $(id).addEventListener('submit', (e) => {
+      e.preventDefault(); // la CSP no deja enviar formularios: lo manda el script
+      hacer($(id).querySelector('button')!, fn);
+    });
+
+  const dia = (iso: string) => {
+    const hoy = new Date().toISOString().slice(0, 10);
+    if (iso.slice(0, 10) === hoy) return 'hoy';
+    return `el ${new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(iso))}`;
+  };
+
+  function fila(titulo: string, texto: string, accion?: { nombre: string; de: string; fn: () => Promise<void> }) {
+    const li = document.createElement('li');
+    const textos = document.createElement('div');
+    for (const [clase, t] of [['cu-fila-titulo', titulo], ['cu-fila-texto', texto]]) {
+      const p = document.createElement('p');
+      p.className = clase;
+      p.textContent = t;
+      textos.append(p);
+    }
+    li.append(textos);
+    if (accion) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cu-accion';
+      b.textContent = accion.nombre;
+      b.setAttribute('aria-label', `${accion.nombre} ${accion.de}`);
+      b.addEventListener('click', () => hacer(b, accion.fn));
+      li.append(b);
+    }
+    return li;
+  }
+
+  /** Enseña una de las dos partes: con cuenta o sin ella */
+  function mostrar(parte: 'dentro' | 'fuera') {
+    $('cargando').hidden = true;
+    $('dentro').hidden = parte !== 'dentro';
+    $('fuera').hidden = parte !== 'fuera';
+  }
+
+  async function pintar() {
+    const res = await api('');
+    if (!res.ok) {
+      $('titulo').textContent = 'Tu cuenta';
+      mostrar('fuera');
+      const probador = browserSupportsWebAuthn() && (await whoAmI().catch(() => null));
+      $('crear').hidden = !probador;
+      $('solo-probadores').hidden = Boolean(probador);
+      return;
+    }
+    const cuenta = (await res.json()) as Cuenta;
+    $('titulo').textContent = cuenta.nombre ? `Hola, ${cuenta.nombre}` : 'Tu cuenta';
+    $('dispositivos').replaceChildren(
+      ...cuenta.dispositivos.map((d) =>
+        fila(d.aparato, d.este ? 'Este dispositivo' : `Se usó ${dia(d.vista)}`, d.este ? undefined : {
+          nombre: 'Cerrar',
+          de: d.aparato,
+          fn: async () => {
+            await api('/dispositivo/cerrar', { id: d.id });
+            await pintar();
+          },
+        }),
+      ),
+    );
+    $('llaves').replaceChildren(
+      ...cuenta.llaves.map((l) =>
+        fila(`Llave de ${l.aparato}`, `Creada ${dia(l.creada)}`, cuenta.llaves.length < 2 ? undefined : {
+          nombre: 'Quitar',
+          de: `la llave creada en ${l.aparato}`,
+          fn: async () => {
+            await api('/llave/quitar', { id: l.id });
+            await pintar();
+          },
+        }),
+      ),
+    );
+    $('otra-llave').hidden = !browserSupportsWebAuthn();
+    mostrar('dentro');
+    $('sincronizado').textContent = 'Sincronizando tus ajustes…';
+    try {
+      await sincronizar();
+      $('sincronizado').textContent = 'Tus ajustes están guardados y son los mismos en todos tus dispositivos.';
+    } catch {
+      $('sincronizado').textContent = 'No se han podido sincronizar tus ajustes ahora. Se intentará al abrir cualquier página.';
+    }
+  }
+
+  function verRecuperacion(codigo: string) {
+    $('recuperacion-valor').textContent = codigo;
+    $('copiar').textContent = 'Copiar';
+    $('recuperacion').hidden = false;
+    $('recuperacion').scrollIntoView({ block: 'nearest' });
+  }
+
+  /** Recién entrado: manda lo de la cuenta, así que se olvida lo que se supiera de otra */
+  async function yaDentro(res: Response) {
+    const { recuperacion } = (await res.json()) as { recuperacion?: string | null };
+    localStorage.removeItem(SYNC_KEY);
+    await pintar();
+    if (recuperacion) verRecuperacion(recuperacion);
+  }
+
+  alPulsar('entrar', async () => {
+    if (!browserSupportsWebAuthn()) throw new Aviso(SIN_LLAVES);
+    const optionsJSON = await (await api('/entrar/opciones', {})).json();
+    const res = await api('/entrar', { respuesta: await startAuthentication({ optionsJSON }) });
+    if (!res.ok) throw new Aviso('Esa llave no es de ninguna cuenta. Si la borraste, quítala también de tus contraseñas.');
+    await yaDentro(res);
+  });
+
+  alEnviar('form-codigo', async () => {
+    const campo = $<HTMLInputElement>('codigo');
+    if (!campo.value.trim()) return campo.focus();
+    const res = await api('/entrar/codigo', { codigo: campo.value });
+    if (!res.ok) throw new Aviso('Ese código no sirve. Revisa que esté bien escrito; los de otro dispositivo caducan a los 10 minutos.');
+    campo.value = '';
+    await yaDentro(res);
+  });
+
+  alEnviar('form-crear', async () => {
+    const opciones = await api('/crear/opciones', { nombre: $<HTMLInputElement>('nombre').value });
+    if (opciones.status === 400) throw new Aviso('En el nombre, solo letras, números y espacios.');
+    if (!opciones.ok) throw new Aviso('De momento solo pueden crear cuenta los probadores.');
+    const res = await api('/crear', { respuesta: await startRegistration({ optionsJSON: await opciones.json() }) });
+    if (!res.ok) throw new Error(`crear: ${res.status}`);
+    await yaDentro(res);
+  });
+
+  alPulsar('pedir-codigo', async () => {
+    const res = await api('/codigo', {});
+    if (!res.ok) return pintar();
+    $('codigo-valor').textContent = ((await res.json()) as { codigo: string }).codigo;
+    $('codigo-nuevo').hidden = false;
+    $('pedir-codigo').querySelector('[data-texto]')!.textContent = 'Pedir otro código';
+  });
+
+  alPulsar('otra-llave', async () => {
+    const opciones = await api('/llave/opciones', {});
+    if (opciones.status === 409) throw new Aviso('Ya tienes 10 llaves. Quita alguna antes de añadir otra.');
+    if (!opciones.ok) return pintar();
+    const res = await api('/llave', { respuesta: await startRegistration({ optionsJSON: await opciones.json() }) });
+    if (!res.ok) throw new Error(`llave: ${res.status}`);
+    await pintar();
+    avisar('Llave añadida: ya puedes entrar con ella.');
+  });
+
+  alPulsar('otra-recuperacion', async () => {
+    const res = await api('/recuperacion', {});
+    if (!res.ok) return pintar();
+    verRecuperacion(((await res.json()) as { recuperacion: string }).recuperacion);
+  });
+
+  alPulsar('copiar', async () => {
+    await navigator.clipboard.writeText($('recuperacion-valor').textContent!);
+    $('copiar').textContent = 'Copiado';
+  });
+  $('guardado').addEventListener('click', () => {
+    $('recuperacion').hidden = true;
+    $('recuperacion-valor').textContent = '';
+  });
+
+  async function fuera(ruta: string, texto: string) {
+    // Primero, lo último que se haya cambiado aquí
+    if (ruta === '/salir') await sincronizar().catch(() => {});
+    await api(ruta, {});
+    localStorage.removeItem(SYNC_KEY);
+    for (const id of ['codigo-nuevo', 'borrar-seguro', 'recuperacion']) $(id).hidden = true;
+    await pintar();
+    avisar(texto);
+  }
+  alPulsar('salir', () => fuera('/salir', 'Has salido. Los ajustes se quedan en este dispositivo.'));
+  $('borrar').addEventListener('click', () => ($('borrar-seguro').hidden = false));
+  $('borrar-no').addEventListener('click', () => ($('borrar-seguro').hidden = true));
+  alPulsar('borrar-si', () =>
+    fuera('/borrar', 'Cuenta borrada. Ya puedes quitar también la llave de diademoto de tus contraseñas.'),
+  );
+
+  // Las llaves son de cada dominio: en motobrief.es no valdrían
+  if (isOldDomain(location.hostname)) location.replace(`https://${DOMAIN}/cuenta`);
+  else
+    pintar().catch((err) => {
+      console.error(err);
+      $('cargando').textContent = 'Ahora mismo no se puede abrir tu cuenta. Comprueba la conexión y vuelve a entrar.';
+    });
+</script>
