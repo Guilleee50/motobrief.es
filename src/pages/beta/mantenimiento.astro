@@ -177,7 +177,7 @@ import { MAX_TEXTO, TAREAS } from '../../lib/mantenimiento.ts';
   /** El formulario de «Hecho», debajo de su tarea */
   function apuntar(li: HTMLElement, id: EstadoTarea['id'], boton: HTMLButtonElement) {
     const abierto = document.querySelector<HTMLFormElement>('.ma-hecho');
-    abierto?.previousElementSibling?.querySelector('button')?.setAttribute('aria-expanded', 'false');
+    abierto?.previousElementSibling?.querySelector('.ma-boton')?.setAttribute('aria-expanded', 'false');
     const eraEste = abierto?.parentElement === li;
     abierto?.remove();
     if (eraEste) return;
