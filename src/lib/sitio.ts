@@ -27,8 +27,8 @@ export const MOVE_KEYS = [
   'dm-moto',
 ] as const;
 const MAX_VALUE = 500;
-/** Mantenimiento lleva un historial */
-export const MAX_MOTO = 4000;
+/** Mantenimiento: hasta 4 motos con su historial */
+export const MAX_MOTO = 24_000;
 export const maximo = (clave: string) => (clave === 'dm-moto' ? MAX_MOTO : MAX_VALUE);
 const CODE_RE = /^[A-Za-z0-9_-]{22}$/;
 

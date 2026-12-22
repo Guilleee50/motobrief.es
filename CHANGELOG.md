@@ -9,10 +9,12 @@ Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se
 
 ## 0.35.0 — 2026-12-22
 
-- **Mantenimiento** (probadores): qué le toca a tu moto y cuándo. ITV, aceite, revisión, presión de las ruedas y cadena, por kilómetros o por fecha, lo que llegue antes.
-- Apunta los kilómetros de vez en cuando y calcula a qué ritmo los haces, para estimar cuándo toca lo siguiente. Con un historial de lo que le has hecho.
-- Los datos de tu moto, a mano y junto a cada tarea: presión de las ruedas (solo y con pasajero, en bar o psi), tipo y cantidad de aceite, holgura de la cadena y medida de los neumáticos. Los copias una vez del manual.
-- Cada cuánto toca cada cosa lo decides tú, con lo que diga el manual de tu moto.
+- **Mantenimiento** (probadores): qué le toca a tu moto y cuándo, por kilómetros o por fecha, lo que llegue antes. De entrada, ITV, aceite, revisión, presión de las ruedas y cadena.
+- Añade lo que quieras llevar al día: líquido de frenos, pastillas, neumáticos, batería, seguro, impuesto de circulación... o tareas tuyas. Cada cuánto toca cada una lo decides tú, con lo que diga el manual.
+- Los datos de tu moto, a mano y junto a cada tarea: presión de las ruedas (solo y con pasajero, en bar o psi), aceite, holgura de la cadena y más. Los copias una vez del manual.
+- «Cómo se hace»: guías cortas para mirar la presión, la cadena, el aceite, los neumáticos o los frenos.
+- Un historial de lo que le has hecho, con notas, precio y lo gastado cada año. Y hasta cuatro motos.
+- Apunta los kilómetros de vez en cuando y calcula a qué ritmo los haces, para estimar cuándo toca lo siguiente.
 - Se guarda en tu navegador y, si tienes cuenta, también en ella. No manda avisos: lo ves al abrir la página.
 
 ## 0.34.0 — 2026-12-22

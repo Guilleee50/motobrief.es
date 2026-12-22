@@ -8,7 +8,8 @@ import '../../styles/probadores.css';
 import '../../styles/mantenimiento.css';
 import Interior from '../../layouts/Interior.astro';
 import Icono from '../../components/interfaz/Icono.astro';
-import { MAX_TEXTO, TAREAS } from '../../lib/mantenimiento.ts';
+import { MAX_NOMBRE, MAX_TEXTO } from '../../lib/mantenimiento.ts';
+import { GUIAS } from '../../lib/guias-moto.ts';
 ---
 <Interior title="Mantenimiento — diademoto" noindex>
   <Fragment slot="cabecera">
@@ -20,16 +21,25 @@ import { MAX_TEXTO, TAREAS } from '../../lib/mantenimiento.ts';
   <div class="pr-marco">
     <p data-aviso class="ma-aviso" role="status" hidden></p>
 
+    <div data-rota class="pr-seccion" hidden>
+      <p class="pr-texto">Recarga la página: puede que esta copia sea antigua. Si sigue igual, puedes empezar de cero.</p>
+      <button data-de-cero type="button" class="tr-quitar">Empezar de cero</button>
+    </div>
+
+    <div data-motos class="ma-motos" role="group" aria-label="Tus motos" hidden></div>
+
     <section data-nueva class="pr-seccion" aria-labelledby="t-nueva" hidden>
       <h2 id="t-nueva" class="pr-h2">Empieza con lo que sepas</h2>
       <p class="pr-texto">Con los kilómetros basta. Lo demás lo puedes apuntar otro día.</p>
       <form data-form-nueva class="tr-form" novalidate>
+        <label class="tr-etiqueta">Cómo la llamas (opcional)<input name="nombre" maxlength={MAX_NOMBRE} autocomplete="off" placeholder="Mi moto" class="tr-campo" /></label>
         <div class="tr-campos tr-dos">
           <label class="tr-etiqueta">Kilómetros de hoy<input name="km" inputmode="numeric" autocomplete="off" placeholder="12.500" class="tr-campo" /></label>
           <label class="tr-etiqueta">ITV válida hasta<input name="itv" type="date" class="tr-campo" /></label>
         </div>
         <label class="ma-casilla"><input name="cadena" type="checkbox" checked />Lleva cadena (los scooters no)</label>
         <button type="submit" class="int-boton int-boton-oscuro pr-boton">Empezar</button>
+        <button data-cancelar type="button" class="tr-quitar" hidden>Cancelar</button>
       </form>
     </section>
 
@@ -51,6 +61,7 @@ import { MAX_TEXTO, TAREAS } from '../../lib/mantenimiento.ts';
       <details data-ficha class="ma-plegado">
         <summary>Datos de tu moto</summary>
         <form data-form-ficha class="ma-cada" novalidate>
+          <label class="tr-etiqueta">Cómo la llamas<input name="nombre" maxlength={MAX_NOMBRE} autocomplete="off" class="tr-campo" /></label>
           <p class="pr-texto">
             Cópialos una vez y los tendrás aquí, junto a cada tarea. La presión suele venir en una pegatina en el
             basculante, en el cubrecadena o bajo el asiento; lo demás, en el manual. Rellena solo lo que quieras.
@@ -77,7 +88,7 @@ import { MAX_TEXTO, TAREAS } from '../../lib/mantenimiento.ts';
               <label class="tr-etiqueta">Cantidad (litros)<input name="litros" inputmode="decimal" autocomplete="off" placeholder="1,1" class="tr-campo" /></label>
             </div>
           </fieldset>
-          <fieldset data-de-cadena>
+          <fieldset data-de="cadena">
             <legend>Cadena</legend>
             <label class="tr-etiqueta">Holgura<input name="cadena" maxlength={MAX_TEXTO} autocomplete="off" placeholder="25-35 mm" class="tr-campo" /></label>
           </fieldset>
@@ -88,6 +99,18 @@ import { MAX_TEXTO, TAREAS } from '../../lib/mantenimiento.ts';
               <label class="tr-etiqueta">Detrás<input name="detras" maxlength={MAX_TEXTO} autocomplete="off" placeholder="150/60-17" class="tr-campo" /></label>
             </div>
           </fieldset>
+          {[
+            ['frenos', 'Líquido de frenos', 'Tipo', 'DOT 4'],
+            ['pastillas', 'Pastillas de freno', 'Referencia', ''],
+            ['refrigerante', 'Refrigerante', 'Tipo', ''],
+            ['bujias', 'Bujías', 'Referencia', ''],
+            ['bateria', 'Batería', 'Modelo', ''],
+          ].map(([id, nombre, que, ejemplo]) => (
+            <fieldset data-de={id}>
+              <legend>{nombre}</legend>
+              <label class="tr-etiqueta">{que}<input name={id} maxlength={MAX_TEXTO} autocomplete="off" placeholder={ejemplo} class="tr-campo" /></label>
+            </fieldset>
+          ))}
           <button type="submit" class="int-boton int-boton-oscuro pr-boton">Guardar</button>
         </form>
       </details>
@@ -96,38 +119,63 @@ import { MAX_TEXTO, TAREAS } from '../../lib/mantenimiento.ts';
         <summary>Cada cuánto toca</summary>
         <form data-form-cada class="ma-cada" novalidate>
           <p class="pr-texto">Son valores orientativos: <strong>manda el manual de tu moto</strong>. Deja en blanco lo que no cuente.</p>
-          {TAREAS.map((t) => (
-            <fieldset data-tarea={t.id}>
-              <legend>{t.nombre}</legend>
-              {t.id === 'cadena' && <label class="ma-casilla"><input name="cadena" type="checkbox" />Mi moto lleva cadena</label>}
-              <div class="tr-campos tr-dos">
-                <label class="tr-etiqueta">Cada (km)<input name={`${t.id}-km`} inputmode="numeric" autocomplete="off" class="tr-campo" /></label>
-                <label class="tr-etiqueta">Cada ({t.unidad})<input name={`${t.id}-tiempo`} inputmode="numeric" autocomplete="off" class="tr-campo" /></label>
-              </div>
-            </fieldset>
-          ))}
+          <div data-campos-cada class="ma-cada"></div>
           <button type="submit" class="int-boton int-boton-oscuro pr-boton">Guardar</button>
         </form>
       </details>
 
+      <details data-anadir class="ma-plegado">
+        <summary>Añadir una tarea</summary>
+        <div class="ma-cada">
+          <div data-de-serie class="ma-motos"></div>
+          <form data-form-propia class="ma-cada" novalidate>
+            <fieldset>
+              <legend>O una tuya</legend>
+              <div class="ma-cada">
+                <label class="tr-etiqueta">Qué hay que hacer<input name="nombre" maxlength={MAX_NOMBRE} autocomplete="off" placeholder="Reglaje de válvulas" class="tr-campo" /></label>
+                <div class="tr-campos tr-dos">
+                  <label class="tr-etiqueta">Cada (km)<input name="km" inputmode="numeric" autocomplete="off" class="tr-campo" /></label>
+                  <label class="tr-etiqueta">Cada (meses)<input name="tiempo" inputmode="numeric" autocomplete="off" class="tr-campo" /></label>
+                </div>
+              </div>
+            </fieldset>
+            <button type="submit" class="int-boton int-boton-oscuro pr-boton">Añadir</button>
+          </form>
+        </div>
+      </details>
+
       <details class="ma-plegado">
         <summary>Lo que le has hecho</summary>
+        <p data-gastos class="ma-dato"></p>
         <p data-sin-historial class="pr-texto">Aún no has apuntado nada.</p>
         <ul data-historial class="ma-historial"></ul>
       </details>
 
       <div class="ma-final">
         <p data-donde class="pr-nota"></p>
+        <button data-otra type="button" class="tr-quitar">Añadir otra moto</button>
         <button data-quitar type="button" class="tr-quitar">Quitar esta moto</button>
       </div>
     </div>
+    {GUIAS.map((g) => (
+      <template data-guia={g.id}>
+        <div class="ma-guia">
+          <p class="ma-nombre">{g.titulo}</p>
+          <ol>{g.pasos.map((p) => <li>{p}</li>)}</ol>
+          <p><strong>Ojo:</strong> {g.ojo}</p>
+          <p class="pr-nota">Es una guía general: si el manual de tu moto dice otra cosa, manda el manual.</p>
+        </div>
+      </template>
+    ))}
   </div>
 </Interior>
 
 <script>
   import {
-    anotarHecho, anotarItv, anotarKm, datosDe, decimal, DIAS_LECTURA, dias, esFecha, estados, fechaLarga, guardar, kmHoy, leerKm, leerLitros, leerMoto, leerPresion,
-    miles, MOTO_KEY, motoNueva, redondo, respuesta, SIN_MOTO, sumar, TAREAS, type EstadoTarea, type Ficha, type IdTarea, type Moto,
+    activas, anadirDeSerie, anadirPropia, anotarHecho, anotarKm, borrarHecho, cabenPropias, datosDe, decimal, definicion, DIAS_LECTURA, dias,
+    esFecha, estados, euros, fechaLarga, gastos, guardar, hecho, kmHoy, leerEuros, leerKm, leerLitros, leerMotos, leerPresion, MAX_MOTOS, MAX_NOTA,
+    miles, MOTO_KEY, motoNueva, plazoValido, ponerVence, porAnadir, quitarTarea, redondo, respuesta, SIN_MOTO, sumar, TEXTOS, VISTA_KEY,
+    type EstadoTarea, type Ficha, type Moto, type Tarea,
   } from '../../lib/mantenimiento';
   import { hayCuenta } from '../../lib/cuenta';
   import { nowInZone } from '../../lib/commute';
@@ -135,25 +183,32 @@ import { MAX_TEXTO, TAREAS } from '../../lib/mantenimiento.ts';
   import type { NombreIcono } from '../../components/interfaz/iconos';
 
   const $ = <T extends HTMLElement = HTMLElement>(x: string) => document.querySelector<T>(`[data-${x}]`)!;
-  const ICONO: Record<EstadoTarea['id'], NombreIcono> = { itv: 'hecho', aceite: 'gota', revision: 'mantenimiento', presion: 'presion', cadena: 'cadena' };
+  const ICONO: Record<string, NombreIcono> = {
+    itv: 'hecho', aceite: 'gota', presion: 'presion', cadena: 'cadena', neumaticos: 'presion', pastillas: 'aviso', frenos: 'gota',
+    refrigerante: 'termometro', filtro: 'viento', bujias: 'llave', bateria: 'servidor', seguro: 'candado', impuesto: 'reloj',
+  };
   const TONO = { toca: 'aviso', pronto: 'fuertes', bien: 'seco', 'sin-datos': 'apagado' };
   const MARCA = { toca: 'Toca', pronto: 'Pronto', bien: 'Al día', 'sin-datos': 'Por apuntar' };
-  const NOMBRE: Record<string, string> = { itv: 'ITV', ...Object.fromEntries(TAREAS.map((t) => [t.id, t.nombre])) };
 
   // ?fecha=AAAA-MM-DD para probar
   const prueba = new URLSearchParams(location.search).get('fecha');
   const hoy = () => (esFecha(prueba) ? prueba : nowInZone('Europe/Madrid').slice(0, 10));
   // Siempre lo guardado: otra pestaña o la cuenta pueden haberlo cambiado
-  const leer = () => leerMoto(localStorage.getItem(MOTO_KEY));
+  const crudo = () => localStorage.getItem(MOTO_KEY);
+  const leer = () => leerMotos(crudo());
+  /** La que se mira: la última elegida o, si ya no está, la primera */
+  const vista = (motos: Moto[]): Moto | undefined => motos.find((m) => m.id === localStorage.getItem(VISTA_KEY)) ?? motos[0];
+  let anadiendo = false;
 
   function avisar(texto: string) {
     $('aviso').textContent = texto;
     $('aviso').hidden = !texto;
     if (texto) $('aviso').scrollIntoView({ block: 'nearest' });
   }
-  function escribir(valor: string, texto: string) {
+  function escribir(motos: Moto[], texto: string, ver?: string) {
     try {
-      localStorage.setItem(MOTO_KEY, valor);
+      localStorage.setItem(MOTO_KEY, guardar(motos));
+      if (ver) localStorage.setItem(VISTA_KEY, ver);
     } catch {
       return avisar('No se ha podido guardar: este navegador no deja guardar datos.');
     }
@@ -161,11 +216,18 @@ import { MAX_TEXTO, TAREAS } from '../../lib/mantenimiento.ts';
     avisar(texto);
   }
   const cambiar = (fn: (m: Moto) => Moto, texto: string) => {
-    const m = leer();
-    if (m) escribir(guardar(fn(m)), texto);
+    const motos = leer();
+    const m = vista(motos);
+    if (m) escribir(motos.map((x) => (x === m ? fn(m) : x)), texto);
     else pintar();
   };
 
+  function boton(clase: string, texto: string, fn?: () => void): HTMLButtonElement {
+    const b = el('button', clase, texto);
+    b.type = 'button';
+    if (fn) b.addEventListener('click', fn);
+    return b;
+  }
   function campo(texto: string, attrs: Record<string, string>): HTMLLabelElement {
     const l = el('label', 'tr-etiqueta', texto);
     const i = el('input', 'tr-campo');
@@ -175,40 +237,50 @@ import { MAX_TEXTO, TAREAS } from '../../lib/mantenimiento.ts';
   }
 
   /** El formulario de «Hecho», debajo de su tarea */
-  function apuntar(li: HTMLElement, id: EstadoTarea['id'], boton: HTMLButtonElement) {
+  function apuntar(li: HTMLElement, id: string, desde: HTMLButtonElement) {
     const abierto = document.querySelector<HTMLFormElement>('.ma-hecho');
-    abierto?.previousElementSibling?.querySelector('.ma-boton')?.setAttribute('aria-expanded', 'false');
+    abierto?.parentElement?.querySelector('.ma-boton')?.setAttribute('aria-expanded', 'false');
     const eraEste = abierto?.parentElement === li;
     abierto?.remove();
     if (eraEste) return;
-    const m = leer();
-    if (!m) return;
-    boton.setAttribute('aria-expanded', 'true');
+    const m = vista(leer());
+    const t = m && activas(m).find((x) => x.id === id);
+    if (!m || !t) return pintar();
+    const def = definicion(t);
+    desde.setAttribute('aria-expanded', 'true');
     const f = el('form', 'ma-hecho');
     f.noValidate = true;
     const campos = el('div', 'tr-campos tr-dos');
-    const sinFecha = id === 'itv' && !m.itv;
-    const siguiente = sumar(hoy(), 24, 'meses');
-    if (!sinFecha) campos.append(campo('¿Qué día?', { name: 'fecha', type: 'date', max: hoy(), value: hoy() }));
-    if (id === 'itv') campos.append(campo('Válida hasta', { name: 'hasta', type: 'date', ...(!sinFecha && { value: siguiente }) }));
-    else if (m.cada[id]?.km) campos.append(campo('Kilómetros que tenía', { name: 'km', inputmode: 'numeric', value: miles(kmHoy(m, hoy()).km) }));
+    // De las que van por fecha, la primera vez solo hace falta saber cuándo vence
+    const soloVence = Boolean(def.fecha) && !t.vence;
+    if (!soloVence) campos.append(campo('¿Qué día?', { name: 'fecha', type: 'date', max: hoy(), value: hoy() }));
+    if (def.fecha) {
+      // La ITV cuenta desde que se pasa; el seguro y el impuesto, desde que vencían
+      const siguiente = t.vence && sumar(id === 'itv' ? hoy() : t.vence, t.tiempo ?? 12, 'meses');
+      campos.append(campo(def.fecha.campo, { name: 'vence', type: 'date', ...(siguiente && { value: siguiente }) }));
+    } else if (t.km) campos.append(campo('Kilómetros que tenía', { name: 'km', inputmode: 'numeric', value: miles(kmHoy(m, hoy()).km) }));
+    if (!soloVence) {
+      campos.append(
+        campo('Nota (opcional)', { name: 'nota', maxlength: String(MAX_NOTA), placeholder: 'Taller, marca…' }),
+        campo('Precio (opcional)', { name: 'euros', inputmode: 'decimal', placeholder: '45 €' }),
+      );
+    }
     const error = el('p', 'ma-error');
     error.setAttribute('role', 'alert');
-    const guardarlo = el('button', 'int-boton int-boton-oscuro pr-boton', 'Guardar');
-    f.append(campos, error, guardarlo);
+    f.append(campos, error, el('button', 'int-boton int-boton-oscuro pr-boton', 'Guardar'));
     f.addEventListener('submit', (e) => {
       e.preventDefault();
-      const valor = (n: string) => (f.elements.namedItem(n) as HTMLInputElement | null)?.value ?? '';
-      const fecha = valor('fecha');
-      if (!sinFecha && (!esFecha(fecha) || fecha > hoy())) return void (error.textContent = 'Pon qué día fue, de hoy hacia atrás.');
-      if (id === 'itv') {
-        const hasta = valor('hasta');
-        if (!esFecha(hasta)) return void (error.textContent = 'Pon hasta cuándo vale.');
-        return cambiar((x) => (sinFecha ? { ...x, itv: hasta } : anotarItv(x, fecha, hasta)), 'ITV guardada.');
-      }
+      const mal = (x: string) => void (error.textContent = x);
+      const valor = (n: string) => (f.elements.namedItem(n) as HTMLInputElement | null)?.value.trim() ?? '';
+      const [fecha, vence] = [valor('fecha'), valor('vence')];
+      if (!soloVence && (!esFecha(fecha) || fecha > hoy())) return mal('Pon qué día fue, de hoy hacia atrás.');
+      if (def.fecha && !esFecha(vence)) return mal('Pon la fecha en que vence.');
+      if (soloVence) return cambiar((x) => ponerVence(x, id, vence), `${def.nombre}: guardado.`);
       const km = leerKm(valor('km'));
-      if (f.elements.namedItem('km') && km === null) return void (error.textContent = 'Pon los kilómetros que tenía, aunque sea a ojo.');
-      cambiar((x) => anotarHecho(x, id, fecha, km), `${NOMBRE[id]}: apuntado.`);
+      if (f.elements.namedItem('km') && km === null) return mal('Pon los kilómetros que tenía, aunque sea a ojo.');
+      const precio = valor('euros') ? leerEuros(valor('euros')) : null;
+      if (valor('euros') && precio === null) return mal('El precio, solo el número: 45 o 45,50.');
+      cambiar((x) => anotarHecho(x, hecho(id, fecha, km, valor('nota'), precio), def.fecha && vence), `${def.nombre}: apuntado.`);
     });
     li.append(f);
     f.querySelector('input')!.focus({ preventScroll: true });
@@ -220,28 +292,35 @@ import { MAX_TEXTO, TAREAS } from '../../lib/mantenimiento.ts';
     ($<HTMLFormElement>('form-ficha').elements.namedItem(campo) as HTMLInputElement).focus();
   }
 
-  function tarea(e: EstadoTarea, m: Moto): HTMLElement {
+  function filaTarea(e: EstadoTarea, m: Moto): HTMLElement {
+    const def = definicion(m.tareas.find((t) => t.id === e.id)!);
     const li = el('li');
     const fila = el('div', 'ma-tarea');
     const circulo = el('span', `int-icono c-${TONO[e.nivel]}`);
-    circulo.append(icono(ICONO[e.id]));
+    circulo.append(icono(ICONO[e.id] ?? 'mantenimiento'));
     const textos = el('div', 'ma-textos');
     const nombre = el('p', 'ma-nombre', e.nombre);
     nombre.append(el('span', `ma-marca ma-${e.nivel}`, MARCA[e.nivel]));
     textos.append(nombre, el('p', 'ma-texto', e.texto));
     const datos = datosDe(e.id, m.ficha);
     for (const d of datos) textos.append(el('p', 'ma-dato', d));
-    if (!datos.length && e.id === 'presion') {
-      const poner = el('button', 'ma-enlace', 'Poner la presión de tus ruedas');
-      poner.type = 'button';
-      poner.addEventListener('click', () => abrirFicha('solo-0'));
-      textos.append(poner);
+    if (!datos.length && e.id === 'presion') textos.append(boton('ma-enlace', 'Poner la presión de tus ruedas', () => abrirFicha('solo-0')));
+    const guia = def.guia && document.querySelector<HTMLTemplateElement>(`template[data-guia="${def.guia}"]`);
+    if (guia) {
+      const ver = boton('ma-enlace', 'Cómo se hace', () => {
+        const puesta = li.querySelector('.ma-guia');
+        ver.setAttribute('aria-expanded', String(!puesta));
+        ver.textContent = puesta ? 'Cómo se hace' : 'Cerrar la guía';
+        if (puesta) puesta.remove();
+        else fila.after(guia.content.cloneNode(true));
+      });
+      ver.setAttribute('aria-label', `Cómo se hace: ${e.nombre}`);
+      ver.setAttribute('aria-expanded', 'false');
+      textos.append(ver);
     }
-    const b = el('button', 'ma-boton', e.nivel === 'sin-datos' ? 'Apuntar' : e.id === 'itv' ? 'Pasada' : 'Hecho');
-    b.type = 'button';
+    const b = boton('ma-boton', e.nivel === 'sin-datos' ? 'Apuntar' : (def.boton ?? 'Hecho'), () => apuntar(li, e.id, b));
     b.setAttribute('aria-label', `${b.textContent}: ${e.nombre}`);
     b.setAttribute('aria-expanded', 'false');
-    b.addEventListener('click', () => apuntar(li, e.id, b));
     fila.append(circulo, textos, b);
     li.append(fila);
     return li;
@@ -250,31 +329,78 @@ import { MAX_TEXTO, TAREAS } from '../../lib/mantenimiento.ts';
   /** Lo que borra algo pide un segundo toque */
   function conSeguro(b: HTMLButtonElement, fn: () => void) {
     const texto = b.textContent!;
+    const soltar = () => {
+      delete b.dataset.seguro;
+      b.textContent = texto;
+    };
     b.addEventListener('click', () => {
-      if (b.dataset.seguro) return fn();
+      if (b.dataset.seguro) {
+        soltar();
+        return fn();
+      }
       b.dataset.seguro = '1';
       b.textContent = '¿Seguro? Toca otra vez';
-      setTimeout(() => {
-        delete b.dataset.seguro;
-        b.textContent = texto;
-      }, 4000);
+      setTimeout(soltar, 4000);
     });
+    return b;
+  }
+
+  /** «Cada cuánto toca»: los plazos de una tarea, o la fecha si va por fecha, y quitarla */
+  function camposCada(t: Tarea): HTMLElement {
+    const def = definicion(t);
+    const caja = el('fieldset');
+    const campos = el('div', 'tr-campos tr-dos');
+    if (def.fecha) campos.append(campo(def.fecha.campo, { name: `${t.id}-vence`, type: 'date', value: t.vence ?? '' }));
+    else {
+      campos.append(
+        campo('Cada (km)', { name: `${t.id}-km`, inputmode: 'numeric', value: t.km ? miles(t.km) : '' }),
+        campo(`Cada (${def.unidad})`, { name: `${t.id}-tiempo`, inputmode: 'numeric', value: String(t.tiempo ?? '') }),
+      );
+    }
+    const quitar = boton('ma-enlace', 'Quitar de la lista', () => cambiar((m) => quitarTarea(m, t.id), `${def.nombre}: quitada. Puedes volver a añadirla.`));
+    quitar.setAttribute('aria-label', `Quitar de la lista: ${def.nombre}`);
+    caja.append(el('legend', '', def.nombre), campos, quitar);
+    return caja;
+  }
+
+  function pintarMotos(motos: Moto[], m?: Moto) {
+    $('motos').hidden = motos.length < 2 || anadiendo;
+    $('motos').replaceChildren(
+      ...motos.map((x) => {
+        const toca = estados(x, hoy()).some((e) => e.nivel === 'toca');
+        const b = boton('ma-chip', toca && x !== m ? `${x.nombre} · toca algo` : x.nombre, () => {
+          try {
+            localStorage.setItem(VISTA_KEY, x.id);
+          } catch {}
+          avisar('');
+          pintar();
+        });
+        b.setAttribute('aria-pressed', String(x === m));
+        return b;
+      }),
+    );
   }
 
   function pintar() {
-    const m = leer();
-    $('nueva').hidden = Boolean(m);
-    $('panel').hidden = !m;
-    if (!m) {
-      $('titular').textContent = '¿Qué le toca a tu moto?';
-      $('detalle').textContent = 'ITV, aceite, revisión, presión y cadena.';
+    const motos = leer();
+    const m = vista(motos);
+    const rota = !m && Boolean(crudo()) && crudo() !== SIN_MOTO;
+    if (!m) anadiendo = false;
+    $('rota').hidden = !rota;
+    $('nueva').hidden = rota || (Boolean(m) && !anadiendo);
+    $('cancelar').hidden = !anadiendo;
+    $('panel').hidden = !m || anadiendo;
+    pintarMotos(motos, m);
+    if (!m || anadiendo) {
+      $('titular').textContent = rota ? 'No se puede leer tu moto' : m ? 'Otra moto' : '¿Qué le toca a tu moto?';
+      $('detalle').textContent = rota ? '' : 'ITV, aceite, revisión, presión, cadena y lo que tú añadas.';
       return;
     }
     const todos = estados(m, hoy());
     const { titular, detalle } = respuesta(todos);
     $('titular').textContent = titular;
     $('detalle').textContent = detalle;
-    $('tareas').replaceChildren(...todos.map((e) => tarea(e, m)));
+    $('tareas').replaceChildren(...todos.map((e) => filaTarea(e, m)));
 
     const [fecha, km] = m.lecturas.at(-1)!;
     const { km: ahora, estimados } = kmHoy(m, hoy());
@@ -285,43 +411,38 @@ import { MAX_TEXTO, TAREAS } from '../../lib/mantenimiento.ts';
       hace >= DIAS_LECTURA ? 'Ponlos al día para que las cuentas salgan bien.' : '',
     ].filter(Boolean).join(' ');
 
-    const f = $<HTMLFormElement>('form-cada');
-    const poner = (n: string, v: number | null | undefined) => ((f.elements.namedItem(n) as HTMLInputElement).value = v ? miles(v) : '');
-    for (const t of TAREAS) {
-      const c = m.cada[t.id] ?? t;
-      poner(`${t.id}-km`, c.km);
-      poner(`${t.id}-tiempo`, c.tiempo);
-    }
-    (f.elements.namedItem('cadena') as HTMLInputElement).checked = m.cada.cadena !== null;
+    $('campos-cada').replaceChildren(...activas(m).map(camposCada));
+    $('de-serie').replaceChildren(
+      ...porAnadir(m).map((c) => boton('ma-chip', c.nombre, () => cambiar((x) => anadirDeSerie(x, c.id), `${c.nombre}: añadida.`))),
+    );
 
     const ficha = $<HTMLFormElement>('form-ficha');
     const dato = (n: string, v: string | number | undefined) =>
       ((ficha.elements.namedItem(n) as HTMLInputElement).value = typeof v === 'number' ? decimal(v) : (v ?? ''));
+    dato('nombre', m.nombre);
     for (const k of ['solo', 'pasajero'] as const) for (const i of [0, 1]) dato(`${k}-${i}`, m.ficha[k]?.[i]);
-    for (const k of ['aceite', 'litros', 'cadena', 'delante', 'detras'] as const) dato(k, m.ficha[k]);
-    $('de-cadena').hidden = m.cada.cadena === null;
+    for (const k of ['litros', ...TEXTOS] as const) dato(k, m.ficha[k]);
+    for (const x of ficha.querySelectorAll<HTMLElement>('[data-de]')) x.hidden = !activas(m).some((t) => t.id === x.dataset.de);
 
     $('sin-historial').hidden = m.historial.length > 0;
+    $('gastos').textContent = gastos(m).map(([a, n]) => `Gastado en ${a}: ${euros(n)}`).join(' · ');
     $('historial').replaceChildren(
       ...m.historial.map((h) => {
+        const [id, cuando, suyos, nota, precio] = h;
+        const nombre = definicion(m.tareas.find((t) => t.id === id)!).nombre;
         const li = el('li');
-        const b = el('button', 'ma-boton', 'Borrar');
-        b.type = 'button';
-        b.setAttribute('aria-label', `Borrar ${NOMBRE[h[0]]} del ${fechaLarga(h[1], hoy())}`);
-        const igual = JSON.stringify(h);
-        conSeguro(b, () =>
-          cambiar((x) => {
-            const i = x.historial.findIndex((o) => JSON.stringify(o) === igual);
-            return i < 0 ? x : { ...x, historial: x.historial.toSpliced(i, 1) };
-          }, 'Borrado del historial.'),
-        );
+        const b = conSeguro(boton('ma-boton', 'Borrar'), () => cambiar((x) => borrarHecho(x, h), 'Borrado del historial.'));
+        b.setAttribute('aria-label', `Borrar ${nombre} del ${fechaLarga(cuando, hoy())}`);
         const textos = el('div', 'ma-textos');
-        textos.append(el('p', 'ma-nombre', NOMBRE[h[0]]), el('p', 'ma-texto', [fechaLarga(h[1], hoy()), h[2] !== null && `${miles(h[2])} km`].filter(Boolean).join(' · ')));
+        const linea = [fechaLarga(cuando, hoy()), suyos !== null && `${miles(suyos)} km`, precio && euros(precio)].filter(Boolean).join(' · ');
+        textos.append(el('p', 'ma-nombre', nombre), el('p', 'ma-texto', linea));
+        if (nota) textos.append(el('p', 'ma-texto ma-nota', nota));
         li.append(textos, b);
         return li;
       }),
     );
 
+    $('otra').hidden = motos.length >= MAX_MOTOS;
     const donde = $('donde');
     if (hayCuenta(document.cookie)) donde.textContent = 'Se guarda en este navegador y en tu cuenta. No manda avisos: lo ves al entrar aquí.';
     else {
@@ -332,7 +453,8 @@ import { MAX_TEXTO, TAREAS } from '../../lib/mantenimiento.ts';
   }
 
   const texto = (f: HTMLFormElement, n: string) => (f.elements.namedItem(n) as HTMLInputElement).value.trim();
-  const marcada = (f: HTMLFormElement, n: string) => (f.elements.namedItem(n) as HTMLInputElement).checked;
+  /** Vacío, null; si no se entiende, NaN, que ningún plazo da por bueno */
+  const plazo = (f: HTMLFormElement, n: string) => (texto(f, n) ? (leerKm(texto(f, n)) ?? NaN) : null);
 
   $<HTMLFormElement>('form-nueva').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -340,8 +462,23 @@ import { MAX_TEXTO, TAREAS } from '../../lib/mantenimiento.ts';
     const km = leerKm(texto(f, 'km'));
     if (km === null) return avisar('Pon los kilómetros que marca, solo el número.');
     const itv = texto(f, 'itv');
-    escribir(guardar(motoNueva(hoy(), km, esFecha(itv) ? itv : null, marcada(f, 'cadena'))), 'Guardado. Ahora apunta cuándo hiciste cada cosa por última vez.');
+    const cadena = (f.elements.namedItem('cadena') as HTMLInputElement).checked;
+    const motos = leer();
+    if (motos.length >= MAX_MOTOS) return pintar();
+    const id = Date.now().toString(36);
+    const nombre = texto(f, 'nombre') || (motos.length ? `Moto ${motos.length + 1}` : 'Mi moto');
+    anadiendo = false;
+    escribir([...motos, motoNueva(id, nombre, hoy(), km, esFecha(itv) ? itv : null, cadena)], 'Guardado. Ahora apunta cuándo hiciste cada cosa por última vez.', id);
+    f.reset();
   });
+  const otra = (si: boolean) => {
+    anadiendo = si;
+    avisar('');
+    pintar();
+    scrollTo({ top: 0 });
+  };
+  $('otra').addEventListener('click', () => otra(true));
+  $('cancelar').addEventListener('click', () => otra(false));
 
   $<HTMLFormElement>('form-km').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -368,34 +505,55 @@ import { MAX_TEXTO, TAREAS } from '../../lib/mantenimiento.ts';
       if (litros === null) return avisar('Aceite: pon los litros, por ejemplo 1,1.');
       ficha.litros = litros;
     }
-    for (const k of ['aceite', 'cadena', 'delante', 'detras'] as const) if (texto(f, k)) ficha[k] = texto(f, k);
-    cambiar((m) => ({ ...m, ficha }), 'Datos guardados. Los tienes junto a cada tarea.');
+    for (const k of TEXTOS) if (texto(f, k)) ficha[k] = texto(f, k);
+    cambiar((m) => ({ ...m, nombre: texto(f, 'nombre') || m.nombre, ficha }), 'Datos guardados. Los tienes junto a cada tarea.');
   });
 
   $<HTMLFormElement>('form-cada').addEventListener('submit', (e) => {
     e.preventDefault();
     const f = e.currentTarget as HTMLFormElement;
-    const cada = {} as Moto['cada'];
-    for (const t of TAREAS) {
-      if (t.id === 'cadena' && !marcada(f, 'cadena')) {
-        cada.cadena = null;
+    const m = vista(leer());
+    if (!m) return pintar();
+    const nuevas = new Map<string, Partial<Tarea>>();
+    for (const t of activas(m)) {
+      const def = definicion(t);
+      // Añadida en otra pestaña: aquí no tiene campos
+      if (!f.elements.namedItem(`${t.id}-${def.fecha ? 'vence' : 'km'}`)) continue;
+      if (def.fecha) {
+        const vence = texto(f, `${t.id}-vence`);
+        if (vence && !esFecha(vence)) return avisar(`${def.nombre}: revisa la fecha.`);
+        nuevas.set(t.id, { vence: vence || null });
         continue;
       }
-      const [km, tiempo] = ['km', 'tiempo'].map((x) => {
-        const v = texto(f, `${t.id}-${x}`);
-        return v ? (leerKm(v) ?? NaN) : null;
-      });
-      const mal = (n: number | null, max: number) => n !== null && !(n >= 1 && n <= max);
-      if (mal(km, 100_000) || mal(tiempo, 120)) return avisar(`${t.nombre}: revisa los números.`);
-      if (km === null && tiempo === null) return avisar(`${t.nombre}: pon cada cuántos kilómetros o cada cuánto tiempo.`);
-      cada[t.id as IdTarea] = { km, tiempo };
+      const [km, tiempo] = [plazo(f, `${t.id}-km`), plazo(f, `${t.id}-tiempo`)];
+      if (km === null && tiempo === null) return avisar(`${def.nombre}: pon cada cuántos kilómetros o cada cuánto tiempo.`);
+      if (!plazoValido(km, tiempo)) return avisar(`${def.nombre}: revisa los números.`);
+      nuevas.set(t.id, { km, tiempo });
     }
-    cambiar((m) => ({ ...m, cada }), 'Guardado.');
+    cambiar((x) => ({ ...x, tareas: x.tareas.map((t) => ({ ...t, ...nuevas.get(t.id) })) }), 'Guardado.');
+  });
+
+  $<HTMLFormElement>('form-propia').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.currentTarget as HTMLFormElement;
+    const m = vista(leer());
+    if (!m) return pintar();
+    const nombre = texto(f, 'nombre');
+    if (!nombre) return avisar('Pon qué hay que hacer.');
+    if (activas(m).some((t) => definicion(t).nombre.toLowerCase() === nombre.toLowerCase())) return avisar(`${nombre}: ya la tienes.`);
+    if (!cabenPropias(m)) return avisar('No caben más tareas tuyas en esta moto: quita alguna.');
+    const [km, tiempo] = [plazo(f, 'km'), plazo(f, 'tiempo')];
+    if (!plazoValido(km, tiempo)) return avisar('Pon cada cuántos kilómetros o cada cuántos meses.');
+    f.reset();
+    cambiar((x) => anadirPropia(x, nombre, km, tiempo), `${nombre}: añadida.`);
   });
 
   conSeguro($<HTMLButtonElement>('quitar'), () => {
-    escribir(SIN_MOTO, 'Moto quitada, con su historial.');
+    const motos = leer();
+    const m = vista(motos);
+    escribir(motos.filter((x) => x !== m), 'Moto quitada, con su historial.');
   });
+  conSeguro($<HTMLButtonElement>('de-cero'), () => escribir([], ''));
 
   pintar();
   // Al volver otro día a la página abierta, las fechas cambian; con un formulario a medias, no
