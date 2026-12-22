@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import { OPEN_METEO_ORIGIN, openMeteoPath } from './src/lib/sources/open-meteo.ts';
 import { DEFAULT_ZONE, zoneById } from './src/lib/zones.ts';
+import { openMeteoRutasPath } from './src/lib/rutas.ts';
 
 // https://astro.build/config
 export default defineConfig({
@@ -22,6 +23,7 @@ export default defineConfig({
       // Solo en desarrollo (npm run dev): /api/lluvia[/<zona>] va directo a Open-Meteo.
       // En producción lo resuelve nginx con caché.
       proxy: {
+        '/api/rutas': { target: OPEN_METEO_ORIGIN, changeOrigin: true, rewrite: () => openMeteoRutasPath() },
         '/api/lluvia': {
           target: OPEN_METEO_ORIGIN,
           changeOrigin: true,

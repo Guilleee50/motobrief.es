@@ -21,7 +21,7 @@ const VIEJOS_MS = 60 * 60 * 1000;
 const POLLITO_MS = 700;
 
 /** Filas que están siempre: mientras carga, con su hueco (las demás, según el día) */
-const SIEMPRE = ['lluvia', 'ida-y-vuelta', 'ropa'];
+const SIEMPRE = ['lluvia', 'ida-y-vuelta', 'ropa', 'ruta'];
 
 export function iniciarPortada(): void {
   const html = document.documentElement;

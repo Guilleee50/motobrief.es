@@ -66,3 +66,16 @@ test('service worker: al actualizar, borra lo de la versión anterior y conserva
   );
   assert.deepEqual(rutas, ['/', '/_astro/lluvia.b.js', '/_astro/portada.a.js', '/api/lluvia', '/api/lluvia/sabadell', '/favicon.svg', '/lluvia']);
 });
+
+test('service worker: los mapas de Ruta del finde no se bajan al instalar; los ya vistos se conservan y los viejos se borran', async () => {
+  const rutas = await instalar(
+    {
+      '/ruta-del-finde': { cuerpo: '<source srcset="/_astro/montseny-oscuro.a-1.webp"><img src="/_astro/montseny-claro.b_2.webp"><img src="/_astro/sol.d.webp">', ms: 0 },
+      '/_astro/montseny-oscuro.a-1.webp': { cuerpo: 'x', ms: 1 },
+      '/_astro/montseny-claro.b_2.webp': { cuerpo: 'x', ms: 1 },
+      '/_astro/sol.d.webp': { cuerpo: 'x', ms: 1 },
+    },
+    ['/_astro/montseny-claro.b_2.webp', '/_astro/garraf-claro.viejo.webp'],
+  );
+  assert.deepEqual(rutas, ['/_astro/montseny-claro.b_2.webp', '/_astro/sol.d.webp', '/ruta-del-finde']);
+});

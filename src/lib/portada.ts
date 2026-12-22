@@ -185,7 +185,7 @@ export function fechaPortada(ahora: string): string {
 
 /** Una fila de la portada: la respuesta de hoy y, debajo, de qué es */
 export interface Fila {
-  id: 'lluvia' | 'viento' | 'frio' | 'ida-y-vuelta' | 'ropa';
+  id: 'lluvia' | 'viento' | 'frio' | 'ida-y-vuelta' | 'ropa' | 'ruta';
   texto: string;
   detalle: string;
   ruta: string;
@@ -193,7 +193,7 @@ export interface Fila {
 
 /**
  * Las filas de la portada, solo con lo que hay: la lluvia (con trayecto, la de tus trayectos), el
- * viento y el frío si hay algo que avisar en la zona, Ida y vuelta y Qué me pongo. Nada de
+ * viento y el frío si hay algo que avisar en la zona, Ida y vuelta, Qué me pongo y Ruta del finde. Nada de
  * herramientas que aún no existen: están en la hoja de ruta. `porZona` null: no hay previsión.
  */
 export function filasPortada(c: {
@@ -235,6 +235,8 @@ export function filasPortada(c: {
   const ropa = porZona ? respuestaRopa(diasRopa(porZona, ahora, trayecto, zona.id), frio, manana).texto : '';
   const hayRopa = ropa !== '' && !/sin previsión/i.test(ropa);
   filas.push({ id: 'ropa', texto: hayRopa ? ropa : 'Qué me pongo', detalle: hayRopa ? 'Qué me pongo' : 'Sin datos ahora', ruta: '/que-me-pongo' });
+  // Sin respuesta aquí: su previsión es otra (7 rutas, 5 días) y solo se pide en su página
+  filas.push({ id: 'ruta', texto: '¿Qué día salgo de curvas?', detalle: 'Ruta del finde', ruta: '/ruta-del-finde' });
   return filas;
 }
 

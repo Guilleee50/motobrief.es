@@ -1,0 +1,221 @@
+---
+// «Ruta del finde» (0.32.0): qué día y a qué horas salir por cada zona de curvas, hoy y 4 días más.
+// La lógica, en src/lib/rutas.ts; los mapas, en components/rutas.
+import '../styles/lluvia.css';
+import '../styles/rutas.css';
+import Interior from '../layouts/Interior.astro';
+import MapaGeneral from '../components/rutas/MapaGeneral.astro';
+import MapaRuta from '../components/rutas/MapaRuta.astro';
+import { DIAS, RUTAS } from '../lib/rutas.ts';
+import { TIEMPO } from '../scripts/dibujos';
+
+const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor no']] as const;
+---
+<Interior
+  title="Ruta del finde en moto: qué día y a qué horas — diademoto"
+  description="Qué día y a qué horas salir en moto por el Montseny, Garraf, Collserola, Montserrat, el Berguedà, el Montsec y Prades: lluvia, hielo, viento y puesta de sol, con mapa. Gratis y sin cuentas."
+>
+  <img slot="dibujo" data-dibujo class="int-dibujo" src={TIEMPO.dia} alt="" width="480" height="480" hidden />
+  <Fragment slot="cabecera">
+    <p class="int-antetitulo">Ruta del finde<span data-antetitulo></span></p>
+    <h1 id="respuesta" data-titular class="int-titulo"><span class="hueco" aria-hidden="true"></span><span class="sr-only">Qué día salir de ruta en moto</span></h1>
+  </Fragment>
+
+  <section class="ll-arriba" aria-labelledby="respuesta">
+    <p data-detalle class="ll-consejo empty:hidden" aria-live="polite"></p>
+    <noscript><p>Hace falta JavaScript para ver la previsión.</p></noscript>
+    <p data-respuesta-hora class="ll-hora-prevision empty:hidden"></p>
+  </section>
+
+  <form data-form class="ru-bloque">
+    <h2 class="ru-titulo">Compara las zonas</h2>
+    <fieldset class="ru-opciones">
+      <legend>¿Qué día?</legend>
+      <div class="ru-dias">
+        {Array.from({ length: DIAS }, (_, i) => (
+          <label><input class="sr-only" type="radio" name="dia" value={i} checked={i === 0} /><span data-dia-corto>{i === 0 ? 'Hoy' : '·'}</span></label>
+        ))}
+      </div>
+    </fieldset>
+    <div class="ru-dos">
+      <div class="ru-bloque">
+        <MapaGeneral />
+        <p class="ru-leyenda">
+          {NOTAS.map(([nota, texto]) => (
+            <span data-nota={nota}><svg viewBox="0 0 26 6" aria-hidden="true"><path class="ru-linea" d="M2 3H24" /></svg>{texto}</span>
+          ))}
+        </p>
+        <p class="ru-nota">Mapa ilustrado: la nieve, los árboles y las casas son decorativos, no la previsión.</p>
+      </div>
+      <fieldset class="ru-opciones">
+        <legend>Elige zona</legend>
+        <div class="ru-zonas">
+          {RUTAS.map((r) => (
+            <label data-zona={r.id}>
+              <input class="sr-only" type="radio" name="ruta" value={r.id} />
+              <span class="ru-zona-nombre">{r.nombre} <span class="ru-zona-km">{r.km} km</span></span>
+              <span data-zona-dia class="ru-zona-dia"></span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </div>
+  </form>
+
+  <section class="ru-bloque" aria-labelledby="ruta-nombre">
+    <h2 id="ruta-nombre" data-ruta-nombre class="ru-titulo">La ruta</h2>
+    <div class="ru-dos">
+      <div>{RUTAS.map((r) => <MapaRuta id={r.id} />)}</div>
+      <ul data-dias class="ru-lista"><li class="int-gris">Cargando la previsión…</li></ul>
+    </div>
+  </section>
+
+  <Fragment slot="fuentes">
+    Es una orientación: mira el punto más alto y el más bajo de cada ruta, de 9 h a la puesta de sol, y no sabe si hay obras,
+    nieve o una carretera cortada. Antes de subir a un puerto, consulta el estado de las carreteras.
+    «Orientativo»: a tres o cuatro días vista fallan 6 de cada 10 avisos de lluvia.
+    Previsión de <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
+    (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>).
+    Trazados y carreteras, © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>; alturas, EU-DEM (Copernicus);
+    relieve de los mapas, <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" rel="noopener">Terrain Tiles</a>.
+  </Fragment>
+</Interior>
+
+<script>
+  import { nowInZone } from '../lib/commute';
+  import { momento } from '../lib/escena';
+  import { offlineStatus, theClock } from '../lib/offline';
+  import { conHora } from '../lib/portada';
+  import { el } from '../lib/render';
+  import { diasRuta, mejorDia, mejorRuta, pedirRutas, RUTA_KEY, rutaPorId, RUTAS, titularRuta, type DiaRuta, type PorRuta, type Ruta } from '../lib/rutas';
+  import { sol } from '../lib/sol';
+
+  const TZ = 'Europe/Madrid';
+  const REFRESCO_MS = 15 * 60 * 1000;
+  const REINTENTO_MS = 60 * 1000;
+  const $ = <T extends HTMLElement>(sel: string, en: ParentNode = document) => en.querySelector<T>(sel)!;
+  const storage = (() => {
+    try {
+      return localStorage;
+    } catch {
+      return null; // bloqueado: lo elegido vale para esta visita
+    }
+  })();
+  const reloj = new Intl.DateTimeFormat('es-ES', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+  const ahora = () => conHora(nowInZone(TZ), location.search);
+  const form = $<HTMLFormElement>('[data-form]');
+  const radio = (nombre: string, valor: string) => $<HTMLInputElement>(`input[name="${nombre}"][value="${valor}"]`, form);
+
+  let ruta: Ruta | undefined = rutaPorId(storage?.getItem(RUTA_KEY));
+  /** El día que se compara (0: hoy). Hasta que se toca, el mejor de la ruta elegida */
+  let dia: number | null = null;
+  let porRuta: PorRuta | null = null;
+  let guardadaEl: number | null = null;
+  let llegoEl = 0;
+  let pedidoEl = 0;
+  let falla = false;
+
+  function filaDia(d: DiaRuta): HTMLElement {
+    const li = el('li', 'ru-dia');
+    if (d.nota) li.dataset.nota = d.nota;
+    if (d.orientativo) li.dataset.orientativo = '';
+    const cabeza = el('p', 'ru-dia-cabeza');
+    const fecha = d.nombre === 'Hoy' || d.nombre === 'Mañana' ? '' : ` ${Number(d.dia.slice(8))}`;
+    cabeza.append(el('span', 'ru-dia-nombre', `${d.nombre}${fecha}`), el('span', 'ru-dia-respuesta', d.respuesta));
+    li.append(cabeza);
+    if (d.motivo) li.append(el('p', 'ru-dia-texto', d.motivo));
+    const datos = [d.temperaturas, d.temperaturas && `el sol se pone a las ${d.puesta}`, d.orientativo && 'orientativo'].filter(Boolean).join(' · ');
+    if (datos) li.append(el('p', 'ru-dia-datos', datos));
+    return li;
+  }
+
+  function nota(e: HTMLElement | SVGElement, d: DiaRuta | undefined) {
+    if (d?.nota) e.dataset.nota = d.nota;
+    else delete e.dataset.nota;
+  }
+
+  function pintar() {
+    const a = ahora();
+    document.documentElement.dataset.escena = momento(a.slice(11, 16), sol(a.slice(0, 10), { ...RUTAS[0].bajo, timezone: TZ }));
+    const barra = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (barra) barra.content = getComputedStyle(document.documentElement).getPropertyValue('--cielo-arriba').trim();
+    if (!porRuta && !falla) return;
+
+    const elegida = ruta ?? (porRuta ? mejorRuta(porRuta, a) : RUTAS[0]);
+    radio('ruta', elegida.id).checked = true;
+    $('[data-ruta-nombre]').textContent = `${elegida.nombre}, ${elegida.km} km`;
+    $('[data-antetitulo]').textContent = ` · ${elegida.nombre}`;
+    document.querySelectorAll<HTMLElement>('[data-ruta-mapa]').forEach((m) => (m.hidden = m.dataset.rutaMapa !== elegida.id));
+    document.querySelectorAll<SVGElement>('[data-mapa-ruta]').forEach((g) => g.classList.toggle('elegida', g.dataset.mapaRuta === elegida.id));
+
+    const todas = new Map(RUTAS.map((r) => [r.id, diasRuta(r, porRuta?.get(r.id) ?? [], a)]));
+    const dias = todas.get(elegida.id)!;
+    const mejor = mejorDia(dias);
+    const n = dia ?? Math.max(0, mejor ? dias.indexOf(mejor) : 0);
+    radio('dia', String(n)).checked = true;
+    form.querySelectorAll('[data-dia-corto]').forEach((s, i) => (s.textContent = dias[i].corto));
+
+    if (!porRuta) {
+      const sinRed = !navigator.onLine;
+      $('[data-titular]').textContent = sinRed ? 'Sin conexión' : 'Sin datos';
+      $('[data-dias]').replaceChildren(el('li', 'int-gris', sinRed ? 'No hay previsión guardada. Se carga sola al volver la cobertura.' : 'No se ha podido cargar la previsión. Lo volvemos a probar en un minuto.'));
+      return;
+    }
+    $('[data-titular]').textContent = titularRuta(dias);
+    $('[data-detalle]').textContent = mejor ? `${mejor.motivo}${mejor.orientativo ? ' Faltan días: míralo otra vez la víspera.' : ''}` : '';
+    const sinRed = guardadaEl !== null || !navigator.onLine;
+    $('[data-respuesta-hora]').textContent = sinRed ? offlineStatus(llegoEl, Date.now(), TZ) : `Previsión de ${theClock(reloj.format(llegoEl).replace(/^0(\d)/, '$1'))}`;
+    for (const r of RUTAS) {
+      const d = todas.get(r.id)![n];
+      nota($<HTMLElement>(`[data-mapa-ruta="${r.id}"]`), d);
+      const fila = $(`[data-zona="${r.id}"]`);
+      nota(fila, d);
+      $('[data-zona-dia]', fila).textContent = d.respuesta;
+    }
+    nota($(`[data-ruta-mapa="${elegida.id}"]`), dias[n]);
+    $('[data-dias]').replaceChildren(...dias.map(filaDia));
+  }
+
+  async function cargar() {
+    pedidoEl = Date.now();
+    try {
+      ({ porRuta, guardadaEl } = await pedirRutas());
+      llegoEl = guardadaEl ?? Date.now();
+      falla = false;
+    } catch (err) {
+      console.error(err);
+      falla = true;
+    }
+    pintar();
+  }
+
+  function elegir(id: string) {
+    ruta = rutaPorId(id);
+    if (!ruta) return;
+    try {
+      storage?.setItem(RUTA_KEY, ruta.id);
+    } catch {
+      // lleno o bloqueado: vale para esta visita
+    }
+    pintar();
+  }
+  form.addEventListener('submit', (e) => e.preventDefault());
+  form.addEventListener('change', (e) => {
+    const i = e.target as HTMLInputElement;
+    if (i.name === 'ruta') return elegir(i.value);
+    dia = Number(i.value);
+    pintar();
+  });
+  document.querySelectorAll<SVGElement>('[data-mapa-ruta]').forEach((g) => g.addEventListener('click', () => elegir(g.dataset.mapaRuta!)));
+
+  pintar();
+  cargar();
+  const repasar = () => {
+    if (document.hidden) return;
+    if (Date.now() - pedidoEl >= (falla || guardadaEl !== null ? REINTENTO_MS : REFRESCO_MS)) cargar();
+    else pintar();
+  };
+  setInterval(repasar, 60_000);
+  document.addEventListener('visibilitychange', repasar);
+  addEventListener('online', cargar);
+</script>
