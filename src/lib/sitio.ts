@@ -25,7 +25,7 @@ export const MOVE_KEYS = [
   'dm-ruta',
   'dm-gasolina',
 ] as const;
-const MAX_VALUE = 500;
+export const MAX_VALUE = 500;
 const CODE_RE = /^[A-Za-z0-9_-]{22}$/;
 
 export function isOldDomain(hostname: string): boolean {

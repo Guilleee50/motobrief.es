@@ -23,6 +23,7 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 ## En marcha
 
 - **Nuevo nombre: diademoto**: diademoto.com ya es la web, con un nombre que da para más que la lluvia. motobrief.es sigue funcionando con un aviso para traerte tus ajustes; pronto solo llevará aquí.
+- **Cuenta opcional** (probadores): Los mismos ajustes en todos tus dispositivos, sin correo ni contraseña. Quien no quiera cuenta no la necesita para nada.
 
 ## Siguiente
 

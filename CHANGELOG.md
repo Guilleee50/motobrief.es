@@ -7,6 +7,12 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.34.0 — 2026-12-22
+
+- **Cuenta opcional** (de momento, solo la pueden crear los probadores): tu trayecto, tu zona y lo que eliges en cada herramienta, iguales en todos tus dispositivos. Sin cuenta, todo sigue igual.
+- Sin correo ni contraseña: entras con una llave de acceso (passkey), que se abre con tu cara, tu huella o tu PIN. Para otro dispositivo, un código de 10 minutos; si pierdes el móvil, un código de recuperación.
+- En «Tu cuenta» ves tus dispositivos y puedes cerrarlos, descargar tus datos o borrarlo todo.
+
 ## 0.33.0 — 2026-12-22
 
 - **Nueva herramienta: Gasolineras.** La más barata abierta ahora en tu trayecto (por la carretera, no en línea recta), cerca de tu zona o en una de las rutas del finde. Con gasolina 95 o 98.

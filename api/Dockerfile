@@ -1,12 +1,21 @@
-# API de probadores (Node sin dependencias: node:sqlite, node:http y node:crypto).
+# API de probadores y cuentas (node:sqlite, node:http y node:crypto; una sola dependencia,
+# @simplewebauthn/server, para comprobar las passkeys, con su versión en el package-lock.json de la raíz).
 # Se construye desde la raíz del repo (contexto ./src en el compose de homelab).
 # La misma imagen sirve para cuatro contenedores: motobrief-api (server.ts, por defecto),
 # motobrief-avisos (avisos.ts), motobrief-acierto (acierto.ts) y motobrief-gasolineras
 # (gasolineras.ts); los dos últimos, también con /salud en el 8081.
 # Todos usan las reglas de la web (src/lib).
+FROM node:24-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY api/package.json api/
+# Solo lo de la API: ni Astro ni el resto de la web
+RUN npm ci --workspace=api --omit=dev --ignore-scripts --no-audit --no-fund
+
 FROM node:24-alpine
 WORKDIR /app/api
-COPY api/db.ts api/server.ts api/cli.ts api/push.ts api/avisos.ts api/acierto.ts api/gasolineras.ts ./
+COPY --from=deps /app/node_modules /app/node_modules
+COPY api/package.json api/db.ts api/server.ts api/http.ts api/cuentas.ts api/cuenta-http.ts api/passkeys.ts api/cli.ts api/push.ts api/avisos.ts api/acierto.ts api/gasolineras.ts ./
 COPY src/lib /app/src/lib
 # /data es el volumen de la base de datos: al crearse hereda este dueño (node, 1000)
 RUN mkdir /data && chown node:node /data
