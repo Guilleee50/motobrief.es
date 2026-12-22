@@ -10,6 +10,8 @@
 
 export const SITE_NAME = 'diademoto';
 export const DOMAIN = 'diademoto.com';
+/** Correo público: dudas, fallos y datos personales */
+export const CONTACTO = `contacto@${DOMAIN}`;
 export const OLD_DOMAIN = 'motobrief.es';
 
 /** Lo que se guarda en localStorage y merece llevarse (zona, horas de ida y vuelta, resumen, Tu trayecto, Qué me pongo, Ruta del finde, Gasolineras, Mantenimiento) */

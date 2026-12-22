@@ -7,6 +7,11 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.36.0 — 2026-12-22
+
+- **Tu cuenta, más difícil de perder** (probadores): añade tu correo si quieres y, si un día te quedas sin móvil y sin el código de recuperación, te mandamos un código para entrar. Solo se usa para eso.
+- Correo de contacto: contacto@diademoto.com, en «Cómo funciona y privacidad», con lo que se guarda de tu correo y cómo reclamar.
+
 ## 0.35.0 — 2026-12-22
 
 - **Mantenimiento** (probadores): qué le toca a tu moto y cuándo, por kilómetros o por fecha, lo que llegue antes. De entrada, ITV, aceite, revisión, presión de las ruedas y cadena.

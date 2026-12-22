@@ -7,6 +7,7 @@
 // Las cifras salen de los scripts de tools/ y de THRESHOLDS (src/lib/rules.ts) y de las zonas con
 // rachas propias (src/lib/zones.ts): si cambian allí, cambiarlas aquí. Los puntos de «Cuánto
 // acierta» son src/data/acierto-dias.json (tools/umbrales-probabilidad.py --dias).
+import { CONTACTO } from '../lib/sitio';
 import '../styles/como-funciona.css';
 import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
@@ -285,8 +286,13 @@ const INDICE = [
               <p class="int-gris">
                 Es opcional. Guarda en el servidor los ajustes de tu navegador (también tu trayecto, con sus horas, y el mantenimiento de tu moto),
                 el nombre si lo pones, qué tipo de dispositivos usas y cuándo entraron por última vez, y la parte
-                pública de tus llaves de acceso. Ni correo ni contraseña; tu cara o tu huella no salen de tu móvil.
+                pública de tus llaves de acceso. Sin contraseña; tu cara o tu huella no salen de tu móvil.
                 Dos cookies mantienen la sesión.
+              </p>
+              <p class="int-gris">
+                Si añades tu correo, solo se usa para mandarte los códigos que pidas. Los envía Scaleway, una empresa
+                francesa, desde Francia: borra el mensaje al entregarlo, pero conserva a qué dirección se envió, cuándo y con qué
+                asunto.
               </p>
               <p><strong>Cuándo se borra:</strong> al momento, desde <a class="int-enlace" href="/cuenta">Tu cuenta</a>; o sola, si no la usas en 12 meses. Allí también puedes descargarlo todo.</p>
             </div>
@@ -295,7 +301,9 @@ const INDICE = [
 
         <h3 class="cf-grupo">Tus derechos</h3>
         <p class="int-gris">Puedes pedir ver, corregir o borrar tus datos escribiendo a Guillermo.</p>
+        <p class="cf-contacto">Por correo: <a class="int-enlace" href={`mailto:${CONTACTO}`}>{CONTACTO}</a></p>
         <p class="cf-contacto">Por Discord: <strong>guilleee50</strong></p>
+        <p class="int-gris">Si crees que no se han respetado, también puedes reclamar ante la <a class="int-enlace" href="https://www.aepd.es">Agencia Española de Protección de Datos</a>.</p>
       </section>
     </main>
   </div>
