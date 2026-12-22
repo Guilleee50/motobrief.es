@@ -82,4 +82,4 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.qd-olvidar[hidden] { display: none; }
+[data-olvidar][hidden] { display: none; }

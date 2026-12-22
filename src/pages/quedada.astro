@@ -86,7 +86,7 @@ import { zonesForPicker } from '../lib/zones';
         </FormQuedada>
       </section>
 
-      <p class="qd-pie"><a class="int-enlace" href="/quedadas">Tus quedadas</a> · <button type="button" data-olvidar class="qd-olvidar">Quitar de tus quedadas</button></p>
+      <p class="qd-pie"><a class="int-enlace" href="/quedadas">Tus quedadas</a><span data-olvidar> · <button type="button" class="qd-olvidar">Quitar de tus quedadas</button></span></p>
     </div>
   </div>
 
@@ -222,7 +222,7 @@ import { zonesForPicker } from '../lib/zones';
     $('[data-cargando]').hidden = true;
     $('[data-contenido]').hidden = false;
     $('[data-titulo]').textContent = t.charAt(0).toUpperCase() + t.slice(1);
-    $('[data-horario]').textContent = horario(q);
+    $('[data-horario]').textContent = q.cancelada ? `Cancelada · ${horario(q)}` : horario(q);
     document.title = `${t} — Quedada — diademoto`;
     for (const m of document.querySelectorAll<HTMLElement>('[data-ruta-mapa]')) m.hidden = m.dataset.rutaMapa !== q.ruta;
     document.querySelectorAll<SVGElement>('[data-mapa-ruta]').forEach((g) => g.classList.toggle('elegida', g.dataset.mapaRuta === q!.ruta));
@@ -388,7 +388,7 @@ import { zonesForPicker } from '../lib/zones';
     }
   });
 
-  $('[data-olvidar]').addEventListener('click', () => {
+  $('[data-olvidar] button').addEventListener('click', () => {
     olvidar(codigo);
     location.assign('/quedadas');
   });
