@@ -1,6 +1,6 @@
 // Lo que portada y herramientas necesitan para decir «cómo está hoy»: tu trayecto (migrado la
-// primera vez desde lo que guardaba Ida y vuelta), la zona de la lluvia, la previsión de las
-// zonas que hacen falta y si quien mira es probador.
+// primera vez desde lo que guardaba Ida y vuelta), la zona de la lluvia y la previsión de las
+// zonas que hacen falta.
 import { fetchForecast } from '../lib/api';
 import { assess } from '../lib/rules';
 import { DEFAULT_ZONE, zoneById, type Zone } from '../lib/zones';
@@ -40,13 +40,4 @@ export async function cargarPrevision(zonas: string[]): Promise<{ porZona: PorZo
     porZona: new Map(resultados.map((r) => [r.id, r.horas])),
     guardadaEl: guardadas.length ? Math.min(...guardadas) : null,
   };
-}
-
-/** ¿Tiene invitación? (nginx deja pasar /api/beta/ solo con ella; sin red, como si no) */
-export async function esProbador(): Promise<boolean> {
-  try {
-    return (await fetch('/api/beta/yo', { cache: 'no-store' })).ok;
-  } catch {
-    return false;
-  }
 }

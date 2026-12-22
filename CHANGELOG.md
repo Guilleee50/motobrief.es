@@ -7,6 +7,13 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.30.0 — 2026-12-22
+
+- **Ida y vuelta, para todo el mundo**: pon tu trayecto y mira si te mojas al ir o al volver, hoy y mañana, o en una franja de horas. Sin invitación y sin cuenta: tus horas se quedan en tu navegador.
+- En la portada, Ida y vuelta sale siempre en «Para hoy». Si aún no tienes trayecto, te lleva a ponerlo.
+- También funciona sin conexión, con la última previsión guardada, y dice de cuándo es.
+- Los avisos antes de salir siguen siendo para probadores. Los enlaces de antes llevan a la página nueva.
+
 ## 0.29.2 — 2026-12-22
 
 - La zona de probadores responde «no autorizado» (401) a quien llega sin invitación, con la misma página de siempre. Antes respondía como si todo existiera, y eso confundía a la vigilancia del servidor.

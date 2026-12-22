@@ -5,7 +5,7 @@
  *
  * - Lluvia: con trayecto, mira las horas de tus trayectos en la salida y la llegada («Llueve a la
  *   vuelta, de 17 a 20 h»); sin trayecto no se inventa la vuelta y dice la de tu zona.
- * - Ida y vuelta (probadores): cada trayecto que queda hoy («Ida seca · vuelta con lluvia»).
+ * - Ida y vuelta: cada trayecto que queda hoy («Ida seca · vuelta con lluvia»).
  * - Después del último trayecto (esNoche; sin trayecto, desde las 20:00) los trayectos son los de
  *   mañana, con «Mañana: …» delante.
  */
@@ -192,7 +192,7 @@ export interface Fila {
 
 /**
  * Las filas de la portada, solo con lo que hay: la lluvia (con trayecto, la de tus trayectos), el
- * viento y el frío si hay algo que avisar en la zona, e Ida y vuelta para probadores. Nada de
+ * viento y el frío si hay algo que avisar en la zona, e Ida y vuelta. Nada de
  * herramientas que aún no existen: están en la hoja de ruta. `porZona` null: no hay previsión.
  */
 export function filasPortada(c: {
@@ -200,9 +200,8 @@ export function filasPortada(c: {
   porZona: PorZona | null;
   zona: Zone;
   trayecto: Trayecto | null;
-  probador: boolean;
 }): Fila[] {
-  const { ahora, porZona, zona, trayecto, probador } = c;
+  const { ahora, porZona, zona, trayecto } = c;
   const filas: Fila[] = [];
   const manana = esNoche(ahora, trayecto);
   const datos = { ahora, porZona, falla: !porZona, trayecto, zonaLluvia: zona, manana };
@@ -214,7 +213,7 @@ export function filasPortada(c: {
     // La previsión guardada ya no llega a la hora actual
   }
 
-  const enTrayecto = trayecto ? estadoHerramienta({ id: 'lluvia', estado: 'lista' }, { ...datos, probador }) : null;
+  const enTrayecto = trayecto ? estadoHerramienta('lluvia', datos) : null;
   if (enTrayecto?.tipo === 'ok') {
     filas.push({ id: 'lluvia', texto: enTrayecto.respuesta.texto, detalle: 'Lluvia en tu trayecto', ruta: '/lluvia' });
   } else {
@@ -223,14 +222,12 @@ export function filasPortada(c: {
   if (hoy?.wind) filas.push({ id: 'viento', texto: hoy.wind, detalle: 'Viento', ruta: '/lluvia' });
   if (hoy?.cold) filas.push({ id: 'frio', texto: hoy.cold, detalle: 'Frío', ruta: '/lluvia' });
 
-  if (probador) {
-    const e = estadoHerramienta({ id: 'ida-y-vuelta', estado: 'probadores' }, { ...datos, probador });
-    const ruta = '/beta/ida-y-vuelta';
-    if (e.tipo === 'ok') filas.push({ id: 'ida-y-vuelta', texto: e.respuesta.texto, detalle: 'Ida y vuelta', ruta });
-    else if (e.tipo === 'necesita-trayecto') {
-      filas.push({ id: 'ida-y-vuelta', texto: 'Pon tu trayecto', detalle: 'Ida y vuelta', ruta: `/trayecto?volver=${encodeURIComponent(ruta)}` });
-    } else filas.push({ id: 'ida-y-vuelta', texto: 'Ida y vuelta', detalle: 'Sin datos ahora', ruta });
-  }
+  const e = estadoHerramienta('ida-y-vuelta', datos);
+  const ruta = '/ida-y-vuelta';
+  if (e.tipo === 'ok') filas.push({ id: 'ida-y-vuelta', texto: e.respuesta.texto, detalle: 'Ida y vuelta', ruta });
+  else if (e.tipo === 'necesita-trayecto') {
+    filas.push({ id: 'ida-y-vuelta', texto: 'Pon tu trayecto', detalle: 'Ida y vuelta', ruta: `/trayecto?volver=${encodeURIComponent(ruta)}` });
+  } else filas.push({ id: 'ida-y-vuelta', texto: 'Ida y vuelta', detalle: 'Sin datos ahora', ruta });
   return filas;
 }
 
@@ -240,41 +237,35 @@ export function conHora(ahora: string, search: string): string {
   return h && /^([01]\d|2[0-3]):[0-5]\d$/.test(h) ? `${ahora.slice(0, 11)}${h}` : ahora;
 }
 
-/** Cómo está una herramienta, para las filas de la portada y las vecinas de la plantilla */
+/** Cómo está una herramienta, para las filas de la portada */
 export type Estado =
   | { tipo: 'ok'; respuesta: Respuesta }
   | { tipo: 'cargando' }
   | { tipo: 'sin-datos' }
-  | { tipo: 'bloqueada' }
   | { tipo: 'necesita-trayecto' };
 
 /**
  * Estado de una herramienta. `porZona` null: aún no ha llegado la previsión (`falla`: y no
- * llegará); `probador` null: aún no se sabe. Las de probadores, sin serlo, van con candado.
+ * llegará).
  */
 export function estadoHerramienta(
-  h: { id: string; estado: 'lista' | 'probadores' | 'pronto' },
+  id: 'lluvia' | 'ida-y-vuelta',
   c: {
     ahora: string;
     porZona: PorZona | null;
     falla: boolean;
-    probador: boolean | null;
     trayecto: Trayecto | null;
     zonaLluvia: Zone;
     manana: boolean;
   },
 ): Estado {
-  if (h.estado === 'probadores') {
-    if (c.probador === null) return { tipo: 'cargando' };
-    if (!c.probador) return { tipo: 'bloqueada' };
-    if (!c.trayecto) return { tipo: 'necesita-trayecto' };
-  }
+  if (id === 'ida-y-vuelta' && !c.trayecto) return { tipo: 'necesita-trayecto' };
   if (!c.porZona) return { tipo: c.falla ? 'sin-datos' : 'cargando' };
   if (!zonasNecesarias(c.trayecto, c.zonaLluvia).every((z) => c.porZona!.has(z))) return { tipo: 'sin-datos' };
   try {
     const comun = { ahora: c.ahora, porZona: c.porZona, manana: c.manana };
-    if (h.id === 'lluvia') return { tipo: 'ok', respuesta: respuestaLluvia({ ...comun, zonaLluvia: c.zonaLluvia, trayecto: c.trayecto }) };
-    if (h.id === 'ida-y-vuelta' && c.trayecto) return { tipo: 'ok', respuesta: respuestaIdaVuelta({ ...comun, trayecto: c.trayecto }) };
+    if (id === 'lluvia') return { tipo: 'ok', respuesta: respuestaLluvia({ ...comun, zonaLluvia: c.zonaLluvia, trayecto: c.trayecto }) };
+    if (c.trayecto) return { tipo: 'ok', respuesta: respuestaIdaVuelta({ ...comun, trayecto: c.trayecto }) };
   } catch {
     // La previsión no llega a la hora actual (vieja de más) o le falta una zona: como si no hubiera
     return { tipo: 'sin-datos' };

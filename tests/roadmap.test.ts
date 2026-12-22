@@ -15,7 +15,8 @@ test('ROADMAP.md se lee entero: objetivo, las cuatro secciones en orden y herram
     note: null,
     text: done[0].text,
   });
-  assert.equal(done.find((t) => t.name === 'Ida y vuelta')?.note, 'probadores');
+  assert.equal(done.find((t) => t.name === 'Ida y vuelta')?.note, null, 'para todos desde la 0.30.0');
+  assert.equal(done.find((t) => t.name === 'Avisos en el móvil')?.note, 'probadores');
 });
 
 test('ROADMAP.md: lo mal escrito da error en vez de desaparecer', () => {

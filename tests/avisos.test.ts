@@ -257,7 +257,7 @@ test('proceso: avisa si llueve, no si está seco, y no repite', async () => {
   await tick(deps);
   assert.equal(sent.length, 1);
   assert.equal(sent[0].payload.title, 'Ida a las 8:00: te mojas');
-  assert.equal(sent[0].payload.url, '/beta/ida-y-vuelta');
+  assert.equal(sent[0].payload.url, '/ida-y-vuelta');
   assert.equal(sent[0].payload.tag, 'ida-2026-12-07');
   assert.equal(sent[0].ttl, 40 * 60, 'caduca al salir');
   await tick(deps);
