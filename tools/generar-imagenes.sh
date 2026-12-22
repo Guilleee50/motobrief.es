@@ -1,22 +1,25 @@
 #!/bin/sh
-# Genera los PNG de public/ (iconos de la app) a partir de los SVG de assets/. La imagen al
-# compartir, public/og.png, sale de la portada: tools/generar-og.sh.
-# Usa Chromium en un contenedor temporal; ejecutar desde la raíz del repo:
+# Genera los PNG de public/ (iconos de la app) a partir de assets/logo.png (1024 px, a sangre).
+# Los favicon SVG son dibujos aparte, más sencillos. La imagen al compartir, public/og.png, sale
+# de la portada: tools/generar-og.sh.
+# Usa ImageMagick en un contenedor temporal; ejecutar desde la raíz del repo:
 #     sh tools/generar-imagenes.sh
+# Si cambia el dibujo, subir también el ?v= de los iconos (Layout.astro, navidad.ts, sw.js y
+# manifest.webmanifest): Cloudflare y los navegadores los guardan 4 horas.
 set -eu
-docker run --rm -v "$PWD":/app -w /app node:24-alpine sh -euc '
-  apk add -q chromium font-noto >/dev/null
-  shot() { # svg ancho alto salida [transparente]
-    bg=""; [ "${5:-}" = transparente ] && bg="--default-background-color=00000000"
-    html=/tmp/page.html
-    printf "<!doctype html><style>html,body{margin:0}img{display:block;width:%spx;height:%spx}</style><img src=\"file:///app/%s\">" "$2" "$3" "$1" > $html
-    chromium-browser --headless --no-sandbox --disable-gpu --hide-scrollbars $bg \
-      --allow-file-access-from-files --window-size="$2,$3" --screenshot="/app/$4" "file://$html" >/dev/null 2>&1
-    echo "$4"
-  }
-  shot assets/icon-rounded.svg 192 192 public/icon-192.png transparente
-  shot assets/icon-rounded.svg 512 512 public/icon-512.png transparente
-  shot assets/icon.svg 512 512 public/icon-maskable-512.png
-  shot assets/icon.svg 180 180 public/apple-touch-icon.png
-  chown 1000:1000 public/*.png
-'
+im() {
+  docker run --rm --network none -u 1000:1000 -v "$PWD":/app -w /app --entrypoint convert dpokidov/imagemagick:7.1.1-15 "$@"
+}
+# Esquinas redondeadas y fuera transparente (purpose "any")
+redondo() { # tamaño salida
+  im assets/logo.png \( -size 1024x1024 xc:black -fill white -draw 'roundrectangle 0,0 1023,1023 230,230' \) \
+    -alpha off -compose CopyOpacity -composite -filter Lanczos -resize "$1x$1" -strip "$2"
+}
+# A sangre: iOS y Android recortan ellos
+entero() {
+  im assets/logo.png -filter Lanczos -resize "$1x$1" -strip "$2"
+}
+redondo 192 public/icon-192.png
+redondo 512 public/icon-512.png
+entero 512 public/icon-maskable-512.png
+entero 180 public/apple-touch-icon.png

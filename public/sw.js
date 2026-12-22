@@ -218,7 +218,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(text(data.title, 'diademoto'), {
       body: text(data.body, ''),
-      icon: '/icon-192.png',
+      icon: '/icon-192.png?v=2',
       lang: 'es',
       tag: text(data.tag, undefined),
       data: { url: localPath(data.url) },

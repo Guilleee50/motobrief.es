@@ -1,7 +1,15 @@
-<!-- Logo de diademoto: «d» con el punto naranja (el naranja de la marca solo va aquí y en lo que pide atención) -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34">
-  <rect width="34" height="34" rx="10" fill="#17181b"/>
-  <circle cx="14.5" cy="20" r="6" fill="none" stroke="#f3f1ec" stroke-width="3.4"/>
-  <path d="M20.5 26V9" stroke="#f3f1ec" stroke-width="3.4" stroke-linecap="round"/>
-  <circle cx="20.5" cy="7.5" r="3.4" fill="#ec6a1f"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <clipPath id="c"><rect width="64" height="64" rx="14"/></clipPath>
+  <g clip-path="url(#c)">
+    <rect width="64" height="64" fill="#226aab"/>
+    <path d="M32 11V4.5M31 11l-5.5-3.5M33 11l5.5-3.5" fill="none" stroke="#ffe23e" stroke-width="4" stroke-linecap="round"/>
+    <path d="M8 56V33a24 24 0 0 1 48 0v23z" fill="#ec6a1f"/>
+    <path d="M14.5 64V35a13 13 0 0 1 13-13h9a13 13 0 0 1 13 13v29z" fill="#ffe23e" stroke="#172b45" stroke-width="2.5"/>
+    <ellipse cx="23.5" cy="34" rx="4.5" ry="6" fill="#1a181b"/>
+    <ellipse cx="40.5" cy="34" rx="4.5" ry="6" fill="#1a181b"/>
+    <circle cx="22.3" cy="31.5" r="1.9" fill="#fff"/>
+    <circle cx="39.3" cy="31.5" r="1.9" fill="#fff"/>
+    <ellipse cx="32" cy="41" rx="4.5" ry="2.8" fill="#d9731a"/>
+    <path d="M0 47a11 11 0 0 1 14 5 10.5 10.5 0 0 1 18-.5 10.5 10.5 0 0 1 18 .5 11 11 0 0 1 14-5v17H0z" fill="#d3e0f3"/>
+  </g>
 </svg>

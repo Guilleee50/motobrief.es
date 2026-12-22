@@ -37,8 +37,8 @@ tests/                         Tests de reglas y adaptador (node --test), con da
 CHANGELOG.md                   Qué cambia en cada versión (ver «Versiones»); de aquí sale /logs
 src/lib/changelog.ts           Lee CHANGELOG.md para la página /logs (src/pages/logs.astro)
 src/pages/como-funciona.astro  «Cómo funciona y privacidad»: fuentes, reglas, acierto medido y datos guardados. Actualizarla si cambian THRESHOLDS, las zonas, lo que se guarda o las cifras de tools/
-assets/                        SVG fuente de los iconos (los PNG van en public/)
-tools/generar-imagenes.sh      Genera los PNG de public/ a partir de assets/ (Chromium en Docker)
+assets/logo.png                El logo (pollito con casco, 1024 px); de él salen los iconos de public/
+tools/generar-imagenes.sh      Genera los PNG de public/ a partir de assets/logo.png (ImageMagick en Docker)
 tools/comparar-modelos.py      Compara modelos de Open-Meteo con la lluvia observada por Meteocat (no entra en la web)
 tools/comparar-viento.py       Lo mismo con las rachas de viento (de ahí salen el modelo y los umbrales de 50 y 65 km/h)
 tools/umbrales-probabilidad.py Prueba umbrales de probabilidad (de ahí salen 90 % y 40 %)
@@ -57,7 +57,7 @@ tools/comparar-zonas.py        Las reglas de Barcelona contra una estación de M
 - `public/manifest.webmanifest` + iconos: se puede añadir a la pantalla de inicio y se abre como una app.
 - `public/sw.js` (service worker, se registra en `Layout.astro`): sin conexión enseña la portada y la última previsión guardada, con aviso de cuándo es (cabecera `X-Motobrief-Guardada`, `src/lib/api.ts` y `src/lib/offline.ts`). No guarda nada de probadores. También recibe los avisos (evento `push`) y, al tocarlos, abre la página que diga el aviso.
 - `public/og.png`: imagen al compartir el enlace (WhatsApp, Telegram...). Es la portada con textos que valen cualquier día: si cambia el paisaje, `sh tools/generar-og.sh <contenedor de la web>`.
-- Si cambias un SVG de `assets/`, regenera los PNG con `sh tools/generar-imagenes.sh`. `tests/pwa.test.ts` comprueba que existen y miden lo que dice el manifest.
+- Si cambias `assets/logo.png`, regenera los PNG con `sh tools/generar-imagenes.sh` y sube el `?v=` de los iconos (`Layout.astro`, `navidad.ts`, `sw.js` y el manifest): Cloudflare los guarda 4 horas. Los favicon SVG se dibujan aparte. `tests/pwa.test.ts` comprueba que existen y miden lo que dice el manifest.
 - `/sitemap.xml` sale de `src/pages/sitemap.xml.ts`: al añadir una página, añadirla a `PAGES`.
 
 ## Portada (0.22.0)

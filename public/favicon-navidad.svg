@@ -1,11 +1,17 @@
-<!-- El logo con gorro de Papá Noel sobre la panza de la «d» (13 dic - 6 ene, src/lib/navidad.ts).
-     El punto naranja sigue a la vista: el gorro no tapa el palo. Mismo dibujo que Logo.astro -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34">
-  <rect width="34" height="34" rx="10" fill="#17181b"/>
-  <circle cx="14.5" cy="20" r="6" fill="none" stroke="#f3f1ec" stroke-width="3.4"/>
-  <path d="M20.5 26V9" stroke="#f3f1ec" stroke-width="3.4" stroke-linecap="round"/>
-  <circle cx="20.5" cy="7.5" r="3.4" fill="#ec6a1f"/>
-  <path d="M8.4 11.8 Q9 5.4 4.6 4.6 Q12.2 2.8 16.6 11.8 Z" fill="#e0352b"/>
-  <rect x="7" y="10.8" width="10.6" height="3" rx="1.5" fill="#f3f1ec"/>
-  <circle cx="4.6" cy="4.6" r="2" fill="#f3f1ec"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <clipPath id="c"><rect width="64" height="64" rx="14"/></clipPath>
+  <g clip-path="url(#c)">
+    <rect width="64" height="64" fill="#226aab"/>
+    <path d="M9 58V38a23 23 0 0 1 46 0v20z" fill="#ec6a1f"/>
+    <path d="M15 64V40a12 12 0 0 1 12-12h10a12 12 0 0 1 12 12v24z" fill="#ffe23e" stroke="#172b45" stroke-width="2.5"/>
+    <ellipse cx="24" cy="38" rx="4.3" ry="5.5" fill="#1a181b"/>
+    <ellipse cx="40" cy="38" rx="4.3" ry="5.5" fill="#1a181b"/>
+    <circle cx="22.9" cy="35.8" r="1.8" fill="#fff"/>
+    <circle cx="38.9" cy="35.8" r="1.8" fill="#fff"/>
+    <ellipse cx="32" cy="44.5" rx="4.3" ry="2.6" fill="#d9731a"/>
+    <path d="M15 18C17 7 27 2 37 3.5 47 5 53 10 54 17l-6 1z" fill="#d61e26"/>
+    <rect x="12" y="14" width="37" height="8.5" rx="4.25" fill="#fff"/>
+    <circle cx="54" cy="19" r="5" fill="#fff"/>
+    <path d="M0 50a11 11 0 0 1 14 4.5 10.5 10.5 0 0 1 18-.5 10.5 10.5 0 0 1 18 .5 11 11 0 0 1 14-4.5v14H0z" fill="#d3e0f3"/>
+  </g>
 </svg>

@@ -5,8 +5,8 @@
 
 export const DESDE = '12-13';
 export const HASTA = '01-06';
-export const FAVICON = '/favicon.svg';
-export const FAVICON_NAVIDAD = '/favicon-navidad.svg';
+export const FAVICON = '/favicon.svg?v=2';
+export const FAVICON_NAVIDAD = '/favicon-navidad.svg?v=2';
 
 const FECHA_RE = /^\d{4}-\d{2}-\d{2}$/;
 
