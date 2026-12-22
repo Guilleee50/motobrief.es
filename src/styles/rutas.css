@@ -58,7 +58,7 @@ body.interior { --ru-regular: #a86400; --ru-mala: #b3261e; }
   body.interior { --ru-halo: #10140f; --ru-regular: #e0a03c; --ru-mala: #f0766c; }
   .ru-altura { fill: #b79af0; }
   /* El mapa, en oscuro: claros y oscuros al revés, con sus colores */
-  .ru-fondo { filter: invert(0.9) hue-rotate(180deg) saturate(0.8); }
+  .ru-fondo { filter: invert(0.92) hue-rotate(180deg) brightness(1.15) contrast(1.25); }
 }
 .ru-linea { stroke-dasharray: var(--ru-trazo, none); }
 
