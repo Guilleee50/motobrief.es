@@ -83,7 +83,7 @@ import { TAREAS } from '../../lib/mantenimiento.ts';
 <script>
   import {
     anotarHecho, anotarItv, anotarKm, DIAS_LECTURA, dias, esFecha, estados, fechaLarga, guardar, kmHoy, leerKm, leerMoto,
-    miles, MOTO_KEY, motoNueva, respuesta, SIN_MOTO, sumar, TAREAS, type EstadoTarea, type IdTarea, type Moto,
+    miles, MOTO_KEY, motoNueva, redondo, respuesta, SIN_MOTO, sumar, TAREAS, type EstadoTarea, type IdTarea, type Moto,
   } from '../../lib/mantenimiento';
   import { hayCuenta } from '../../lib/cuenta';
   import { nowInZone } from '../../lib/commute';
@@ -134,8 +134,9 @@ import { TAREAS } from '../../lib/mantenimiento.ts';
   function apuntar(li: HTMLElement, id: EstadoTarea['id'], boton: HTMLButtonElement) {
     const abierto = document.querySelector<HTMLFormElement>('.ma-hecho');
     abierto?.previousElementSibling?.querySelector('button')?.setAttribute('aria-expanded', 'false');
+    const eraEste = abierto?.parentElement === li;
     abierto?.remove();
-    if (abierto?.parentElement === li) return;
+    if (eraEste) return;
     const m = leer();
     if (!m) return;
     boton.setAttribute('aria-expanded', 'true');
@@ -222,7 +223,7 @@ import { TAREAS } from '../../lib/mantenimiento.ts';
     const hace = dias(fecha, hoy());
     $('km').textContent = [
       `${miles(km)} km, apuntados ${hace === 0 ? 'hoy' : `el ${fechaLarga(fecha, hoy())}`}.`,
-      estimados ? `A tu ritmo, hoy serán unos ${miles(Math.round(ahora / 10) * 10)}.` : '',
+      estimados ? `A tu ritmo, hoy serán unos ${miles(redondo(ahora))}.` : '',
       hace >= DIAS_LECTURA ? 'Ponlos al día para que las cuentas salgan bien.' : '',
     ].filter(Boolean).join(' ');
 

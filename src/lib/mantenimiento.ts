@@ -175,7 +175,7 @@ export function kmHoy(m: Moto, hoy: string): { km: number; estimados: boolean } 
 export const miles = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const km = (n: number) => `${miles(n)}\u00a0km`;
 /** Los estimados, sin fingir precisión */
-const redondo = (n: number) => (n >= 1000 ? Math.round(n / 100) * 100 : Math.max(10, Math.round(n / 10) * 10));
+export const redondo = (n: number) => (n >= 1000 ? Math.round(n / 100) * 100 : Math.max(10, Math.round(n / 10) * 10));
 
 export function fechaLarga(f: string, hoy: string): string {
   return new Intl.DateTimeFormat('es', {
