@@ -1,6 +1,6 @@
-// Service worker de diademoto: la portada, la lluvia, Ida y vuelta, Qué me pongo, Ruta del finde y la última previsión, también sin conexión.
+// Service worker de diademoto: la portada, la lluvia, Ida y vuelta, Qué me pongo, Ruta del finde, Gasolineras y la última previsión, también sin conexión.
 //
-// - Páginas de SHELLS (la portada /, la lluvia, Ida y vuelta, Qué me pongo y Ruta del finde, cada una aparte) y previsión
+// - Páginas de SHELLS (la portada /, la lluvia, Ida y vuelta, Qué me pongo, Ruta del finde y Gasolineras, cada una aparte) y previsión
 //   (/api/lluvia y /api/lluvia/<zona>, cada una aparte): primero la red. Si no hay conexión,
 //   falla o tarda más de NETWORK_TIMEOUT_MS, lo último guardado. Con red, se guarda lo nuevo.
 //   /lluvia enseña la última zona elegida (ver src/lib/zones.ts), así que funciona sin conexión
@@ -22,10 +22,10 @@
 // caché anterior. La 0.22.0 no la cambia: la portada nueva sustituye a la guardada al llegar entera
 const CACHE = 'motobrief-2';
 const SHELL = '/';
-const SHELLS = [SHELL, '/lluvia', '/ida-y-vuelta', '/que-me-pongo', '/ruta-del-finde'];
+const SHELLS = [SHELL, '/lluvia', '/ida-y-vuelta', '/que-me-pongo', '/ruta-del-finde', '/gasolineras'];
 const API = '/api/lluvia';
-/** La previsión de Barcelona (API) y la de cada zona (API/<zona>), y la de Ruta del finde (/api/rutas) */
-const API_RE = /^\/api\/(lluvia(\/[a-z-]+)?|rutas)$/;
+/** La previsión de Barcelona (API) y la de cada zona (API/<zona>), la de Ruta del finde (/api/rutas) y los precios (/api/gasolineras) */
+const API_RE = /^\/api\/(lluvia(\/[a-z-]+)?|rutas|gasolineras)$/;
 /** Mapas de Ruta del finde (src/assets/rutas): <zona>-claro y <zona>-oscuro */
 const MAPA_RE = /^\/_astro\/[a-z]+-(claro|oscuro)\.[\w-]+\.webp$/;
 const SAVED_HEADER = 'X-Motobrief-Guardada';

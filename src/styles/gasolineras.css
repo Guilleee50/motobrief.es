@@ -1,0 +1,40 @@
+/*
+ * Gasolineras (/gasolineras), 0.33.0: con las piezas de Lluvia (lluvia.css) y las pastillas de Ida y
+ * vuelta (ida-vuelta.css). Aquí, lo que solo tiene esta página.
+ */
+.ga-form { display: grid; gap: 18px; max-width: 760px; }
+.ga-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.ga-form legend, .ga-etiqueta { display: block; margin-bottom: 8px; font-size: 17px; font-weight: 600; }
+.ga-form .iv-modos { max-width: none; }
+.ga-form select {
+  width: 100%;
+  min-height: 54px;
+  padding: 0 14px;
+  border: 1.5px solid var(--contorno);
+  border-radius: 16px;
+  background: var(--hoja);
+  color: var(--color-tinta);
+  font-size: 17px;
+  font-weight: 600;
+}
+.ga-form select:focus-visible, .ga-abiertas input:focus-visible { outline: 3px solid #ff7a1a; outline-offset: 2px; }
+.ga-abiertas { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 17px; font-weight: 600; cursor: pointer; }
+.ga-abiertas input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--boton-texto); }
+@media (min-width: 700px) {
+  .ga-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; }
+}
+
+.ga-titulo { font-size: 24px; font-weight: 600; line-height: 1.2; }
+.ga-resumen { margin-top: 6px !important; font-size: 16px; color: var(--color-gris); }
+.ga-lista { display: grid; margin: 12px 0 0; padding: 0; list-style: none; }
+.ga-fila { display: flex; gap: 14px; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--color-raya); }
+.ga-textos { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.ga-marca { font-size: 18px; font-weight: 600; line-height: 1.25; }
+.ga-dato { font-size: 16px; line-height: 1.4; color: var(--color-gris); }
+.ga-ir { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; font-size: 16px; font-weight: 600; color: var(--boton-texto); text-decoration: underline; text-underline-offset: 3px; }
+.ga-precio { flex: none; text-align: right; font-size: 21px; font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ga-menos { display: block; font-size: 15px; color: var(--seco); }
+@media (prefers-color-scheme: dark) { .ga-menos { color: #63bd84; } }
+@media (min-width: 900px) {
+  .ga-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
+}

@@ -23,6 +23,8 @@ export default defineConfig({
       // Solo en desarrollo (npm run dev): /api/lluvia[/<zona>] va directo a Open-Meteo.
       // En producción lo resuelve nginx con caché.
       proxy: {
+        // Gasolineras: arrancar aparte `node api/gasolineras.ts`
+        '/api/gasolineras': { target: 'http://127.0.0.1:8081', rewrite: () => '/gasolineras' },
         '/api/rutas': { target: OPEN_METEO_ORIGIN, changeOrigin: true, rewrite: () => openMeteoRutasPath() },
         '/api/lluvia': {
           target: OPEN_METEO_ORIGIN,

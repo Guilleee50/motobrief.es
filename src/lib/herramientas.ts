@@ -100,10 +100,9 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     nombre: 'Gasolineras',
     grupo: 2,
     icono: 'gasolinera',
-    estado: 'pronto',
+    estado: 'lista',
     descripcion: 'Las más baratas en tu camino, con los precios oficiales.',
-    ruta: null,
-    idea: 'Gasolineras baratas en tu ruta',
+    ruta: '/gasolineras',
   },
   {
     id: 'aparcamiento',

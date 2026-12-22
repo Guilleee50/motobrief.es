@@ -1,11 +1,12 @@
 # API de probadores (Node sin dependencias: node:sqlite, node:http y node:crypto).
 # Se construye desde la raíz del repo (contexto ./src en el compose de homelab).
-# La misma imagen sirve para tres contenedores: motobrief-api (server.ts, por defecto),
-# motobrief-avisos (avisos.ts) y motobrief-acierto (acierto.ts, también con /salud en el 8081).
+# La misma imagen sirve para cuatro contenedores: motobrief-api (server.ts, por defecto),
+# motobrief-avisos (avisos.ts), motobrief-acierto (acierto.ts) y motobrief-gasolineras
+# (gasolineras.ts); los dos últimos, también con /salud en el 8081.
 # Todos usan las reglas de la web (src/lib).
 FROM node:24-alpine
 WORKDIR /app/api
-COPY api/db.ts api/server.ts api/cli.ts api/push.ts api/avisos.ts api/acierto.ts ./
+COPY api/db.ts api/server.ts api/cli.ts api/push.ts api/avisos.ts api/acierto.ts api/gasolineras.ts ./
 COPY src/lib /app/src/lib
 # /data es el volumen de la base de datos: al crearse hereda este dueño (node, 1000)
 RUN mkdir /data && chown node:node /data

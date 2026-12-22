@@ -7,6 +7,13 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.33.0 — 2026-12-22
+
+- **Nueva herramienta: Gasolineras.** La más barata abierta ahora en tu trayecto (por la carretera, no en línea recta), cerca de tu zona o en una de las rutas del finde. Con gasolina 95 o 98.
+- Las diez más baratas, con su horario, a cuánto quedan de tu camino y cuánto ahorras en 10 litros frente a una de precio normal.
+- Precios oficiales del Ministerio, renovados cada 30 minutos y siempre con su hora. Sin conexión, los últimos que viste.
+- No usa tu ubicación: se busca en tu navegador y dónde miras no llega a nuestro servidor.
+
 ## 0.32.0 — 2026-12-22
 
 - **Nueva herramienta: Ruta del finde.** Qué día y a qué horas salir por siete zonas de curvas (Montseny, Garraf, Collserola, Montserrat, Berguedà, Montsec y Prades), hoy y los cuatro días siguientes.
