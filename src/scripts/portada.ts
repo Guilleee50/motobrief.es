@@ -16,10 +16,9 @@ import { proxima, titulo, hora } from '../lib/quedadas';
 import { mias } from '../lib/quedadas-web';
 
 /** Tu próxima quedada para su fila: «Montseny, sábado 27 a las 9:30» */
-function textoQuedada(ahora: string): { texto: string; ruta: string } | null {
+function textoQuedada(ahora: string): string | null {
   const m = proxima(mias(), ahora);
-  if (!m) return null;
-  return { texto: `${titulo(m.q, ahora.slice(0, 10))} a las ${hora(m.q.salida)}`, ruta: `/q/${m.codigo}` };
+  return m ? `${titulo(m.q, ahora.slice(0, 10))} a las ${hora(m.q.salida)}` : null;
 }
 import { cargarPrevision, contextoGuardado, sensibilidadGuardada } from './hoy';
 

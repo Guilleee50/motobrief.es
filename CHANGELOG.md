@@ -7,6 +7,10 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.40.1 — 2026-12-23
+
+- Quedadas: la fila de la portada lleva siempre a **Tus quedadas**, con tu próxima arriba, para ver las demás o crear otra sin pasar por la primera. Y en cada quedada, «Tus quedadas» y «Crear otra» están arriba del todo.
+
 ## 0.40.0 — 2026-12-23
 
 - **Quedadas**: elige una ruta del finde, el día y las horas, y comparte el enlace con tu grupo. Cada uno ve la previsión de esa ruta a esas horas, hora a hora, y la de su camino hasta la salida desde su zona.

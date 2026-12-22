@@ -136,7 +136,7 @@ test('portada: filas solo con lo que hay', () => {
   const finde = 'ruta: ¿Qué día salgo de curvas? (Ruta del finde) /ruta-del-finde';
   const qd = 'quedadas: ¿Salís en grupo? (Quedadas) /quedadas';
   assert.deepEqual(de({}), ['lluvia: Seco hoy y mañana (Lluvia hora a hora) /lluvia', iv, ropa, gas, finde, qd], 'ni viento, ni frío, ni «pronto»');
-  assert.equal(de({ quedada: { texto: 'Montseny, sábado 26 a las 9:30', ruta: '/q/ABCDEFGHJK' } }).at(-1), 'quedadas: Montseny, sábado 26 a las 9:30 (Tu próxima quedada) /q/ABCDEFGHJK');
+  assert.equal(de({ quedada: 'Montseny, sábado 26 a las 9:30' }).at(-1), 'quedadas: Montseny, sábado 26 a las 9:30 (Tu próxima quedada) /quedadas', 'a la lista, no a esa quedada: desde ahí se ven las demás y se crea otra');
   const mal = horas({ '2026-12-14T15:00': { wind: 'gusts', gustKmh: 55 }, '2026-12-15T06:00': { cold: true, tempC: 1 } });
   assert.deepEqual(de({ porZona: zonas(mal) }), [
     'lluvia: Seco hoy y mañana (Lluvia hora a hora) /lluvia',

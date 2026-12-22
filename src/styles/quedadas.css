@@ -72,6 +72,7 @@
 .qd-camino:empty { display: none; }
 
 .qd-pie { font-size: 15px; color: var(--color-gris); }
+.qd-arriba { font-size: 16px; font-weight: 500; }
 .qd-olvidar {
   padding: 0;
   border: 0;
