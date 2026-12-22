@@ -8,6 +8,10 @@
  *   POST /api/cuenta/entrar/opciones     -> reto
  *   POST /api/cuenta/entrar              {respuesta} -> sesión; 404 si esa passkey no es de ninguna cuenta
  *   POST /api/cuenta/entrar/codigo       {codigo}: de otro dispositivo o de recuperación -> sesión y {recuperacion}
+ *   POST /api/cuenta/entrar/correo       {correo}: manda un código si es de una cuenta; siempre 200, lo sea o no
+ *   POST /api/cuenta/correo              {correo}: manda un código para confirmarlo; 409 si ya van muchos hoy
+ *   POST /api/cuenta/correo/confirmar    {codigo}; 404 si no vale
+ *   POST /api/cuenta/correo/quitar
  *   POST /api/cuenta/codigo              -> {codigo, caduca} para otro dispositivo
  *   POST /api/cuenta/recuperacion        -> {recuperacion} nueva
  *   POST /api/cuenta/llave/opciones, /api/cuenta/llave   otra passkey en la misma cuenta
@@ -90,6 +94,14 @@ export async function rutaCuenta(db: DatabaseSync, req: IncomingMessage, res: Se
     }
   }
 
+  if (ruta === 'POST /entrar/correo') {
+    const correo = c.leerCorreo(body.correo);
+    if (!correo) return send(res, 400, {});
+    if (c.correosAgotados(db)) return send(res, 409, {});
+    c.recuperarPorCorreo(db, correo);
+    return send(res, 200, {});
+  }
+
   // Lo demás, con sesión. Si se cerró desde otro dispositivo, fuera también las cookies
   if (!sesion || !token) return send(res, 401, {}, token ? sinSesion : {});
 
@@ -108,6 +120,16 @@ export async function rutaCuenta(db: DatabaseSync, req: IncomingMessage, res: Se
       });
     case 'POST /codigo':
       return send(res, 200, c.crearCodigo(db, sesion.cuenta));
+    case 'POST /correo': {
+      const correo = c.leerCorreo(body.correo);
+      if (!correo) return send(res, 400, {});
+      return send(res, !c.correosAgotados(db) && c.ponerCorreo(db, sesion.cuenta, correo) ? 200 : 409, {});
+    }
+    case 'POST /correo/confirmar':
+      return send(res, c.confirmarCorreo(db, sesion.cuenta, String(body.codigo ?? '').slice(0, 40)) ? 200 : 404, {});
+    case 'POST /correo/quitar':
+      c.quitarCorreo(db, sesion.cuenta);
+      return send(res, 200, {});
     case 'POST /recuperacion':
       return send(res, 200, { recuperacion: c.nuevaRecuperacion(db, sesion.cuenta) });
     case 'POST /llave/opciones':

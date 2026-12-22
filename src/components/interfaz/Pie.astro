@@ -2,6 +2,7 @@
 // Pie de la portada y de las herramientas: enlaces de la web y, en gris, de dónde salen los datos
 // (cada página puede poner su frase en el slot), versión y contacto. «Feliz Navidad» solo con la
 // clase navidad en <html> (src/lib/navidad.ts).
+import { CONTACTO } from '../../lib/sitio';
 import { version } from '../../../package.json';
 ---
 <footer class="flex flex-col gap-1 pt-2">
@@ -18,6 +19,6 @@ import { version } from '../../../package.json';
       (<a class="underline underline-offset-2" href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
       con el modelo AROME de Météo-France.
     </slot>
-    v{version} · en pruebas · Contacto: Discord <b class="font-semibold">guilleee50</b>
+    v{version} · en pruebas · Contacto: <a class="underline underline-offset-2" href={`mailto:${CONTACTO}`}>{CONTACTO}</a>
   </p>
 </footer>

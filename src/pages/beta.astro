@@ -4,6 +4,7 @@
 // número los pone el script con la API: el HTML es el mismo para todos.
 import '../styles/lluvia.css';
 import '../styles/probadores.css';
+import { CONTACTO } from '../lib/sitio';
 import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
 import { PAIR_MINUTES } from '../../api/db.ts';
@@ -43,7 +44,7 @@ import { PAIR_MINUTES } from '../../api/db.ts';
           <span class="int-icono c-llave"><Icono nombre="llave" tam={24} trazo={2} /></span>
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
             <span class="ll-ida-titulo">Tu cuenta</span>
-            <span class="ll-ida-texto">Tu trayecto y tus ajustes, iguales en el móvil y en el ordenador. Sin correo ni contraseña, y solo si quieres.</span>
+            <span class="ll-ida-texto">Tu trayecto y tus ajustes, iguales en el móvil y en el ordenador. Sin contraseña, y solo si quieres.</span>
           </span>
           <Icono nombre="adelante" tam={20} trazo={2.4} />
         </a>
@@ -87,7 +88,7 @@ import { PAIR_MINUTES } from '../../api/db.ts';
 
     <section class="pr-seccion" aria-labelledby="falla">
       <h2 id="falla" class="pr-h2">¿Algo falla o se te ocurre algo?</h2>
-      <p class="pr-texto">Cuéntaselo a Guillermo por Discord: <b class="font-semibold">guilleee50</b>.</p>
+      <p class="pr-texto">Escribe a <a class="int-enlace" href={`mailto:${CONTACTO}`}>{CONTACTO}</a>.</p>
     </section>
 
     <p class="pr-nota">

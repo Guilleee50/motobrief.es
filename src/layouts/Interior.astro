@@ -12,6 +12,7 @@ import '../styles/interior.css';
 import Layout from './Layout.astro';
 import Paisaje from '../components/portada/Paisaje.astro';
 import Icono from '../components/interfaz/Icono.astro';
+import { CONTACTO } from '../lib/sitio';
 import { version } from '../../package.json';
 import titularWoff2 from '../assets/portada/letra/barlow-latin-800-italic.woff2?url';
 
@@ -66,7 +67,7 @@ const ENLACES = [
       </p>
       <p class="int-pie-texto">
         Hecho en Barcelona por <a href="https://guillermojaume.dev/">Guillermo</a> ·
-        <a href="/logs">v{version} · en pruebas</a> · Contacto: Discord <b>guilleee50</b>
+        <a href="/logs">v{version} · en pruebas</a> · Contacto: <a href={`mailto:${CONTACTO}`}>{CONTACTO}</a>
       </p>
     </footer>
     <img data-pollito="alas" class="int-pollito int-pollito-alas" alt="" width="600" height="600" hidden />

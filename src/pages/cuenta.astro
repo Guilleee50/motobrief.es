@@ -8,7 +8,7 @@ import '../styles/probadores.css';
 import '../styles/cuenta.css';
 import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
-import { MESES_SIN_USO, MINUTOS_CODIGO } from '../../api/cuentas.ts';
+import { MESES_SIN_USO, MINUTOS_CODIGO, MINUTOS_CORREO } from '../../api/cuentas.ts';
 import { DOMAIN } from '../lib/sitio';
 ---
 <Interior title="Tu cuenta — diademoto" noindex>
@@ -26,8 +26,8 @@ import { DOMAIN } from '../lib/sitio';
     <section id="recuperacion" class="cu-guarda" aria-labelledby="t-recuperacion" hidden>
       <h2 id="t-recuperacion" class="pr-h2">Guarda este código</h2>
       <p class="pr-texto">
-        Es tu código de recuperación: sirve para entrar si pierdes el móvil. No lo volveremos a enseñar, y sin él
-        ni tu llave no hay manera de recuperar la cuenta. Haz una captura o apúntalo.
+        Es tu código de recuperación: sirve para entrar si pierdes el móvil. No lo volveremos a enseñar: haz una
+        captura o apúntalo. Más abajo puedes añadir también tu correo, que es más cómodo.
       </p>
       <p id="recuperacion-valor" class="pr-codigo-valor cu-largo"></p>
       <div class="cu-botones">
@@ -38,8 +38,8 @@ import { DOMAIN } from '../lib/sitio';
 
     <div id="fuera" class="cu-bloque" hidden>
       <p class="pr-texto pr-grande">
-        Tu trayecto, tu zona y lo que eliges en cada herramienta, igual en el móvil y en el ordenador. Sin correo
-        ni contraseña. Si no quieres cuenta, todo sigue funcionando como siempre.
+        Tu trayecto, tu zona y lo que eliges en cada herramienta, igual en el móvil y en el ordenador. Sin
+        contraseña. Si no quieres cuenta, todo sigue funcionando como siempre.
       </p>
 
       <section class="pr-seccion" aria-labelledby="t-entrar">
@@ -50,6 +50,13 @@ import { DOMAIN } from '../lib/sitio';
           <div class="pr-fila">
             <input id="codigo" name="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7P4-QX2M" class="pr-campo" />
             <button type="submit" class="int-boton int-boton-borde">Usar</button>
+          </div>
+        </form>
+        <form id="form-perdida" class="pr-form" novalidate>
+          <label for="correo-perdida" class="pr-etiqueta">¿No tienes nada de eso? Si añadiste tu correo, te mandamos un código</label>
+          <div class="pr-fila">
+            <input id="correo-perdida" name="correo" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="tu@correo.com" class="pr-campo" />
+            <button type="submit" class="int-boton int-boton-borde">Enviar</button>
           </div>
         </form>
         <p class="pr-nota">Al entrar, este dispositivo pasa a usar los ajustes de tu cuenta.</p>
@@ -91,6 +98,27 @@ import { DOMAIN } from '../lib/sitio';
         </div>
       </section>
 
+      <section class="pr-seccion" aria-labelledby="t-correo">
+        <h2 id="t-correo" class="pr-h2">Tu correo, por si pierdes la llave</h2>
+        <p id="correo-texto" class="pr-texto"></p>
+        <form id="form-correo" class="pr-form" novalidate>
+          <label for="correo" class="pr-etiqueta">Correo (opcional)</label>
+          <div class="pr-fila">
+            <input id="correo" name="correo" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="tu@correo.com" class="pr-campo" />
+            <button type="submit" class="int-boton int-boton-oscuro">Añadir</button>
+          </div>
+        </form>
+        <form id="form-confirmar" class="pr-form" novalidate hidden>
+          <label for="codigo-correo" class="pr-etiqueta">Código que te ha llegado (vale {MINUTOS_CORREO} minutos)</label>
+          <div class="pr-fila">
+            <input id="codigo-correo" name="codigo" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="K7P4-QX2M" class="pr-campo" />
+            <button type="submit" class="int-boton int-boton-oscuro">Confirmar</button>
+          </div>
+        </form>
+        <button id="quitar-correo" type="button" class="int-boton int-boton-borde pr-boton" hidden>Quitar el correo</button>
+        <p class="pr-nota">Solo sirve para mandarte un código si lo pides. Nada de publicidad.</p>
+      </section>
+
       <section class="pr-seccion" aria-labelledby="t-dispositivos">
         <h2 id="t-dispositivos" class="pr-h2">Tus dispositivos</h2>
         <ul id="dispositivos" class="cu-lista"></ul>
@@ -112,7 +140,7 @@ import { DOMAIN } from '../lib/sitio';
       <section class="pr-seccion" aria-labelledby="t-datos">
         <h2 id="t-datos" class="pr-h2">Tus datos</h2>
         <p class="pr-texto">
-          Guardamos el nombre si lo has puesto, tus ajustes, tus dispositivos y la parte pública de tus llaves. Si no
+          Guardamos el nombre y el correo si los has puesto, tus ajustes, tus dispositivos y la parte pública de tus llaves. Si no
           usas la cuenta en {MESES_SIN_USO} meses, se borra.
         </p>
         <div class="cu-botones">
@@ -142,6 +170,8 @@ import { DOMAIN } from '../lib/sitio';
 
   interface Cuenta {
     nombre: string | null;
+    correo: string | null;
+    correoPendiente: string | null;
     dispositivos: { id: number; aparato: string; vista: string; este: boolean }[];
     llaves: { id: string; aparato: string; creada: string }[];
   }
@@ -231,6 +261,18 @@ import { DOMAIN } from '../lib/sitio';
     $('fuera').hidden = parte !== 'fuera';
   }
 
+  function pintarCorreo({ correo, correoPendiente: pendiente }: Cuenta) {
+    $('correo-texto').textContent = pendiente
+      ? `Te hemos mandado un código a ${pendiente}. Mira también en el correo no deseado.${correo ? ` Mientras tanto, sigue valiendo ${correo}.` : ''}`
+      : correo
+        ? `${correo}. Si un día no puedes entrar, pide un código en esta página y te llegará ahí.`
+        : 'Añádelo y, si pierdes el móvil y el código de recuperación, podrás entrar con un código que te mandamos.';
+    $('form-correo').hidden = Boolean(correo || pendiente);
+    $('form-confirmar').hidden = !pendiente;
+    $('quitar-correo').hidden = !correo && !pendiente;
+    $('quitar-correo').textContent = pendiente ? 'Cancelar o corregir la dirección' : 'Quitar el correo';
+  }
+
   async function pintar() {
     const res = await api('');
     if (!res.ok) {
@@ -243,6 +285,7 @@ import { DOMAIN } from '../lib/sitio';
     }
     const cuenta = (await res.json()) as Cuenta;
     $('titulo').textContent = cuenta.nombre ? `Hola, ${cuenta.nombre}` : 'Tu cuenta';
+    pintarCorreo(cuenta);
     $('dispositivos').replaceChildren(
       ...cuenta.dispositivos.map((d) =>
         fila(d.aparato, d.este ? 'Este dispositivo' : `Se usó ${dia(d.vista)}`, d.este ? undefined : {
@@ -305,7 +348,7 @@ import { DOMAIN } from '../lib/sitio';
     const campo = $<HTMLInputElement>('codigo');
     if (!campo.value.trim()) return campo.focus();
     const res = await api('/entrar/codigo', { codigo: campo.value });
-    if (!res.ok) throw new Aviso('Ese código no sirve. Revisa que esté bien escrito; los de otro dispositivo caducan a los 10 minutos.');
+    if (!res.ok) throw new Aviso('Ese código no sirve. Revisa que esté bien escrito; los de otro dispositivo caducan a los 10 minutos, y los del correo, a los 30.');
     campo.value = '';
     await yaDentro(res);
   });
@@ -325,6 +368,41 @@ import { DOMAIN } from '../lib/sitio';
     $('codigo-valor').textContent = ((await res.json()) as { codigo: string }).codigo;
     $('codigo-nuevo').hidden = false;
     $('pedir-codigo').querySelector('[data-texto]')!.textContent = 'Pedir otro código';
+  });
+
+  const MAL_CORREO = 'Revisa el correo: tiene que ser como tu@correo.com.';
+  const MUCHOS = 'Hoy no podemos mandar más correos. Prueba mañana.';
+  alEnviar('form-correo', async () => {
+    const campo = $<HTMLInputElement>('correo');
+    if (!campo.value.trim()) return campo.focus();
+    const res = await api('/correo', { correo: campo.value });
+    if (res.status === 400) throw new Aviso(MAL_CORREO);
+    if (res.status === 409) throw new Aviso(MUCHOS);
+    campo.value = '';
+    await pintar();
+    $('codigo-correo').focus();
+  });
+  alEnviar('form-confirmar', async () => {
+    const campo = $<HTMLInputElement>('codigo-correo');
+    if (!campo.value.trim()) return campo.focus();
+    const res = await api('/correo/confirmar', { codigo: campo.value });
+    if (res.status === 404) throw new Aviso('Ese código no sirve. Revisa que esté bien escrito o vuelve a añadir el correo para recibir otro.');
+    campo.value = '';
+    await pintar();
+    avisar('Correo confirmado.');
+  });
+  alPulsar('quitar-correo', async () => {
+    await api('/correo/quitar', {});
+    await pintar();
+  });
+  alEnviar('form-perdida', async () => {
+    const campo = $<HTMLInputElement>('correo-perdida');
+    if (!campo.value.trim()) return campo.focus();
+    const res = await api('/entrar/correo', { correo: campo.value });
+    if (res.status === 400) throw new Aviso(MAL_CORREO);
+    if (res.status === 409) throw new Aviso(MUCHOS);
+    avisar('Si ese correo es de una cuenta, en un momento te llegará un código. Escríbelo aquí. Mira también en el correo no deseado.');
+    $('codigo').focus();
   });
 
   alPulsar('otra-llave', async () => {

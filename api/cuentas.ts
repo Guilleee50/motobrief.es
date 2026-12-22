@@ -1,11 +1,12 @@
 /**
  * Cuentas opcionales (0.34.0, de momento solo las crea quien tiene invitación de probador):
- * los mismos ajustes en todos tus dispositivos. Sin correo ni contraseña: se entra con una
- * passkey (api/passkeys.ts), con un código desde otro dispositivo o con el de recuperación.
+ * los mismos ajustes en todos tus dispositivos. Sin contraseña: se entra con una passkey
+ * (api/passkeys.ts), con un código desde otro dispositivo, con el de recuperación o, si se ha puesto
+ * un correo (0.36.0, opcional), con un código que llega a él (lo manda api/correos.ts).
  *
  * - Se guarda: un nombre si lo das, la parte pública de cada passkey, tus dispositivos (qué
  *   tipo de aparato y el último día que se usó) y tus ajustes (CLAVES, los de src/lib/sitio.ts).
- *   Ni correo, ni IP. No se apunta de qué invitación viene cada cuenta.
+ *   El correo, solo si se pone, y solo para entrar. Ni IP. No se apunta de qué invitación viene cada cuenta.
  * - Sesiones, códigos y retos, solo como SHA-256: con una copia de la base de datos no se entra.
  * - Ajustes: por cada uno, su valor y cuándo cambió. Si cambia en dos dispositivos, vale el
  *   último. El reloj del móvil no cuenta: dice hace cuánto cambió, y la hora la pone el servidor.
@@ -20,6 +21,12 @@ import { maximo, MOVE_KEYS } from '../src/lib/sitio.ts';
 export const CLAVES: readonly string[] = MOVE_KEYS;
 export const MINUTOS_CODIGO = 10;
 export const MINUTOS_RETO = 5;
+/** Los que van por correo, que puede tardar */
+export const MINUTOS_CORREO = 30;
+/** Correos por cuenta al día, y en total: ni molestar a nadie ni pasar de los 300 gratis al mes */
+export const MAX_CORREOS_CUENTA = 5;
+export const MAX_CORREOS_DIA = 50;
+export const MAX_CORREOS_MES = 280;
 export const MAX_DISPOSITIVOS = 10;
 export const MAX_LLAVES = 10;
 /** Tope mientras está en pruebas: que un fallo o un abuso no llene el disco */
@@ -76,6 +83,24 @@ export const ESQUEMA_CUENTAS = `
     valor   TEXT NOT NULL,
     cambio  INTEGER NOT NULL,           -- milisegundos
     PRIMARY KEY (cuenta, clave)
+  );
+  -- Correo para entrar si se pierde todo lo demás (0.36.0). Hasta confirmarlo con su código, en pendiente
+  CREATE TABLE IF NOT EXISTS cuenta_correos (
+    cuenta      INTEGER PRIMARY KEY REFERENCES cuentas(numero) ON DELETE CASCADE,
+    correo      TEXT UNIQUE,
+    pendiente   TEXT,
+    codigo_hash TEXT,
+    caduca      TEXT
+  );
+  -- Lo que tiene que mandar motobrief-correos, y lo mandado (para los topes). Sin la dirección ni el
+  -- código. Sin REFERENCES: borrar una cuenta no puede devolver correos al tope
+  CREATE TABLE IF NOT EXISTS cuenta_envios (
+    id        INTEGER PRIMARY KEY,
+    cuenta    INTEGER NOT NULL,
+    tipo      TEXT NOT NULL,            -- confirmar o recuperar
+    creado    TEXT NOT NULL,
+    intentos  INTEGER NOT NULL DEFAULT 0,
+    siguiente TEXT                      -- cuándo toca (otra vez); NULL: ya está
   );
 `;
 
@@ -214,9 +239,14 @@ export function verCuenta(db: DatabaseSync, { cuenta, id }: Sesion) {
   const llaves = db
     .prepare('SELECT id, aparato, creada FROM cuenta_llaves WHERE cuenta = ? ORDER BY creada')
     .all(cuenta) as { id: string; aparato: string; creada: string }[];
+  const correo = db.prepare('SELECT correo, pendiente FROM cuenta_correos WHERE cuenta = ?').get(cuenta) as
+    | { correo: string | null; pendiente: string | null }
+    | undefined;
   return {
     nombre: c.nombre,
     creada: c.creada,
+    correo: correo?.correo ?? null,
+    correoPendiente: correo?.pendiente ?? null,
     dispositivos: dispositivos.map((d) => ({ ...d, este: d.id === id })),
     llaves: llaves.map((l) => ({ ...l })),
   };
@@ -316,6 +346,101 @@ export function entrarConCodigo(
   });
 }
 
+// ---- Correo ----
+
+export type TipoEnvio = 'confirmar' | 'recuperar';
+export interface Envio {
+  id: number;
+  cuenta: number;
+  tipo: TipoEnvio;
+  intentos: number;
+}
+
+/** Una dirección normal, en minúsculas; null si no lo parece. Si existe lo dice el código */
+export function leerCorreo(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const s = raw.trim().toLowerCase();
+  return s.length <= 254 && /^[a-z0-9_%+'-]+(\.[a-z0-9_%+'-]+)*@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(s) ? s : null;
+}
+
+const enviosDesde = (db: DatabaseSync, dias: number, cuenta?: number) =>
+  (db
+    .prepare(`SELECT count(*) AS n FROM cuenta_envios WHERE creado > ? ${cuenta === undefined ? '' : 'AND cuenta = ?'}`)
+    .get(new Date(Date.now() - dias * 24 * 3600_000).toISOString(), ...(cuenta === undefined ? [] : [cuenta])) as { n: number }).n;
+
+/** ¿Se ha llegado al tope de correos entre todos? */
+export const correosAgotados = (db: DatabaseSync) => enviosDesde(db, 1) >= MAX_CORREOS_DIA || enviosDesde(db, 31) >= MAX_CORREOS_MES;
+
+/** false si esa cuenta ya ha pedido demasiados hoy */
+function pedirEnvio(db: DatabaseSync, cuenta: number, tipo: TipoEnvio): boolean {
+  if (enviosDesde(db, 1, cuenta) >= MAX_CORREOS_CUENTA) return false;
+  db.prepare('INSERT INTO cuenta_envios (cuenta, tipo, creado, siguiente) VALUES (?, ?, ?, ?)').run(cuenta, tipo, ahora(), ahora());
+  return true;
+}
+
+/** Correo nuevo, a la espera de su código. El que hubiera confirmado sigue valiendo hasta entonces */
+export function ponerCorreo(db: DatabaseSync, cuenta: number, correo: string): boolean {
+  return transaccion(db, () => {
+    if (!pedirEnvio(db, cuenta, 'confirmar')) return false;
+    db.prepare(
+      `INSERT INTO cuenta_correos (cuenta, pendiente) VALUES (?, ?)
+       ON CONFLICT (cuenta) DO UPDATE SET pendiente = excluded.pendiente, codigo_hash = NULL, caduca = NULL`,
+    ).run(cuenta, correo);
+    return true;
+  });
+}
+
+/** Con el código que ha llegado. Si ese correo estaba en otra cuenta, pasa a esta: es de quien lo lee */
+export function confirmarCorreo(db: DatabaseSync, cuenta: number, escrito: string): boolean {
+  return transaccion(db, () => {
+    const f = db
+      .prepare('SELECT pendiente FROM cuenta_correos WHERE cuenta = ? AND pendiente IS NOT NULL AND codigo_hash = ? AND caduca > ?')
+      .get(cuenta, sha256(limpio(escrito)), ahora()) as { pendiente: string } | undefined;
+    if (!f) return false;
+    db.prepare('UPDATE cuenta_correos SET correo = NULL WHERE correo = ?').run(f.pendiente);
+    db.prepare('UPDATE cuenta_correos SET correo = pendiente, pendiente = NULL, codigo_hash = NULL, caduca = NULL WHERE cuenta = ?').run(cuenta);
+    return true;
+  });
+}
+
+export function quitarCorreo(db: DatabaseSync, cuenta: number): void {
+  db.prepare('DELETE FROM cuenta_correos WHERE cuenta = ?').run(cuenta);
+}
+
+/** Pide un código para entrar. No dice si ese correo es de alguna cuenta: quien pregunta no lo sabe */
+export function recuperarPorCorreo(db: DatabaseSync, correo: string): void {
+  const f = db.prepare('SELECT cuenta FROM cuenta_correos WHERE correo = ?').get(correo) as { cuenta: number } | undefined;
+  if (f) pedirEnvio(db, f.cuenta, 'recuperar');
+}
+
+export function enviosPendientes(db: DatabaseSync): Envio[] {
+  return db
+    .prepare('SELECT id, cuenta, tipo, intentos FROM cuenta_envios WHERE siguiente IS NOT NULL AND siguiente <= ? ORDER BY id LIMIT 20')
+    .all(ahora()) as unknown as Envio[];
+}
+
+/** El código y a dónde va, con su SHA-256 ya guardado; null si ya no hace falta */
+export function prepararEnvio(db: DatabaseSync, { cuenta, tipo }: Envio): { correo: string; codigo: string } | null {
+  const f = db.prepare('SELECT correo, pendiente FROM cuenta_correos WHERE cuenta = ?').get(cuenta) as
+    | { correo: string | null; pendiente: string | null }
+    | undefined;
+  const correo = tipo === 'confirmar' ? f?.pendiente : f?.correo;
+  if (!correo) return null;
+  const codigo = alAzar(8);
+  const caduca = dentroDe(MINUTOS_CORREO);
+  if (tipo === 'confirmar') db.prepare('UPDATE cuenta_correos SET codigo_hash = ?, caduca = ? WHERE cuenta = ?').run(sha256(codigo), caduca, cuenta);
+  // Como el de otro dispositivo: se escribe en la misma casilla (entrarConCodigo)
+  else db.prepare('INSERT INTO cuenta_codigos (codigo_hash, cuenta, caduca) VALUES (?, ?, ?)').run(sha256(codigo), cuenta, caduca);
+  return { correo, codigo: enGrupos(codigo) };
+}
+
+export function aplazarEnvio(db: DatabaseSync, id: number, segundos: number): void {
+  db.prepare('UPDATE cuenta_envios SET intentos = intentos + 1, siguiente = ? WHERE id = ?').run(dentroDe(segundos / 60), id);
+}
+export function cerrarEnvio(db: DatabaseSync, id: number): void {
+  db.prepare('UPDATE cuenta_envios SET siguiente = NULL WHERE id = ?').run(id);
+}
+
 // ---- Ajustes ----
 
 export interface Cambio {
@@ -357,5 +482,9 @@ export function limpiar(db: DatabaseSync): number {
   limite.setMonth(limite.getMonth() - MESES_SIN_USO);
   db.prepare('DELETE FROM cuenta_codigos WHERE caduca <= ?').run(ahora());
   db.prepare('DELETE FROM cuenta_retos WHERE caduca <= ?').run(ahora());
+  db.prepare('DELETE FROM cuenta_envios WHERE creado < ?').run(new Date(Date.now() - 32 * 24 * 3600_000).toISOString());
+  // Una dirección que nadie ha confirmado puede no ser suya: no se queda
+  db.prepare('UPDATE cuenta_correos SET pendiente = NULL, codigo_hash = NULL, caduca = NULL WHERE caduca <= ?').run(ahora());
+  db.prepare('DELETE FROM cuenta_correos WHERE correo IS NULL AND pendiente IS NULL').run();
   return Number(db.prepare('DELETE FROM cuentas WHERE vista < ?').run(limite.toISOString().slice(0, 10)).changes);
 }

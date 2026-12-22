@@ -7,6 +7,11 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.36.0 — 2026-12-22
+
+- **Tu cuenta, más difícil de perder** (probadores): añade tu correo si quieres y, si un día te quedas sin móvil y sin el código de recuperación, te mandamos un código para entrar. Solo se usa para eso.
+- Correo de contacto: contacto@diademoto.com, en el pie de todas las páginas. Y en «Cómo funciona y privacidad», lo que se guarda de tu correo y cómo reclamar.
+
 ## 0.35.0 — 2026-12-22
 
 - **Mantenimiento** (probadores): qué le toca a tu moto y cuándo, por kilómetros o por fecha, lo que llegue antes. De entrada, ITV, aceite, revisión, presión de las ruedas y cadena.
@@ -114,7 +119,7 @@ Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se
 - **Hoy y Mañana**, cada uno en su tarjeta (lado a lado en iPad y ordenador): una línea del día con la lluvia, el suelo mojado y lo seco, una franja fina con las rachas y la lista de lo que hay que saber.
 - **«Ver hora a hora»** sustituye al gráfico y a la tabla: una columna por hora con la probabilidad, la temperatura y la racha. Toca una para ver su detalle. La línea discontinua marca el 40 %, desde donde dice «Puede llover». Mañana también lo tiene, de 6 a 24 h.
 - **Cómo funciona y privacidad**, con diseño nuevo y el mismo texto, ordenado así: qué significa cada respuesta, cuánto acierta (con un punto por cada día de lluvia medido), de dónde salen los datos, que no es oficial y privacidad. En privacidad, cada dato dice cuándo se borra. En el ordenador, un índice a la izquierda.
-- En las dos, el pollito se asoma al pie. El contacto es ahora solo por Discord.
+- En las dos, el pollito se asoma al pie.
 - En la portada, rachas en verde azulado y frío en morado, igual que en el resto de la web.
 
 ## 0.22.0 — 2026-12-16
@@ -252,7 +257,7 @@ Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se
 - Los probadores pueden usar la app del móvil: en Probadores, «Usar en la app» da un código para escribirlo en la app.
 - Si este navegador es de probador, el acceso a Probadores aparece arriba, junto al logo.
 - La invitación se acepta con un botón: compartir el enlace por WhatsApp o Telegram ya no gasta uno de sus dispositivos.
-- Contacto en el pie: X @Guilleee50 y Discord guilleee50.
+- Contacto en el pie.
 
 ## 0.6.0 — 2026-12-03
 
