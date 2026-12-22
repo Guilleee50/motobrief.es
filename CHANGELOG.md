@@ -10,7 +10,7 @@ Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se
 ## 0.36.0 — 2026-12-22
 
 - **Tu cuenta, más difícil de perder** (probadores): añade tu correo si quieres y, si un día te quedas sin móvil y sin el código de recuperación, te mandamos un código para entrar. Solo se usa para eso.
-- Correo de contacto: contacto@diademoto.com, en «Cómo funciona y privacidad», con lo que se guarda de tu correo y cómo reclamar.
+- Correo de contacto: contacto@diademoto.com, en el pie de todas las páginas y en «Cómo funciona y privacidad», con lo que se guarda de tu correo y cómo reclamar.
 
 ## 0.35.0 — 2026-12-22
 
