@@ -74,6 +74,19 @@
   outline: 3px solid #ff7a1a;
   outline-offset: 2px;
 }
+/* Horas: con el aspecto del sistema, Safari en iPhone les da su propio ancho y no hace caso al de la
+   casilla (se montaban una sobre otra y se salían del marco). Sin él, además, centra la hora */
+input[type='time'].tr-campo {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+}
+input[type='time'].tr-campo::-webkit-date-and-time-value {
+  margin: 0;
+  text-align: left;
+}
 /* Desplegables: sin la flecha del sistema y con la de la web */
 .tr-lista {
   position: relative;
