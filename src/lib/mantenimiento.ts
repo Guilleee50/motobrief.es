@@ -216,7 +216,7 @@ export function estadoTarea(m: Moto, id: IdTarea, hoy: string): EstadoTarea | nu
     const actual = kmHoy(m, hoy);
     const falta = ultimo[2] + cada.km - actual.km;
     const unos = (n: number) => (actual.estimados ? `unos ${km(redondo(n))}` : km(n));
-    if (falta <= 0) partes.push({ nivel: 'toca', texto: falta === 0 ? 'Toca ya' : `Pasada por ${unos(-falta)}` });
+    if (falta <= 0) partes.push({ nivel: 'toca', texto: falta === 0 ? 'Toca ya' : `Te has pasado ${unos(-falta)}` });
     else partes.push({ nivel: falta <= Math.min(500, cada.km * 0.2) ? 'pronto' : 'bien', texto: `${falta === 1 ? 'Queda' : 'Quedan'} ${unos(falta)}` });
   }
   if (cada.tiempo !== null) {

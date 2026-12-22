@@ -33,7 +33,7 @@ test('aceite: por kilómetros o por tiempo, lo que llegue antes', () => {
   const x = m.anotarHecho(moto(), 'aceite', '2026-06-01', 9000);
   assert.deepEqual(estado(x, 'aceite'), ['bien', 'Quedan 3.000 km o toca el 1 de junio de 2027, lo que llegue antes']);
   assert.deepEqual(estado(m.anotarKm(x, HOY, 14_600), 'aceite'), ['pronto', 'Quedan 400 km o toca el 1 de junio de 2027, lo que llegue antes']);
-  assert.deepEqual(estado(m.anotarKm(x, HOY, 15_300), 'aceite'), ['toca', 'Pasada por 300 km']);
+  assert.deepEqual(estado(m.anotarKm(x, HOY, 15_300), 'aceite'), ['toca', 'Te has pasado 300 km']);
   assert.deepEqual(estado(m.anotarKm(x, HOY, 15_000), 'aceite'), ['toca', 'Toca ya']);
   assert.deepEqual(estado(m.anotarHecho(moto(), 'aceite', '2025-12-01', 11_000), 'aceite'), ['toca', 'Tocaba el 1 de diciembre']);
 });
@@ -103,7 +103,7 @@ test('respuesta de arriba', () => {
   x = { ...x, itv: '2027-01-02' };
   assert.deepEqual(r(x), { titular: 'Pronto, la ITV', detalle: 'Caduca en 11 días.' });
   x = m.anotarKm(x, HOY, 18_100);
-  assert.deepEqual([r(x).titular, limpio(r(x).detalle)], ['Toca el aceite', 'Pasada por 100 km. Pronto, la ITV.']);
+  assert.deepEqual([r(x).titular, limpio(r(x).detalle)], ['Toca el aceite', 'Te has pasado 100 km. Pronto, la ITV.']);
   x = { ...x, itv: '2026-01-02' };
   assert.deepEqual(r(x), { titular: 'Tocan 2 cosas', detalle: 'La ITV y el aceite.' });
 });
