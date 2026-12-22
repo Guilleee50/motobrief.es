@@ -22,5 +22,5 @@ test('navidad: ?fecha= para probar; si no vale, hoy', () => {
 });
 
 test('navidad: el favicon con gorro existe', () => {
-  assert.ok(existsSync(new URL(`../public${FAVICON_NAVIDAD}`, import.meta.url)));
+  assert.ok(existsSync(new URL(`../public${FAVICON_NAVIDAD.split('?')[0]}`, import.meta.url)));
 });

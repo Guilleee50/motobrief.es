@@ -17,7 +17,7 @@ test('manifest: iconos que existen y miden lo que dicen', () => {
   assert.equal(manifest.display, 'standalone');
   const purposes = new Set();
   for (const icon of manifest.icons) {
-    const [w, h] = pngSize(icon.src);
+    const [w, h] = pngSize(icon.src.split('?')[0]);
     assert.equal(`${w}x${h}`, icon.sizes, `${icon.src} no mide ${icon.sizes}`);
     purposes.add(icon.purpose);
   }
