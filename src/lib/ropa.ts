@@ -31,7 +31,7 @@ export interface Conjunto {
   chaqueta: string;
   guantes: string;
   pantalon: string;
-  /** Con su artículo, para «te sobrará la braga» */
+  /** Con su artículo, para «te sobrará la braga de cuello» */
   extras: readonly string[];
   /** Más de 25°: beber */
   calor?: boolean;
@@ -39,8 +39,8 @@ export interface Conjunto {
 
 /** De más frío a más calor. `hasta`: grados (redondeados), sin incluir */
 export const NIVELES: readonly (Conjunto & { hasta: number })[] = [
-  { hasta: 5, chaqueta: 'Chaqueta de invierno', guantes: 'guantes gordos', pantalon: 'Pantalón de moto con forro', extras: ['la térmica', 'la braga', 'el cubrepiernas'] },
-  { hasta: 10, chaqueta: 'Chaqueta de invierno', guantes: 'guantes gordos', pantalon: 'Pantalón de moto con forro', extras: ['la braga'] },
+  { hasta: 5, chaqueta: 'Chaqueta de invierno', guantes: 'guantes gordos', pantalon: 'Pantalón de moto con forro', extras: ['la térmica', 'la braga de cuello', 'el cubrepiernas'] },
+  { hasta: 10, chaqueta: 'Chaqueta de invierno', guantes: 'guantes gordos', pantalon: 'Pantalón de moto con forro', extras: ['la braga de cuello'] },
   { hasta: 15, chaqueta: 'Chaqueta con forro', guantes: 'guantes de entretiempo', pantalon: 'Pantalón de moto', extras: [] },
   { hasta: 20, chaqueta: 'Chaqueta de entretiempo', guantes: 'guantes finos', pantalon: 'Pantalón de moto', extras: [] },
   { hasta: 25, chaqueta: 'Chaqueta de verano', guantes: 'guantes finos', pantalon: 'Pantalón de moto ventilado', extras: [] },
@@ -174,7 +174,7 @@ export function consejoRopa(d: DiaRopa, s: Sensibilidad): ConsejoRopa | null {
 
   const filas: FilaDia[] = [
     { icono: 'ropa', tono: 'ropa', titulo: ropa.chaqueta, horas: 'Con protecciones.' },
-    { icono: 'guantes', tono: 'ropa', titulo: mayuscula(ropa.guantes), horas: 'Siempre, también en verano.' },
+    { icono: 'guantes', tono: 'ropa', titulo: mayuscula(ropa.guantes), horas: ropa.guantes === 'guantes finos' ? 'Siempre, también en verano.' : 'Las manos son lo primero que se enfría.' },
     { icono: 'pantalon', tono: 'ropa', titulo: ropa.pantalon, horas: 'Con protecciones en las rodillas.' },
   ];
   if (ropa.extras.length) {

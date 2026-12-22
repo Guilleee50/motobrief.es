@@ -57,7 +57,7 @@ test('ropa: sales con frío y vuelves con menos', () => {
   assert.equal(c.detalle, 'A la ida (8:00 a 8:30), 6° como mínimo. En marcha, a 50 km/h, se sienten como 0°.');
   assert.deepEqual(c.filas.at(-1), {
     icono: 'reloj', tono: 'ida', titulo: 'A la vuelta, 14°',
-    horas: 'Te sobrará la braga. Mejor con guantes de entretiempo. Abre las cremalleras de la chaqueta o quítale el forro.',
+    horas: 'Te sobrará la braga de cuello. Mejor con guantes de entretiempo. Abre las cremalleras de la chaqueta o quítale el forro.',
   });
   assert.equal(manana.title, 'Mañana');
 });
@@ -65,7 +65,7 @@ test('ropa: sales con frío y vuelves con menos', () => {
 test('ropa: qué cambia en el segundo viaje', () => {
   const n = NIVELES;
   assert.equal(cambio(n[1], n[1]), 'Te vale la misma ropa.');
-  assert.equal(cambio(n[2], n[0]), 'Más frío. Te hará falta: chaqueta de invierno, guantes gordos, térmica, braga y cubrepiernas.');
+  assert.equal(cambio(n[2], n[0]), 'Más frío. Te hará falta: chaqueta de invierno, guantes gordos, térmica, braga de cuello y cubrepiernas.');
   assert.equal(cambio(n[1], n[0]), 'Más frío. Te hará falta: térmica y cubrepiernas.');
   assert.equal(cambio(n[0], n[1]), 'Te sobrarán la térmica y el cubrepiernas.');
   assert.equal(cambio(n[4], n[5]), 'Abre las cremalleras de la chaqueta.');
