@@ -9,6 +9,8 @@
 (function () {
   // Con JavaScript, en el móvil la lista es una hoja que se abre (portada.css, src/scripts/hoja.ts)
   document.documentElement.classList.add('js');
+  // Paisaje de ciudad (?paisaje=ciudad para probarlo)
+  if (/[?&]paisaje=ciudad(&|$)/.test(location.search)) document.documentElement.dataset.paisaje = 'ciudad';
   var COLORES = { dia: '#1b62a6', atardecer: '#3b2a63', noche: '#0e1940' };
   try {
     var p = {};

@@ -108,6 +108,12 @@
   --borde: #c9d8e2;
 }
 
+/* Dos paisajes: Collserola (Barcelona y los municipios de alrededor) y uno de ciudad para las demás.
+   data-paisaje="ciudad" en <html> lo pone public/portada.js antes de pintar */
+.de-ciudad,
+:root[data-paisaje="ciudad"] .de-barcelona { display: none; }
+:root[data-paisaje="ciudad"] .de-ciudad { display: inline; }
+
 .cielo-arriba { stop-color: var(--cielo-arriba); }
 .cielo-medio { stop-color: var(--cielo-medio); }
 .cielo-horizonte { stop-color: var(--cielo-horizonte); }
