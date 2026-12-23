@@ -83,6 +83,9 @@ import MiniRutas from '../components/quedadas/MiniRutas.astro';
     const li = el('li', 'qd-tarjeta');
     if (esHoy) li.dataset.hoy = '';
     if (q.cancelada) li.dataset.cancelada = '';
+    const cuanto = falta(q, a0);
+    // De hoy y ya terminada: se queda atenuada hasta que se borre mañana
+    if (cuanto === 'ya pasó') li.dataset.pasada = '';
 
     const a = el('a', 'qd-tarjeta-enlace');
     a.href = `/q/${m.codigo}`;
@@ -110,7 +113,7 @@ import MiniRutas from '../components/quedadas/MiniRutas.astro';
     const meta = el('span', 'qd-tarjeta-meta');
     if (q.cancelada) meta.append(el('span', 'qd-marca qd-marca-cancelada', 'Cancelada'));
     if (cambiada) meta.append(el('span', 'qd-marca qd-marca-cambiada', 'Cambiada'));
-    meta.append(el('span', '', `${m.clave ? 'Tuya' : 'De tu grupo'} · ${falta(q, a0)}`));
+    meta.append(el('span', '', `${m.clave ? 'Tuya' : 'De tu grupo'} · ${cuanto}`));
     textos.append(meta);
 
     a.append(fecha, textos);
@@ -127,7 +130,7 @@ import MiniRutas from '../components/quedadas/MiniRutas.astro';
     a.setAttribute('aria-label', `${dice.join('. ')}.`);
     li.append(a);
 
-    if (m.clave && !q.cancelada) {
+    if (m.clave && !q.cancelada && cuanto !== 'ya pasó') {
       const b = el('button', 'qd-tarjeta-compartir');
       b.type = 'button';
       b.setAttribute('aria-label', `Compartir ${ruta?.nombre ?? 'la quedada'}, ${cuando(q.dia, h)}`);

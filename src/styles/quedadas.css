@@ -67,6 +67,9 @@
   cursor: pointer;
 }
 .qd-tarjeta-compartir:focus-visible { outline: 3px solid #ff7a1a; outline-offset: 2px; }
+.qd-tarjeta[data-pasada] .qd-fecha,
+.qd-tarjeta[data-pasada] .qd-mini,
+.qd-tarjeta[data-pasada] .qd-tarjeta-textos { opacity: 0.6; }
 .qd-tarjeta[data-cancelada] .qd-tarjeta-nombre,
 .qd-tarjeta[data-cancelada] .qd-tarjeta-horario { text-decoration: line-through; color: var(--color-gris); }
 .qd-tarjeta[data-cancelada] .qd-fecha,
@@ -84,7 +87,7 @@
 .qd-marca-cambiada { background: var(--boton-texto); color: var(--hoja); }
 /* Móviles estrechos (o con la letra grande): sin el trazado, para que quepa el texto */
 @media (max-width: 359px) {
-  .qd-tarjeta-enlace { grid-template-columns: 52px minmax(0, 1fr); }
+  .qd-tarjeta-enlace { grid-template-columns: 52px minmax(0, 1fr) 36px; gap: 12px; }
   .qd-mini { display: none; }
 }
 
