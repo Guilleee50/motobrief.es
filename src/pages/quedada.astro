@@ -5,13 +5,14 @@
 import '../styles/lluvia.css';
 import '../styles/rutas.css';
 import '../styles/trayecto.css';
+import '../styles/ida-vuelta.css';
 import '../styles/quedadas.css';
 import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
 import MapaRuta from '../components/rutas/MapaRuta.astro';
 import FormQuedada from '../components/quedadas/FormQuedada.astro';
 import { RUTAS } from '../lib/rutas';
-import { LLEGAR_OPCIONES } from '../lib/quedadas';
+import { HORA_VISPERA, LLEGAR_OPCIONES } from '../lib/quedadas';
 import { zonesForPicker } from '../lib/zones';
 ---
 <Interior title="Quedada — diademoto" description="Una quedada en moto con la previsión de la ruta a esas horas." noindex>
@@ -79,6 +80,37 @@ import { zonesForPicker } from '../lib/zones';
         <p data-camino class="qd-camino" aria-live="polite"></p>
       </section>
 
+      {/* «Avísame» (0.42.0): solo a los probadores (guarda datos en el servidor). Los dos bloques salen
+          escondidos hasta saber quién mira; si la quedada ya ha salido, ninguno */}
+      <section data-avisame hidden class="iv-avisos qd-avisame" aria-labelledby="avisame-titulo">
+        <div class="iv-avisos-cabeza">
+          <span class="int-icono c-aviso"><Icono nombre="campana" tam={22} trazo={2} /></span>
+          <h2 id="avisame-titulo" class="iv-avisos-titulo">Avísame</h2>
+        </div>
+        <p class="iv-avisos-texto">
+          Una notificación la víspera a las {HORA_VISPERA.replace(/^0/, '')} con la previsión, si cambia la ruta, el día o la hora,
+          si se cancela y si empeora el tiempo.
+        </p>
+        <div class="iv-avisos-botones">
+          <button data-avisame-activar type="button" hidden class="int-boton int-boton-oscuro">Avísame de esta quedada</button>
+          <button data-avisame-quitar type="button" hidden class="iv-quitar">Desactivar</button>
+        </div>
+        <p data-avisame-estado class="iv-avisos-estado empty:hidden" aria-live="polite">Comprobando…</p>
+        <p class="iv-avisos-nota">
+          Para avisarte, diademoto guarda en el servidor el código de la quedada y a qué dispositivo avisar. Se borra al
+          desactivarlo o al día siguiente de la quedada. Cada dispositivo va por separado.
+        </p>
+      </section>
+
+      <section data-avisame-invitacion hidden class="iv-avisos qd-avisame" aria-labelledby="avisame-invitacion-titulo">
+        <div class="iv-avisos-cabeza">
+          <span class="int-icono c-aviso"><Icono nombre="campana" tam={22} trazo={2} /></span>
+          <h2 id="avisame-invitacion-titulo" class="iv-avisos-titulo">Avísame</h2>
+        </div>
+        <p class="iv-avisos-texto">La víspera, si cambia o se cancela y si empeora el tiempo. De momento, para probadores.</p>
+        <p class="iv-avisos-nota">¿Tienes invitación? Entra desde <a class="int-enlace" href="/beta">Probadores</a>.</p>
+      </section>
+
       <section data-tuya class="qd-bloque" aria-labelledby="tuya" hidden>
         <h2 id="tuya" class="qd-titulo">La has creado tú</h2>
         <p class="int-gris">Si cambias algo, quien abra el enlace lo verá, con lo que había antes.</p>
@@ -108,7 +140,9 @@ import { zonesForPicker } from '../lib/zones';
   import { conHora } from '../lib/portada';
   import { el } from '../lib/render';
   import { caminoQuedada, CODIGO_RE, cuando, horario, previsionQuedada, textoCambio, titulo, TZ, type Quedada } from '../lib/quedadas';
-  import { cambiar, claveDe, compartir, ErrorApi, hoy, leerForm, mias, olvidar, porQue, prepararForm, recordar, ver } from '../lib/quedadas-web';
+  import { activarAvisame, cambiar, claveDe, compartir, ErrorApi, hoy, leerForm, mias, olvidar, porQue, prepararForm, quitarAvisame, recordar, ver, verAvisame } from '../lib/quedadas-web';
+  import { keyBytes, pushSupport } from '../lib/avisos';
+  import { installHint } from '../lib/install';
   import { pedirRutas, RUTAS, rutaPorId, type PorRuta } from '../lib/rutas';
   import { sol } from '../lib/sol';
   import { cargarPrevision, contextoGuardado } from '../scripts/hoy';
@@ -138,6 +172,8 @@ import { zonesForPicker } from '../lib/zones';
   let noExiste = false;
   /** El formulario de cambiar ya tiene la quedada (no se pisa lo que se está escribiendo) */
   let formListo = false;
+  /** Si este navegador es de un probador (null: aún no se sabe o no se ha podido saber) */
+  let probador: boolean | null = null;
 
   const camino = $<HTMLFormElement>('[data-camino-form]');
   const formCambiar = document.getElementById('cambiar') as HTMLFormElement;
@@ -239,6 +275,10 @@ import { zonesForPicker } from '../lib/zones';
     $('[data-olvidar]').hidden = Boolean(clave);
     $('[data-cancelar]').textContent = q.cancelada ? 'Recuperar quedada' : 'Cancelar quedada';
     $('[data-url]').textContent = `${location.host}/q/${q.codigo}`;
+    // «Avísame» hasta la hora de salida (después ya no se envía nada)
+    const salida = `${q.dia}T${q.salida}` > ahora();
+    $('[data-avisame]').hidden = !salida || probador !== true;
+    $('[data-avisame-invitacion]').hidden = !salida || probador !== false;
     pintarPrevision();
     pintarCamino();
   }
@@ -373,10 +413,98 @@ import { zonesForPicker } from '../lib/zones';
     }
   });
 
-  $('[data-olvidar] button').addEventListener('click', () => {
+  $('[data-olvidar] button').addEventListener('click', async () => {
     olvidar(codigo);
+    // Si tenía «Avísame», ya no le interesa
+    if (probador) await quitarAvisame(codigo).catch(() => {});
     location.assign('/quedadas');
   });
+
+  // ── Avísame ──
+  const BLOQUEADAS = 'Las notificaciones de diademoto están bloqueadas en este navegador: permítelas en sus ajustes y vuelve a probar.';
+  const activarB = $<HTMLButtonElement>('[data-avisame-activar]');
+  const quitarB = $<HTMLButtonElement>('[data-avisame-quitar]');
+  const decir = (t: string) => void ($('[data-avisame-estado]').textContent = t);
+  let claveVapid = '';
+  function activado(si: boolean, texto: string) {
+    activarB.hidden = si;
+    quitarB.hidden = !si;
+    decir(texto);
+  }
+  async function haciendo(b: HTMLButtonElement, fn: () => Promise<void>, falla: (err: unknown) => string) {
+    b.disabled = true;
+    try {
+      await fn();
+    } catch (err) {
+      console.error(err);
+      decir(Notification.permission === 'denied' ? BLOQUEADAS : falla(err));
+    } finally {
+      b.disabled = false;
+    }
+  }
+  activarB.addEventListener('click', () =>
+    haciendo(
+      activarB,
+      async () => {
+        // Lo primero tras el toque: Safari solo deja suscribirse como respuesta directa a él
+        const reg = await navigator.serviceWorker.ready;
+        const sub =
+          (await reg.pushManager.getSubscription()) ??
+          (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(claveVapid) }));
+        await activarAvisame(codigo, sub);
+        activado(true, 'Activado. Te llegará uno de confirmación en menos de un minuto.');
+      },
+      (err) =>
+        err instanceof ErrorApi && err.status === 409
+          ? 'Ya tienes avisos de 20 quedadas en este dispositivo: desactiva alguno.'
+          : err instanceof ErrorApi && err.status === 404
+            ? 'Esta quedada ya no existe.'
+            : 'No se ha podido activar. Prueba de nuevo en un rato.',
+    ),
+  );
+  quitarB.addEventListener('click', () =>
+    haciendo(
+      quitarB,
+      async () => {
+        await quitarAvisame(codigo);
+        activado(false, 'Desactivado.');
+      },
+      () => 'No se ha podido desactivar. Prueba de nuevo en un rato.',
+    ),
+  );
+
+  async function prepararAvisame() {
+    try {
+      const estado = await verAvisame(codigo);
+      probador = estado !== null;
+      if (!estado) return;
+      claveVapid = estado.clave;
+      const standalone =
+        matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+      const puede = pushSupport({
+        hasPush: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
+        iosBrowser: installHint({ userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, standalone }) === 'ios',
+      });
+      if (puede !== 'ok') {
+        activarB.hidden = quitarB.hidden = true;
+        decir(
+          puede === 'ios-instalar'
+            ? 'En iPhone y iPad, los avisos solo llegan con diademoto instalada: en Safari, Compartir → «Añadir a pantalla de inicio», ábrela desde allí y actívalos en esta página.'
+            : 'Este navegador no puede recibir avisos.',
+        );
+        return;
+      }
+      const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+      if (estado.activo && sub) activado(true, 'Activado en este dispositivo.');
+      else activado(false, Notification.permission === 'denied' ? BLOQUEADAS : '');
+    } catch (err) {
+      // Sin conexión o la API caída: ni un bloque ni el otro
+      console.error(err);
+    } finally {
+      if (q) pintar();
+    }
+  }
+  if (CODIGO_RE.test(codigo)) prepararAvisame();
 
   const repasar = () => {
     if (document.hidden || noExiste) return;

@@ -38,6 +38,8 @@ export const MAX_MIAS = 20;
 /** Lo que ocupan en el navegador como mucho: lo comprueba también la cuenta (src/lib/sitio.ts) */
 export const MAX_GUARDADO = 8000;
 /** Días de previsión de Ruta del finde (hoy y 4 más) y de las zonas (hoy, mañana y pasado) */
+/** «Avísame» (0.42.0): el aviso de la víspera, a esta hora (api/quedada-avisos.ts) */
+export const HORA_VISPERA = '20:00';
 const DIAS_RUTA = 5;
 const DIAS_ZONA = 3;
 /** Desde estos días vista, «orientativo» (como Ruta del finde) */

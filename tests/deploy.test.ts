@@ -89,6 +89,7 @@ test('nginx: /beta solo con sesión de probador, y a la API solo le llegan sus r
     '~ ^/api/cuenta/(crear|crear/opciones|entrar|entrar/opciones|entrar/codigo|entrar/correo|codigo|correo|correo/confirmar|correo/quitar|recuperacion|llave|llave/opciones|llave/quitar|borrar)$',
     '= /api/quedadas',
     '~ "^/api/quedadas/[ABCDEFGHJKMNPQRSTVWXYZ2-9]{10}$"',
+    '~ "^/api/beta/quedadas/[ABCDEFGHJKMNPQRSTVWXYZ2-9]{10}(/quitar)?$"',
     '= /_beta_auth',
   ]);
   // El enlace de invitación es una página estática: abrirlo (o su vista previa) no llega a la API
@@ -99,11 +100,14 @@ test('nginx: /beta solo con sesión de probador, y a la API solo le llegan sus r
 
 test('nginx: los códigos de quedada que deja pasar son los de la API', async () => {
   const { ALFABETO, LARGO_CODIGO } = await import('../src/lib/quedadas.ts');
-  const m = nginx.match(/location ~ "\^\/api\/quedadas\/\[([^\]]+)\]\{(\d+)\}\$"/);
-  assert.ok(m, 'falta la location de /api/quedadas/<código>');
-  const letras = m[1].replace('2-9', '23456789');
-  assert.equal([...letras].sort().join(''), [...ALFABETO].sort().join(''));
-  assert.equal(Number(m[2]), LARGO_CODIGO);
+  // La de verla y cambiarla, y la de «Avísame» (0.42.0)
+  for (const re of [/location ~ "\^\/api\/quedadas\/\[([^\]]+)\]\{(\d+)\}\$"/, /location ~ "\^\/api\/beta\/quedadas\/\[([^\]]+)\]\{(\d+)\}\(\/quitar\)\?\$"/]) {
+    const m = nginx.match(re);
+    assert.ok(m, `falta la location ${re}`);
+    const letras = m[1].replace('2-9', '23456789');
+    assert.equal([...letras].sort().join(''), [...ALFABETO].sort().join(''));
+    assert.equal(Number(m[2]), LARGO_CODIGO);
+  }
 });
 
 test('nginx: las páginas se comprueban en cada visita (no se queda la versión vieja al publicar)', () => {

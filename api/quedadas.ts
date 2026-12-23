@@ -12,6 +12,7 @@
  *   cancelada y cuándo se creó y cambió. Ni nombres, ni texto libre, ni IP (los topes por conexión van
  *   en memoria: topes.ts). La clave para cambiarla, solo como SHA-256.
  * - Se borra al día siguiente de la quedada (limpiarQuedadas, cada hora desde server.ts).
+ * - «Avísame» de cada quedada (probadores): api/quedada-avisos.ts.
  * - Topes contra abusos: por conexión (topes.ts) y en total (MAX_DIA, MAX_ACTIVAS).
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -20,7 +21,8 @@ import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { nowInZone } from '../src/lib/commute.ts';
 import { ALFABETO, CLAVE_RE, CODIGO_RE, LARGO_CODIGO, leerDatos, TZ, type Datos, type Quedada } from '../src/lib/quedadas.ts';
 import { conexion, type Topes } from './topes.ts';
-import { readJson, send } from './http.ts';
+import { COOKIE, readCookie, readJson, send } from './http.ts';
+import { yaLoSabe } from './quedada-avisos.ts';
 
 /** Que un fallo o un abuso no llene el disco: en un día normal se crearán unas pocas */
 export const MAX_DIA = 500;
@@ -167,7 +169,19 @@ export async function rutaQuedadas(db: DatabaseSync, topes: Topes, req: Incoming
       if (!datos) return send(res, 400, {});
       cambio = { datos };
     }
-    const r = cambiarQuedada(db, codigo, String(body.clave ?? ''), cambio);
+    // En una transacción: que motobrief-avisos no vea el cambio antes de saber quién lo hizo
+    const token = readCookie(req.headers.cookie, COOKIE);
+    let r: ReturnType<typeof cambiarQuedada>;
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      r = cambiarQuedada(db, codigo, String(body.clave ?? ''), cambio);
+      // Si quien la cambia tiene «Avísame» en este navegador, no le llega el aviso de su propio cambio
+      if (typeof r === 'object' && token) yaLoSabe(db, token, r);
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
     if (r === 'no') return send(res, 404, {});
     if (r === 'clave') return send(res, 403, {});
     return send(res, 200, r);

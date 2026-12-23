@@ -44,8 +44,8 @@ export class ErrorApi extends Error {
   }
 }
 
-async function pedir(ruta: string, body?: unknown): Promise<unknown> {
-  const res = await fetch(`${QUEDADAS_API}${ruta}`, {
+async function pedir(ruta: string, body?: unknown, base = QUEDADAS_API): Promise<unknown> {
+  const res = await fetch(`${base}${ruta}`, {
     method: body === undefined ? 'GET' : 'POST',
     headers: body === undefined ? { Accept: 'application/json' } : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -137,4 +137,26 @@ export function porQue(err: unknown): string {
     if (err.status === 400) return 'Algo no cuadra en los datos. Revisa el día y las horas.';
   }
   return navigator.onLine ? 'Ahora no se puede. Prueba en un rato.' : 'Sin conexión. Prueba cuando vuelva la cobertura.';
+}
+
+// ── «Avísame» (0.42.0, probadores): api/quedada-avisos.ts ──
+
+const AVISAME_API = '/api/beta/quedadas';
+
+/** Clave VAPID y si este navegador lo tiene activado; null si no es probador */
+export async function verAvisame(codigo: string): Promise<{ clave: string; activo: boolean } | null> {
+  try {
+    return (await pedir(`/${codigo}`, undefined, AVISAME_API)) as { clave: string; activo: boolean };
+  } catch (err) {
+    if (err instanceof ErrorApi && err.status === 401) return null;
+    throw err;
+  }
+}
+
+export async function activarAvisame(codigo: string, sub: PushSubscription): Promise<void> {
+  await pedir(`/${codigo}`, { suscripcion: sub.toJSON() }, AVISAME_API);
+}
+
+export async function quitarAvisame(codigo: string): Promise<void> {
+  await pedir(`/${codigo}/quitar`, {}, AVISAME_API);
 }

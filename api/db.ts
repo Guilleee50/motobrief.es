@@ -21,6 +21,7 @@
  *   pide un código (MOVE_MINUTES minutos, un solo uso) que el dominio nuevo canjea. La sesión
  *   cambia de token y se lleva sus avisos y su resumen: no gasta dispositivo y la cookie vieja
  *   deja de valer. Libera la app (invitaciones.app) para poder instalar la nueva.
+ * - «Avísame» de una quedada (0.42.0): tabla quedada_avisos, ver api/quedada-avisos.ts.
  * - Avisos de Mantenimiento (0.39.0): igual, con la hora (tabla mantenimientos). Las motos se leen de la
  *   cuenta, así que van ligados también a la sesión de la cuenta: al salir de ella se borran.
  * - Cuentas (0.34.0): en las tablas cuenta*, ver api/cuentas.ts.
@@ -35,6 +36,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { ESQUEMA_CUENTAS } from './cuentas.ts';
 import { ESQUEMA_QUEDADAS } from './quedadas.ts';
+import { ESQUEMA_QUEDADA_AVISOS } from './quedada-avisos.ts';
 import { LEAD_MINUTES } from '../src/lib/avisos.ts';
 import { MOTO_KEY } from '../src/lib/mantenimiento.ts';
 import { generateVapidKeys, vapidPublicKey } from './push.ts';
@@ -182,6 +184,7 @@ export function openDb(path: string): DatabaseSync {
       avisado       TEXT NOT NULL DEFAULT '{}', -- JSON: hasta qué hito se ha avisado de cada tarea
       prueba        TEXT
     );
+    ${ESQUEMA_QUEDADA_AVISOS}
   `);
   // Bases de datos de la 0.6/0.7.0, sin la columna app
   const columns = db.prepare('PRAGMA table_info(invitaciones)').all() as { name: string }[];
@@ -344,6 +347,7 @@ export function acceptMove(db: DatabaseSync, codigo: string, currentToken: strin
     db.prepare('UPDATE avisos SET token_hash = ? WHERE token_hash = ?').run(hash, row.token_hash);
     db.prepare('UPDATE resumenes SET token_hash = ? WHERE token_hash = ?').run(hash, row.token_hash);
     db.prepare('UPDATE mantenimientos SET token_hash = ? WHERE token_hash = ?').run(hash, row.token_hash);
+    db.prepare('UPDATE quedada_avisos SET token_hash = ? WHERE token_hash = ?').run(hash, row.token_hash);
     db.prepare('DELETE FROM sesiones WHERE token_hash = ?').run(row.token_hash);
     db.prepare('UPDATE invitaciones SET app = NULL WHERE numero = ?').run(row.numero);
     db.exec('COMMIT');
@@ -498,6 +502,7 @@ export function deleteEndpoint(db: DatabaseSync, endpoint: string): void {
   db.prepare('DELETE FROM avisos WHERE endpoint = ?').run(endpoint);
   db.prepare('DELETE FROM resumenes WHERE endpoint = ?').run(endpoint);
   db.prepare('DELETE FROM mantenimientos WHERE endpoint = ?').run(endpoint);
+  db.prepare('DELETE FROM quedada_avisos WHERE endpoint = ?').run(endpoint);
 }
 
 /** Cuántos dispositivos tienen avisos, por invitación (para cli.ts lista) */
