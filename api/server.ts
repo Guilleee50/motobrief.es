@@ -25,6 +25,10 @@
  *   GET  /api/beta/mantenimiento   {clave, cuenta, aviso}: avisos de Mantenimiento; `cuenta`, si hay sesión de cuenta
  *   POST /api/beta/mantenimiento   {suscripcion, hora}; 409 sin sesión de cuenta (de ahí salen las motos)
  *   POST /api/beta/mantenimiento/quitar, /api/beta/mantenimiento/prueba
+ *   GET  /api/beta/quedadas/<código>   {clave, activo}: «Avísame» de esa quedada (0.42.0, api/quedada-avisos.ts)
+ *   POST /api/beta/quedadas/<código>   {suscripcion}: lo activa (y envía uno de confirmación); 404 si no
+ *                            existe la quedada, 409 si ya sigues muchas
+ *   POST /api/beta/quedadas/<código>/quitar
  *   /api/cuenta...           cuentas opcionales (0.34.0): api/cuenta-http.ts
  *   /api/quedadas...         quedadas (0.40.0): api/quedadas.ts
  *   GET  /salud              healthcheck del contenedor
@@ -60,7 +64,10 @@ import {
 } from './db.ts';
 import { limpiar, sesionDe } from './cuentas.ts';
 import { rutaCuenta } from './cuenta-http.ts';
-import { limpiarQuedadas, rutaQuedadas } from './quedadas.ts';
+import { limpiarQuedadas, rutaQuedadas, verQuedada } from './quedadas.ts';
+import { activarAviso, avisoActivo, quitarAviso } from './quedada-avisos.ts';
+import { nowInZone } from '../src/lib/commute.ts';
+import { CODIGO_RE, TZ } from '../src/lib/quedadas.ts';
 import { crearTopes } from './topes.ts';
 import { COOKIE, readCookie, readJson, send } from './http.ts';
 import { allowedEndpoint, validKeys } from './push.ts';
@@ -243,6 +250,30 @@ export function handler(db: DatabaseSync) {
           return pedirPruebaMoto(db, token) ? send(res, 200, {}) : send(res, 404, {});
         }
         return send(res, 404);
+      }
+
+      const avisoQuedada = /^\/api\/beta\/quedadas\/([A-Z0-9]+)(\/quitar)?$/.exec(path);
+      if (avisoQuedada) {
+        if (req.method === 'POST') {
+          body = await readJson(req);
+          if (!body) return send(res, 400, {});
+        }
+        if (!testerForSession(db, token) || !token) return send(res, 401, {});
+        const [, codigo, quitar] = avisoQuedada;
+        if (!CODIGO_RE.test(codigo)) return send(res, 404, {});
+        if (quitar) {
+          if (req.method !== 'POST') return send(res, 404);
+          quitarAviso(db, token, codigo);
+          return send(res, 200, {});
+        }
+        if (req.method === 'GET') return send(res, 200, { clave: vapidKeys(db).publicKey, activo: avisoActivo(db, token, codigo) });
+        if (req.method !== 'POST') return send(res, 404);
+        const sub = pushSubscription(body?.suscripcion);
+        if (!sub) return send(res, 400, {});
+        const q = verQuedada(db, codigo);
+        if (!q) return send(res, 404, {});
+        if (activarAviso(db, token, q, sub, nowInZone(TZ)) === 'lleno') return send(res, 409, {});
+        return send(res, 200, { activo: true });
       }
 
       if (path === '/api/cuenta' || path.startsWith('/api/cuenta/')) return await rutaCuenta(db, topes, req, res, path);

@@ -7,6 +7,11 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.42.0 — 2026-12-23
+
+- **Avísame de una quedada** (probadores): en cada quedada, un botón para que te llegue una notificación **la víspera a las 20:00** con la previsión de la ruta, **si cambia** la ruta, el día o la hora (con lo que había antes), **si se cancela** o se recupera, y **si empeora el tiempo**. Lo de empeorar, solo cuando la previsión ya es fiable (dos días antes), solo si va a peor y nunca de noche. A quien hace el cambio no le llega el aviso de su propio cambio.
+- Se guarda el código de la quedada y a qué dispositivo avisar, y se borra al desactivarlo o al día siguiente de la quedada. Explicado en Cómo funciona.
+
 ## 0.41.0 — 2026-12-23
 
 - **Tus quedadas, más claras**: cada una en su tarjeta, con la fecha en un cuadro, la ruta con sus kilómetros, las horas de salida y vuelta, el dibujo de la ruta y **la previsión** («Buen día para salir», «Se puede, con pegas» o «Mejor no salir»), sin tener que entrar.

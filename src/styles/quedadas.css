@@ -135,3 +135,6 @@
   cursor: pointer;
 }
 [data-olvidar][hidden] { display: none; }
+
+/* «Avísame» (0.42.0): la tarjeta con borde de Ida y vuelta (ida-vuelta.css), con el ancho de los bloques */
+.qd-avisame { max-width: 640px; margin-top: 8px; }

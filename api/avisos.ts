@@ -13,6 +13,8 @@
  * También envía los avisos de Mantenimiento (0.39.0): una vez al día, a la hora elegida, lo que se
  * acerca o ya toca de las motos de la cuenta (src/lib/avisos-moto.ts). Si no hay nada, nada.
  *
+ * Y el «Avísame» de las quedadas (0.42.0): confirmación, cambios, víspera y si empeora (api/quedada-avisos.ts).
+ *
  * Y el resumen del día (desde la 0.14.0): a la hora que eligió cada uno, los
  * días marcados, la respuesta de la portada para su zona (verdict, src/lib/verdict.ts), y una
  * línea con sus trayectos de hoy si ese dispositivo tiene avisos de «Ida y vuelta».
@@ -48,6 +50,8 @@ import { DEFAULT_ZONE, zoneApiPath, zoneById, zonePath } from '../src/lib/zones.
 import { LEAD_MINUTES, textoAntelacion } from '../src/lib/avisos.ts';
 import { mensajeMoto, pendientes, type Avisado } from '../src/lib/avisos-moto.ts';
 import { leerMotos } from '../src/lib/mantenimiento.ts';
+import { leerRutas, type PorRuta } from '../src/lib/rutas.ts';
+import { avisarQuedadas } from './quedada-avisos.ts';
 
 export { LEAD_MINUTES };
 
@@ -217,6 +221,8 @@ interface Deps {
   /** Previsión de una zona (id de zones.ts), ya evaluada con sus reglas */
   loadForecast: (zone: string) => Promise<HourStatus[]>;
   send: (sub: Pick<AlertRow, 'endpoint' | 'p256dh' | 'auth'>, payload: unknown, ttlSeconds: number) => Promise<PushResult>;
+  /** Previsión de las rutas (para las quedadas); sin ella, no se mira ninguna quedada */
+  loadRutas?: () => Promise<PorRuta>;
   now: () => string;
   log: (msg: string) => void;
 }
@@ -331,6 +337,14 @@ export async function tick(d: Deps): Promise<void> {
     // Si ha fallado no se da por avisado: mañana se vuelve a intentar
     else if (result === 'ok') marcarMoto(d.db, r.endpoint, hoy, JSON.stringify(avisado));
   }
+
+  // Quedadas
+  if (d.loadRutas) {
+    await avisarQuedadas(
+      { db: d.db, cargarRutas: d.loadRutas, enviar: d.send, olvidarEndpoint: (e) => deleteEndpoint(d.db, e), log: d.log },
+      now,
+    );
+  }
 }
 
 const MOTO_URL = '/beta/mantenimiento';
@@ -350,6 +364,9 @@ if (import.meta.main) {
   // La de Barcelona (/api/lluvia); las demás zonas cuelgan de ella (/api/lluvia/<zona>)
   const forecastUrl = process.env.FORECAST_URL ?? 'http://motobrief:8080/api/lluvia';
   const heartbeat = process.env.HEARTBEAT_FILE ?? '/tmp/latido';
+  // La de Ruta del finde, con la misma caché de nginx; aquí se guarda 5 min para no pedirla en cada vuelta
+  const rutasUrl = process.env.RUTAS_URL ?? forecastUrl.replace(/\/api\/lluvia$/, '/api/rutas');
+  let rutas: { el: number; porRuta: PorRuta } | null = null;
   const deps: Deps = {
     db,
     privateJwk,
@@ -359,6 +376,13 @@ if (import.meta.main) {
       const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
       if (!res.ok) throw new Error(`Previsión de ${zone.id}: HTTP ${res.status}`);
       return assess(fromOpenMeteo(await res.json(), zone.id).hours, zone.gusts);
+    },
+    loadRutas: async () => {
+      if (rutas && Date.now() - rutas.el < 5 * 60_000) return rutas.porRuta;
+      const res = await fetch(rutasUrl, { signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) throw new Error(`Previsión de las rutas: HTTP ${res.status}`);
+      rutas = { el: Date.now(), porRuta: leerRutas(await res.json()) };
+      return rutas.porRuta;
     },
     send: async (a, payload, ttl) => {
       try {
