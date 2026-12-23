@@ -203,8 +203,8 @@ export function filasPortada(c: {
   trayecto: Trayecto | null;
   /** Friolero, normal o caluroso (ropa.ts) */
   frio?: Sensibilidad;
-  /** Tu próxima quedada, si hay (quedadas.ts): «Montseny, sábado 27 a las 9:30» y su enlace */
-  quedada?: { texto: string; ruta: string } | null;
+  /** Tu próxima quedada, si hay (quedadas.ts): «Montseny, sábado 27 a las 9:30». La fila lleva igualmente a /quedadas, con todas las tuyas */
+  quedada?: string | null;
 }): Fila[] {
   const { ahora, porZona, zona, trayecto, frio = 'normal', quedada = null } = c;
   const filas: Fila[] = [];
@@ -242,7 +242,7 @@ export function filasPortada(c: {
   // Sin respuesta aquí: su previsión es otra (7 rutas, 5 días) y solo se pide en su página
   filas.push({ id: 'ruta', texto: '¿Qué día salgo de curvas?', detalle: 'Ruta del finde', ruta: '/ruta-del-finde' });
   // Sin previsión aquí: la de tu próxima quedada está en su página
-  filas.push(quedada ? { id: 'quedadas', texto: quedada.texto, detalle: 'Tu próxima quedada', ruta: quedada.ruta } : { id: 'quedadas', texto: '¿Salís en grupo?', detalle: 'Quedadas', ruta: '/quedadas' });
+  filas.push({ id: 'quedadas', texto: quedada ?? '¿Salís en grupo?', detalle: quedada ? 'Tu próxima quedada' : 'Quedadas', ruta: '/quedadas' });
   return filas;
 }
 

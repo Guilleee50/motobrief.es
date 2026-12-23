@@ -1,0 +1,17 @@
+---
+// El trazado de cada ruta en pequeño, para las tarjetas de «Tus quedadas» (quedadas.astro las copia).
+// Se dibuja al construir la web con un punto de cada 4: así la página no carga rutas.json (40 KB).
+import datos from '../../data/rutas.json';
+import { linea, marco, type LatLon } from '../../lib/mapa';
+
+const LADO = 48;
+const rutas = datos.rutas.map((r) => {
+  const ps = (r.trazado as unknown as LatLon[]).filter((_, i, xs) => i % 4 === 0 || i === xs.length - 1);
+  return { id: r.id, d: linea(marco(ps, LADO, LADO, [6, 6, 6, 6]), ps) };
+});
+---
+{rutas.map((r) => (
+  <template data-mini-ruta={r.id}>
+    <svg class="qd-mini" viewBox={`0 0 ${LADO} ${LADO}`} aria-hidden="true"><path class="qd-mini-linea" d={r.d} /></svg>
+  </template>
+))}

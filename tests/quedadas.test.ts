@@ -261,3 +261,28 @@ test('HTTP: topes de quedadas nuevas, por conexión y en total', async (t) => {
   for (let i = n.n; i < MAX_DIA; i++) crearQuedada(db, datos);
   assert.equal((await post('', datos, { 'cf-connecting-ip': '198.51.100.3' })).status, 403, 'tope del día en total');
 });
+
+test('quedadas: en la lista, cuánto falta, si cambió sin verlo y la previsión en una línea', async () => {
+  const { falta, cambiadaSinVer, lineaPrevision } = await import('../src/lib/quedadas.ts');
+  assert.equal(falta({ ...base, dia: HOY }, `${HOY}T09:00`), 'en 30 min');
+  assert.equal(falta({ ...base, dia: HOY }, `${HOY}T07:10`), 'en 2 h');
+  assert.equal(falta({ ...base, dia: HOY }, `${HOY}T11:00`), 'en marcha');
+  assert.equal(falta({ ...base, dia: HOY }, `${HOY}T14:00`), 'ya pasó');
+  assert.equal(falta({ ...base, dia: '2026-12-24' }, `${HOY}T20:00`), 'mañana');
+  assert.equal(falta(base, `${HOY}T20:00`), 'en 3 días');
+
+  const q: Quedada = { codigo: 'AAAAAAAAAA', ...base, cancelada: false, antes: { ...base, salida: '10:00' }, cambiada: '2026-12-23T10:00:00.000Z' };
+  assert.equal(cambiadaSinVer({ codigo: q.codigo, q, visto: null }), true, 'la viste antes del cambio');
+  assert.equal(cambiadaSinVer({ codigo: q.codigo, q, visto: q.cambiada }), false, 'ya la viste cambiada');
+  assert.equal(cambiadaSinVer({ codigo: q.codigo, q }), false, 'nunca abierta aquí (p. ej. de la cuenta): no se sabe');
+  assert.equal(cambiadaSinVer({ codigo: q.codigo, q: { ...q, cancelada: true }, visto: null }), false, 'cancelada ya lo dice');
+
+  // `visto` se guarda y no se pierde al actualizarla desde la lista (sin `visto`)
+  let xs = conMia([], { codigo: q.codigo, q, visto: q.cambiada }, HOY);
+  xs = conMia(xs, { codigo: q.codigo, q: { ...q, cambiada: '2026-12-23T11:00:00.000Z' } }, HOY);
+  assert.equal(xs[0].visto, q.cambiada);
+  assert.deepEqual(leerMias(JSON.stringify(xs)), xs);
+
+  assert.deepEqual(lineaPrevision({ tipo: 'pronto', sale: '2026-12-26' }, HOY), { texto: 'La previsión sale el sábado 26', nota: null });
+  assert.equal(lineaPrevision({ tipo: 'pasada' }, HOY), null);
+});

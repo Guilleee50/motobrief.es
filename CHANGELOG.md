@@ -7,6 +7,13 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.41.0 — 2026-12-23
+
+- **Tus quedadas, más claras**: cada una en su tarjeta, con la fecha en un cuadro, la ruta con sus kilómetros, las horas de salida y vuelta, el dibujo de la ruta y **la previsión** («Buen día para salir», «Se puede, con pegas» o «Mejor no salir»), sin tener que entrar.
+- Dice cuánto falta («en 2 h», «mañana», «en 3 días»), si es tuya o de tu grupo, y si está **cancelada** o ha **cambiado** desde la última vez que la abriste. Al abrir la lista se pone al día sola.
+- Las tuyas se pueden **compartir** desde la propia tarjeta.
+- La fila de la portada lleva siempre a Tus quedadas, para ver las demás o crear otra. Y en cada quedada, «Tus quedadas» y «Crear otra» están arriba del todo.
+
 ## 0.40.0 — 2026-12-23
 
 - **Quedadas**: elige una ruta del finde, el día y las horas, y comparte el enlace con tu grupo. Cada uno ve la previsión de esa ruta a esas horas, hora a hora, y la de su camino hasta la salida desde su zona.

@@ -7,38 +7,89 @@
 .qd-contenido { display: flex; flex-direction: column; gap: 32px; }
 .qd-intro { max-width: 640px; font-size: 18px; line-height: 1.5; }
 .qd-bloque { display: flex; flex-direction: column; gap: 14px; max-width: 1000px; }
-.qd-bloque > .tr-form, .qd-bloque > .qd-lista, .qd-bloque > p, .qd-compartir { max-width: 640px; }
+.qd-bloque > .tr-form, .qd-bloque > p, .qd-compartir { max-width: 640px; }
 .qd-titulo { font-size: 24px; font-weight: 600; line-height: 1.2; }
 .qd-volver { color: inherit; text-decoration: none; }
 .qd-volver:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-/* Tus quedadas */
-.qd-lista { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.qd-fila {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 60px;
-  padding: 10px 4px;
-  border-bottom: 1px solid var(--color-raya);
+/* Tus quedadas (0.41.0): una tarjeta por quedada, en el gris suave de los recuadros. Fecha en su
+   cuadro (el número en la letra de los titulares), la previsión con la raya de Ruta del finde (entera,
+   a rayas o a puntos, nunca solo color) y el trazado de la ruta en pequeño. Sin bordes de color. */
+.qd-tarjetas { display: flex; flex-direction: column; gap: 10px; max-width: 640px; margin: 0; padding: 0; list-style: none; }
+.qd-tarjeta { position: relative; border-radius: 20px; background: var(--suave); }
+.qd-tarjeta-enlace {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 48px;
+  align-items: start;
+  gap: 14px;
+  padding: 14px 14px 16px;
+  border-radius: 20px;
   color: inherit;
   text-decoration: none;
 }
-.qd-fila:hover .qd-fila-nombre { text-decoration: underline; text-underline-offset: 3px; }
-.qd-fila-textos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.qd-fila-nombre { font-size: 17px; font-weight: 600; }
-.qd-fila-horas { font-size: 15px; color: var(--color-gris); }
-.qd-fila-marcas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.qd-tarjeta-enlace:hover .qd-tarjeta-nombre { text-decoration: underline; text-underline-offset: 3px; }
+.qd-tarjeta-enlace:focus-visible { outline: 3px solid #ff7a1a; outline-offset: 2px; }
+.qd-fecha {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 60px;
+  border-radius: 14px;
+  background: var(--hoja);
+}
+.qd-fecha-dia { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--color-gris); }
+.qd-fecha-num { font-family: 'Barlow', sans-serif; font-size: 26px; font-style: italic; font-weight: 800; line-height: 1; }
+.qd-tarjeta[data-hoy] .qd-fecha { background: var(--boton-texto); color: var(--hoja); }
+.qd-tarjeta[data-hoy] .qd-fecha-dia { color: inherit; }
+.qd-tarjeta-textos { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.qd-tarjeta-nombre { font-size: 18px; font-weight: 600; line-height: 1.25; }
+.qd-tarjeta-km { font-weight: 400; color: var(--color-gris); }
+.qd-tarjeta-horario { font-size: 15px; }
+.qd-tarjeta-prevision { display: inline-flex; align-items: center; gap: 8px; margin-top: 2px; font-size: 15px; font-weight: 600; color: var(--ru-color, var(--color-gris)); }
+.qd-tarjeta-prevision svg { flex: none; width: 22px; height: 6px; }
+.qd-tarjeta-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; padding-right: 44px; font-size: 14px; color: var(--color-gris); }
+.qd-mini { display: block; width: 48px; height: 48px; }
+.qd-mini-linea { fill: none; stroke: var(--color-gris); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.qd-tarjeta-compartir {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--hoja);
+  color: inherit;
+  cursor: pointer;
+}
+.qd-tarjeta-compartir:focus-visible { outline: 3px solid #ff7a1a; outline-offset: 2px; }
+.qd-tarjeta[data-pasada] .qd-fecha,
+.qd-tarjeta[data-pasada] .qd-mini,
+.qd-tarjeta[data-pasada] .qd-tarjeta-textos { opacity: 0.6; }
+.qd-tarjeta[data-cancelada] .qd-tarjeta-nombre,
+.qd-tarjeta[data-cancelada] .qd-tarjeta-horario { text-decoration: line-through; color: var(--color-gris); }
+.qd-tarjeta[data-cancelada] .qd-fecha,
+.qd-tarjeta[data-cancelada] .qd-mini { opacity: 0.55; }
 .qd-marca {
   padding: 2px 10px;
   border-radius: 12px;
-  background: var(--suave);
+  background: var(--hoja);
+  color: var(--color-tinta);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
 }
 .qd-marca-cancelada { background: var(--fondo-probadores); color: var(--texto-probadores); }
+.qd-marca-cambiada { background: var(--boton-texto); color: var(--hoja); }
+/* Móviles estrechos (o con la letra grande): sin el trazado, para que quepa el texto */
+@media (max-width: 359px) {
+  .qd-tarjeta-enlace { grid-template-columns: 52px minmax(0, 1fr) 36px; gap: 12px; }
+  .qd-mini { display: none; }
+}
 
 /* Compartir */
 .qd-compartir { display: flex; flex-direction: column; gap: 10px; }
@@ -72,6 +123,7 @@
 .qd-camino:empty { display: none; }
 
 .qd-pie { font-size: 15px; color: var(--color-gris); }
+.qd-arriba { font-size: 16px; font-weight: 500; }
 .qd-olvidar {
   padding: 0;
   border: 0;
