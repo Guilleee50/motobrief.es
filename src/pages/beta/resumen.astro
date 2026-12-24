@@ -12,7 +12,8 @@ import Interior from '../../layouts/Interior.astro';
 import Icono from '../../components/interfaz/Icono.astro';
 import { DAY_LABELS } from '../../lib/avisos.ts';
 import { clock, DEFAULT_SUMMARY, SUMMARY_TIMES } from '../../lib/resumen.ts';
-import { ZONAS_AREA, zonesForPicker } from '../../lib/zones.ts';
+import CampoCiudad from '../../components/CampoCiudad.astro';
+import DialogoCiudad from '../../components/DialogoCiudad.astro';
 ---
 <Interior title="Resumen del día — diademoto" noindex>
   <Fragment slot="cabecera">
@@ -40,13 +41,12 @@ import { ZONAS_AREA, zonesForPicker } from '../../lib/zones.ts';
             <Icono nombre="abajo" tam={18} trazo={2.4} />
           </span>
         </label>
-        <label class="tr-etiqueta">Zona
-          <span class="tr-lista">
-            <select name="zona" class="tr-campo">{zonesForPicker(ZONAS_AREA).map((z) => <option value={z.id}>{z.name}</option>)}</select>
-            <Icono nombre="abajo" tam={18} trazo={2.4} />
-          </span>
-        </label>
+        <CampoCiudad name="zona" etiqueta="Ciudad" />
       </form>
+      <DialogoCiudad />
+      <p data-sin-medir hidden class="iv-avisos-nota">
+        Aquí aún no hemos medido cuánto acierta. <a class="int-enlace" href="/como-funciona#acierto">Lo que sí hemos medido</a>
+      </p>
       <fieldset data-dias class="tr-dias">
         <legend class="tr-etiqueta">Qué días</legend>
         <div class="tr-dias-lista">
@@ -94,13 +94,17 @@ import { ZONAS_AREA, zonesForPicker } from '../../lib/zones.ts';
     validZone,
     type SummarySettings,
   } from '../../lib/resumen';
-  import { ZONE_KEY } from '../../lib/zone-choice';
+  import { zonaPropia } from '../../lib/zone-choice';
+  import { enArea } from '../../lib/zones';
+  import { iniciarCiudades } from '../../scripts/campo-ciudad';
 
   const KEY = 'mb-resumen';
   const box = document.getElementById('resumen')!;
   const form = box.querySelector('form')!;
   const hora = form.elements.namedItem('hora') as HTMLSelectElement;
-  const zona = form.elements.namedItem('zona') as HTMLSelectElement;
+  const zona = form.elements.namedItem('zona') as HTMLInputElement;
+  const ciudades = iniciarCiudades(form);
+  const sinMedir = box.querySelector<HTMLElement>('[data-sin-medir]')!;
   const dayInputs = [...box.querySelectorAll<HTMLInputElement>('[data-dias] input')];
   const buttons = {
     on: box.querySelector<HTMLButtonElement>('[data-activar]')!,
@@ -119,7 +123,8 @@ import { ZONAS_AREA, zonesForPicker } from '../../lib/zones.ts';
   const settings = (): SummarySettings => ({ hora: hora.value, zona: zona.value, dias: days() });
   function show(s: SummarySettings) {
     hora.value = s.hora;
-    zona.value = s.zona;
+    ciudades.poner('zona', s.zona);
+    sinMedir.hidden = enArea(s.zona);
     dayInputs.forEach((d, i) => (d.checked = s.dias[i] === '1'));
   }
   function setActive(on: boolean, text: string) {
@@ -136,8 +141,8 @@ import { ZONAS_AREA, zonesForPicker } from '../../lib/zones.ts';
 
   // Lo guardado en este navegador; si no hay nada, la zona de la portada
   function saved(): SummarySettings {
-    const home = localStorage.getItem(ZONE_KEY);
-    const fallback = { ...DEFAULT_SUMMARY, zona: validZone(home) ? home : DEFAULT_SUMMARY.zona };
+    const home = zonaPropia((k) => localStorage.getItem(k));
+    const fallback = { ...DEFAULT_SUMMARY, zona: home?.id ?? DEFAULT_SUMMARY.zona };
     try {
       const s = JSON.parse(localStorage.getItem(KEY) ?? 'null');
       return s && validSummaryTime(s.hora) && validZone(s.zona) && validDays(s.dias) ? s : fallback;
@@ -156,6 +161,7 @@ import { ZONAS_AREA, zonesForPicker } from '../../lib/zones.ts';
   }
 
   box.addEventListener('change', () => {
+    sinMedir.hidden = enArea(zona.value);
     if (validDays(days())) localStorage.setItem(KEY, JSON.stringify(settings()));
     if (!active || !subscription) return;
     clearTimeout(syncTimer);

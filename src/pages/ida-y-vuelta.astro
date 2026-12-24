@@ -14,15 +14,16 @@ import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
 import { DEFAULT_SPAN } from '../lib/commute.ts';
 import { ANTELACIONES, DAY_LABELS, LEAD_MINUTES } from '../lib/avisos.ts';
-import { ZONAS_AREA, zonesForPicker } from '../lib/zones.ts';
+import CampoCiudad from '../components/CampoCiudad.astro';
+import DialogoCiudad from '../components/DialogoCiudad.astro';
+import { ZONES } from '../lib/zones.ts';
 import { TIEMPO } from '../scripts/dibujos';
 
-const zones = zonesForPicker(ZONAS_AREA);
 const volver = '/trayecto?volver=/ida-y-vuelta';
 ---
 <Interior
   title="Ida y vuelta: ¿te mojas al ir y al volver en moto? — diademoto"
-  description="Para tu trayecto de cada día en moto por Barcelona y alrededores: si llueve, si el suelo está mojado, si hay rachas o hielo a la hora de la ida y a la de la vuelta. Gratis y sin cuentas."
+  description={`Para tu trayecto de cada día en moto, en ${ZONES.length} ciudades de toda España: si llueve, si el suelo está mojado, si hay rachas o hielo a la hora de la ida y a la de la vuelta. Gratis y sin cuentas.`}
 >
   <img slot="dibujo" data-dibujo class="int-dibujo" src={TIEMPO.dia} alt="" width="480" height="480" hidden />
   <Fragment slot="cabecera">
@@ -45,16 +46,12 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
         <label><input class="sr-only" type="radio" name="modo" value="franja" />Una franja</label>
       </fieldset>
       <div data-modo="franja" hidden class="iv-franja">
-        <label class="tr-etiqueta iv-donde">Dónde
-          <span class="tr-lista">
-            <select name="zone" class="tr-campo">{zones.map((z) => <option value={z.id}>{z.name}</option>)}</select>
-            <Icono nombre="abajo" tam={18} trazo={2.4} />
-          </span>
-        </label>
+        <CampoCiudad name="zone" etiqueta="Dónde" class="iv-donde" />
         <label class="tr-etiqueta">Desde<input name="desde" type="time" step="300" value={DEFAULT_SPAN.desde} class="tr-campo" /></label>
         <label class="tr-etiqueta">Hasta<input name="hasta" type="time" step="300" value={DEFAULT_SPAN.hasta} class="tr-campo" /></label>
       </div>
     </form>
+    <DialogoCiudad />
     <div id="iv-days" class="ll-dias" aria-live="polite">
       <p class="int-gris">Cargando la previsión…</p>
     </div>
@@ -102,6 +99,9 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
       <button data-avisos-quitar type="button" hidden class="iv-quitar">Desactivar</button>
     </div>
     <p data-avisos-estado class="iv-avisos-estado empty:hidden" aria-live="polite">Comprobando…</p>
+    <p data-sin-medir hidden class="iv-avisos-nota">
+      Aquí aún no hemos medido cuánto acierta. <a class="int-enlace" href="/como-funciona#acierto">Lo que sí hemos medido</a>
+    </p>
     <p class="iv-avisos-nota">
       Para avisarte, diademoto guarda en el servidor las horas, lo que tardas, las zonas, los días y con cuánto tiempo
       avisar a este dispositivo. Al desactivarlos se borran. Cada dispositivo va por separado: si los activas en dos, te llegan a los dos.
@@ -132,7 +132,7 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
     9 h), en la zona de salida y en la de llegada, y se queda con lo peor. Previsión de
     <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
     (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
-    modelo AROME de Météo-France.
+    modelo AROME de Météo-France donde llega.
   </Fragment>
 </Interior>
 
@@ -145,8 +145,9 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   import { installHint } from '../lib/install';
   import { whoAmI } from '../lib/beta';
   import { offlineStatus, theClock } from '../lib/offline';
-  import { DEFAULT_ZONE, enArea, zoneById } from '../lib/zones';
-  import { ZONE_KEY } from '../lib/zone-choice';
+  import { DEFAULT_ZONE, enArea, horarioDe, zoneById } from '../lib/zones';
+  import { zonaPropia } from '../lib/zone-choice';
+  import { iniciarCiudades } from '../scripts/campo-ciudad';
   import { aCommute, guardarTrayecto, leerTrayecto, type Trayecto } from '../lib/trayecto';
   import { conHora, esNoche, respuestaIdaVuelta, rutaTrayecto, textoTrayecto } from '../lib/portada';
   import { escena, momento } from '../lib/escena';
@@ -174,8 +175,8 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   /** Zonas de las que se ve la copia guardada por el service worker (public/sw.js) */
   const guardadas = new Set<string>();
   let triedAt = 0;
-  const zone = DEFAULT_ZONE; // las de ZONAS_AREA están todas en la misma zona horaria
-  const clock = new Intl.DateTimeFormat('es-ES', { timeZone: zone.timezone, hour: '2-digit', minute: '2-digit' });
+  /** La hora de una ciudad (en Canarias, una menos). Las dos de un trayecto tienen la misma (MAX_KM) */
+  const ahoraEn = (id: string | undefined) => conHora(nowInZone(horarioDe(id)), location.search);
 
   const storage = (() => {
     try {
@@ -192,7 +193,8 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   if (leido.trayecto && leido.migrado) guardarTrayecto(set, leido.trayecto);
   const trayecto: Trayecto | null = leido.trayecto;
   const commute = (): Commute | null => (trayecto ? aCommute(trayecto) : null);
-  const home = enArea(get(ZONE_KEY)) ? get(ZONE_KEY)! : DEFAULT_ZONE.id;
+  const home = (zonaPropia(get) ?? DEFAULT_ZONE).id;
+  const ciudades = iniciarCiudades(form);
 
   function load<T>(key: string, parse: (raw: unknown) => T | null, fallback: T): T {
     try {
@@ -227,9 +229,9 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
    * (como la portada con tu trayecto). Sin trayecto, la zona de la franja.
    */
   function pintarCielo() {
-    const ahora = conHora(nowInZone(zone.timezone), location.search);
-    let paleta: string = momento(ahora.slice(11, 16), sol(ahora.slice(0, 10), zone));
     const id = trayecto?.salida ?? span()?.zone ?? home;
+    const ahora = ahoraEn(id);
+    let paleta: string = momento(ahora.slice(11, 16), sol(ahora.slice(0, 10), zoneById(id) ?? DEFAULT_ZONE));
     const horas = statuses.get(id);
     dibujo.hidden = true;
     if (horas) {
@@ -262,13 +264,15 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
     const c = aCommute(trayecto);
     const zonas = [...new Set([...tripZones(c, 'ida'), ...tripZones(c, 'vuelta')])];
     if (!zonas.every((z) => statuses.has(z))) return;
-    const ahora = conHora(nowInZone(zone.timezone), location.search);
+    const ahora = ahoraEn(trayecto.salida);
     const r = respuestaIdaVuelta({ ahora, porZona: statuses, trayecto, manana: esNoche(ahora, trayecto) });
     titular.textContent = r.texto;
     $('[data-iv-detalle]').textContent = textoTrayecto(trayecto);
+    const timeZone = horarioDe(trayecto.salida);
+    const clock = new Intl.DateTimeFormat('es-ES', { timeZone, hour: '2-digit', minute: '2-digit' });
     const llegada = Math.min(...zonas.map((z) => fetchedAt.get(z)!));
     hora.textContent = zonas.some((z) => guardadas.has(z))
-      ? offlineStatus(llegada, Date.now(), zone.timezone)
+      ? offlineStatus(llegada, Date.now(), timeZone)
       : `Previsión de ${theClock(clock.format(llegada).replace(/^0(\d)/, '$1'))}`;
   }
 
@@ -281,7 +285,7 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
     alertsBox.hidden = !conAvisos || probador !== true;
     inviteBox.hidden = !conAvisos || probador !== false;
     drawAnswer();
-    const now = conHora(nowInZone(zone.timezone), location.search);
+    const now = ahoraEn(m === 'trayectos' ? trayecto?.salida : span()?.zone);
     if (m === 'trayectos') {
       const c = commute();
       if (!c) return message('Sin trayecto todavía: ponlo arriba o mira una franja.');
@@ -330,11 +334,12 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
     }
   }
 
+  $('[data-sin-medir]').hidden = !trayecto || [trayecto.salida, trayecto.llegada].every(enArea);
   if (trayecto) $('[data-iv-ruta]').textContent = `${rutaTrayecto(trayecto)} ·`;
   const s = load(KEYS.franja, parseSpan, { ...DEFAULT_SPAN, zone: home });
   input('desde').value = s.desde;
   input('hasta').value = s.hasta;
-  input('zone').value = s.zone;
+  ciudades.poner('zone', s.zone);
   // Desde Probadores (#avisos) se viene a los avisos, que van con el trayecto
   const aAvisos = location.hash === '#avisos';
   if ((get(KEYS.modo) === 'franja' && !aAvisos) || !trayecto) (form.querySelector('input[value="franja"]') as HTMLInputElement).checked = true;

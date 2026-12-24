@@ -323,15 +323,6 @@ body.portada {
   line-height: 1.25;
   color: var(--color-gris);
 }
-.boton-enlace {
-  flex: none;
-  min-height: 44px;
-  padding: 0 4px;
-  color: var(--enlace);
-  font-size: 17px;
-  font-weight: 500;
-  cursor: pointer;
-}
 .aviso-datos {
   display: flex;
   align-items: center;
@@ -349,28 +340,6 @@ body.portada {
   border-top: 1px solid var(--color-raya);
 }
 
-.zonas {
-  width: min(440px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-  margin: auto;
-  padding: 14px 0;
-  overflow-y: auto;
-  border-radius: 22px;
-  background: var(--panel);
-  color: var(--color-tinta);
-}
-.zonas::backdrop { background: rgb(10 20 40 / 0.55); }
-.zonas-cabecera {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 20px;
-  font-size: 20px;
-  font-weight: 600;
-}
-/* Recibe el foco al abrir (portada.ts), pero no es un botón: sin marca */
-.zonas-cabecera h2:focus { outline: none; }
-.zonas .bz { --bz-lado: 20px; padding-bottom: 6px; }
 .zonas-trayecto { border-top: 1px solid var(--color-raya); }
 
 /*

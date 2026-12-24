@@ -7,7 +7,8 @@
 import '../styles/trayecto.css';
 import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
-import { ZONAS_AREA, zonesForPicker } from '../lib/zones';
+import CampoCiudad from '../components/CampoCiudad.astro';
+import DialogoCiudad from '../components/DialogoCiudad.astro';
 import { MINUTES_OPTIONS } from '../lib/commute';
 import { DAY_LABELS } from '../lib/avisos';
 ---
@@ -18,23 +19,14 @@ import { DAY_LABELS } from '../lib/avisos';
   </Fragment>
 
   <div class="tr-marco">
-    <p class="tr-intro">Lo usan todas las herramientas. De momento, para Barcelona y 16 municipios de alrededor.</p>
+    <p class="tr-intro">Lo usan todas las herramientas. Si vives en un pueblo, pon la ciudad que tengas más cerca.</p>
 
     <form id="trayecto" class="tr-form">
       <div class="tr-campos tr-dos">
-        <label class="tr-etiqueta">Salida
-          <span class="tr-lista">
-            <select name="salida" class="tr-campo">{zonesForPicker(ZONAS_AREA).map((z) => <option value={z.id}>{z.name}</option>)}</select>
-            <Icono nombre="abajo" tam={18} trazo={2.4} />
-          </span>
-        </label>
-        <label class="tr-etiqueta">Llegada
-          <span class="tr-lista">
-            <select name="llegada" class="tr-campo">{zonesForPicker(ZONAS_AREA).map((z) => <option value={z.id}>{z.name}</option>)}</select>
-            <Icono nombre="abajo" tam={18} trazo={2.4} />
-          </span>
-        </label>
+        <CampoCiudad name="salida" etiqueta="Salida" />
+        <CampoCiudad name="llegada" etiqueta="Llegada" />
       </div>
+      <p data-lejos role="status" class="tr-estado"></p>
       <div class="tr-campos tr-tres">
         <label class="tr-etiqueta">Sales a las
           <input name="ida" type="time" required class="tr-campo" />
@@ -66,6 +58,7 @@ import { DAY_LABELS } from '../lib/avisos';
       </div>
       <p data-estado role="status" class="tr-estado"></p>
     </form>
+    <DialogoCiudad />
 
     <div class="int-recuadro tr-nota">
       <span class="int-icono c-movil"><Icono nombre="movil" tam={24} trazo={2} /></span>
@@ -82,6 +75,10 @@ import { DAY_LABELS } from '../lib/avisos';
 </Interior>
 <script>
   import { aCommute, guardarTrayecto, leerTrayecto, parseTrayecto, quitarTrayecto, trayectoInicial, type Trayecto } from '../lib/trayecto';
+  import { cabeTrayecto, kmTrayecto, MAX_KM } from '../lib/commute';
+  import { cercanas } from '../lib/buscador';
+  import { zoneById } from '../lib/zones';
+  import { iniciarCiudades } from '../scripts/campo-ciudad';
   import { getAlerts, saveAlerts } from '../lib/avisos';
   import { ZONE_KEY } from '../lib/zone-choice';
 
@@ -97,14 +94,46 @@ import { DAY_LABELS } from '../lib/avisos';
   const volverA = new URLSearchParams(location.search).get('volver');
   const volver = volverA && /^\/(?!\/)[\w\-/#]*$/.test(volverA) ? volverA : null;
 
+  // La llegada, entre las que caben: la propia salida y las de alrededor
+  const ciudades = iniciarCiudades(form, (name) => {
+    const salida = zoneById(campo('salida').value);
+    if (name !== 'llegada' || !salida) return undefined;
+    return { titulo: `A menos de ${MAX_KM} km de ${salida.name}`, zonas: [salida, ...cercanas(salida).filter((z) => cabeTrayecto(salida.id, z.id))] };
+  });
+  const lejos = form.querySelector<HTMLElement>('[data-lejos]')!;
+  let salidaAntes = '';
+  let llegadaAntes = '';
+
   function rellenar(t: Trayecto) {
-    campo('salida').value = t.salida;
-    campo('llegada').value = t.llegada;
+    ciudades.poner('salida', t.salida);
+    ciudades.poner('llegada', t.llegada);
+    salidaAntes = t.salida;
+    llegadaAntes = t.llegada;
+    lejos.textContent = '';
     campo('ida').value = t.ida;
     campo('vuelta').value = t.vuelta;
     campo('minutos').value = String(t.minutos);
     dias.forEach((d, i) => (d.checked = t.dias[i] === '1'));
   }
+
+  // Demasiado lejos: si ha cambiado la salida, la llegada va con ella; si ha cambiado la llegada, se queda la de antes
+  form.addEventListener('change', (e) => {
+    const cambiado = (e.target as HTMLInputElement).name;
+    if (cambiado !== 'salida' && cambiado !== 'llegada') return;
+    const [salida, llegada] = [campo('salida').value, campo('llegada').value];
+    lejos.textContent = '';
+    if (!cabeTrayecto(salida, llegada)) {
+      const nombre = (id: string) => zoneById(id)!.name;
+      const queda = cambiado === 'salida' ? salida : llegadaAntes;
+      ciudades.poner('llegada', queda);
+      // Al empezar, salida y llegada son la misma: cambiar las dos es lo normal y no hace falta explicarlo
+      if (cambiado === 'llegada' || llegada !== salidaAntes) {
+        lejos.textContent = `De ${nombre(salida)} a ${nombre(llegada)} hay ${Math.round(kmTrayecto(salida, llegada))} km en línea recta y el máximo son ${MAX_KM}: solo miramos el tiempo en la salida y en la llegada, no el de en medio. Llegada: ${nombre(queda)}.`;
+      }
+    }
+    salidaAntes = salida;
+    llegadaAntes = campo('llegada').value;
+  });
 
   const leido = leerTrayecto(get);
   if (leido.trayecto && leido.migrado) guardarTrayecto(set, leido.trayecto);
@@ -159,6 +188,6 @@ import { DAY_LABELS } from '../lib/avisos';
     quitarTrayecto(set);
     quitar.hidden = true;
     rellenar(trayectoInicial(get(ZONE_KEY)));
-    estado.textContent = 'Trayecto quitado. Las herramientas usarán tu zona de lluvia.';
+    estado.textContent = 'Trayecto quitado. Las herramientas usarán tu ciudad.';
   });
 </script>

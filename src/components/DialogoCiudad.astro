@@ -1,0 +1,11 @@
+---
+// El buscador de ciudad para los campos de CampoCiudad.astro: uno por página (src/scripts/campo-ciudad.ts).
+import Buscador from './Buscador.astro';
+---
+<dialog data-ciudades class="zonas" aria-labelledby="ciudades-titulo">
+  <div class="zonas-cabecera">
+    <h2 id="ciudades-titulo" tabindex="-1">Ciudad</h2>
+    <button type="button" data-ciudades-cerrar class="boton-enlace">Cerrar</button>
+  </div>
+  <Buscador />
+</dialog>

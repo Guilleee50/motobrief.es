@@ -178,7 +178,7 @@ test('franja: hoy desde ahora, ya terminada y pasada la medianoche', () => {
 test('parseSpan', () => {
   assert.deepEqual(parseSpan({ desde: '08:00', hasta: '16:00' }), { desde: '08:00', hasta: '16:00', zone: 'barcelona' });
   assert.deepEqual(parseSpan({ desde: '08:00', hasta: '16:00', zone: 'mataro' }), { desde: '08:00', hasta: '16:00', zone: 'mataro' });
-  assert.equal(parseSpan({ desde: '08:00', hasta: '16:00', zone: 'madrid' }), null);
+  assert.equal(parseSpan({ desde: '08:00', hasta: '16:00', zone: 'marte' }), null);
   assert.equal(parseSpan({ desde: '08:00', hasta: '08:00' }), null);
   assert.equal(parseSpan({ desde: '8:00', hasta: '16:00' }), null);
 });

@@ -166,3 +166,20 @@ input[type='date'].tr-campo::-webkit-date-and-time-value {
 }
 .tr-estado:empty { display: none; }
 .tr-nota { --fondo: var(--suave); }
+/* Elegir ciudad (CampoCiudad.astro): un botón con la pinta de los desplegables; abre el buscador */
+.tr-ciudad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.tr-ciudad span {
+  min-width: 0;
+  padding: 6px 0;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+.tr-ciudad svg { flex: none; }

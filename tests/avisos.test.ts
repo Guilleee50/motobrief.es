@@ -28,7 +28,7 @@ import {
 import { COOKIE, handler } from '../api/server.ts';
 import { keyBytes, LEAD_MINUTES, pushSupport } from '../src/lib/avisos.ts';
 import { SUMMARY_TIMES, validSummaryTime } from '../src/lib/resumen.ts';
-import type { TripStatus } from '../src/lib/commute.ts';
+import { nowInZone, type TripStatus } from '../src/lib/commute.ts';
 import type { HourStatus } from '../src/lib/rules.ts';
 
 // ---- Cifrado y VAPID ----
@@ -594,6 +594,66 @@ test('proceso: sin previsión, el resumen no se marca y se reintenta', async () 
   assert.equal(sent.length, 1);
 });
 
+test('proceso: si falla la previsión de una ciudad, los de las demás reciben su aviso', async () => {
+  const { db, token, sub } = setup();
+  saveAlert(db, token, sub, { ida: '08:00', vuelta: '18:00', minutos: 30, dias: '1111100', origen: 'soria', destino: 'soria' });
+  const r = redeem(db, createInvitation(db, 'Pau').codigo, undefined);
+  assert.ok(r.ok && r.token);
+  saveAlert(db, r.token, { ...sub, endpoint: 'https://fcm.googleapis.com/fcm/send/pau' }, { ida: '08:00', vuelta: '18:00', minutos: 30, dias: '1111100', origen: 'sevilla', destino: 'sevilla' });
+  const sent: string[] = [];
+  let falla = true;
+  const deps = {
+    db,
+    privateJwk: '',
+    loadForecast: async (zone: string) => {
+      if (zone === 'soria' && falla) throw new Error('HTTP 502');
+      return [hour('2026-12-07T08:00', { level: 'rain', rainMm: 1 })];
+    },
+    send: async (a: { endpoint: string }) => (sent.push(a.endpoint.slice(-5)), 'ok' as const),
+    now: () => '2026-12-07T07:20',
+    log: () => {},
+  };
+  await tick(deps);
+  assert.deepEqual(sent, ['d/pau']);
+  falla = false;
+  await tick(deps);
+  assert.deepEqual(sent, ['d/pau', 'marta'], 'y el que falló se reintenta');
+});
+
+test('proceso: en Canarias, avisos y resumen a su hora, también al cambiar de día', async () => {
+  const { db, token, sub } = setup();
+  saveAlert(db, token, sub, { ida: '08:00', vuelta: '18:00', minutos: 30, dias: '1111100', origen: 'telde', destino: 'las-palmas-de-gran-canaria' });
+  saveSummary(db, token, sub, { hora: '07:00', zona: 'las-palmas-de-gran-canaria', dias: '1111100' });
+  const sent: { title: string; body: string; tag: string; ttl: number }[] = [];
+  let utc = '';
+  const deps = {
+    db,
+    privateJwk: '',
+    loadForecast: async () =>
+      ['2026-12-07', '2026-12-08'].flatMap((d) => Array.from({ length: 24 }, (_, h) => hour(`${d}T${String(h).padStart(2, '0')}:00`, { level: 'rain', rainMm: 1 }))),
+    send: async (_s: unknown, payload: unknown, ttl: number) => (sent.push({ ...(payload as { title: string; body: string; tag: string }), ttl }), 'ok' as const),
+    now: (tz: string) => nowInZone(tz, new Date(utc)),
+    log: () => {},
+  };
+  // Las 7:00 y las 7:20 de la Península: allí son las 6:00 y las 6:20
+  for (utc of ['2026-12-07T06:00:00Z', '2026-12-07T06:20:00Z']) await tick(deps);
+  assert.deepEqual(sent, []);
+  utc = '2026-12-07T07:00:00Z';
+  await tick(deps);
+  assert.deepEqual(sent.map((s) => s.tag), ['resumen-2026-12-07']);
+  assert.match(sent[0].body, /Ida a las 8:00: llueve/, 'la ida de hoy aún no ha salido');
+  utc = '2026-12-07T07:20:00Z';
+  await tick(deps);
+  assert.equal(sent[1].tag, 'ida-2026-12-07');
+  assert.equal(sent[1].ttl, 40 * 60, 'caduca al salir, a las 8:00 de allí');
+  // Las 23:30 del lunes en Canarias, que en la Península ya es martes: el trayecto de las 0:10 es el del martes de allí
+  saveAlert(db, token, sub, { ida: '00:10', vuelta: '18:00', minutos: 30, dias: '1111100', origen: 'telde', destino: 'telde' });
+  utc = '2026-12-07T23:30:00Z';
+  await tick(deps);
+  assert.equal(sent.at(-1)!.tag, 'ida-2026-12-08');
+  assert.equal(sent.at(-1)!.ttl, 40 * 60);
+});
+
 test('HTTP: resumen solo con sesión, con datos válidos', async (t) => {
   const db = openDb(':memory:');
   const server = createServer(handler(db)).listen(0);
@@ -624,7 +684,7 @@ test('HTTP: resumen solo con sesión, con datos válidos', async (t) => {
   for (const bad of [
     { ...good, hora: '03:00' },
     { ...good, hora: '07:31' },
-    { ...good, zona: 'madrid' },
+    { ...good, zona: 'marte' },
     { ...good, dias: '0000000' },
     { ...good, suscripcion: { ...good.suscripcion, endpoint: 'https://evil.com/x' } },
   ]) {

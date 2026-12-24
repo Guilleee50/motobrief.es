@@ -95,6 +95,8 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones.ts';
   const trayectos = caminos.trayectos as unknown as Record<string, Punto[]>;
   const rutas = caminos.rutas as unknown as Record<string, Punto[]>;
 
+  const caminoTrayecto = trayecto && trayecto.salida !== trayecto.llegada ? caminoEntre(trayectos, trayecto.salida, trayecto.llegada) : null;
+
   interface Sitio {
     camino: readonly Punto[];
     radio: number;
@@ -110,9 +112,10 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones.ts';
     }
     if (clase === 'trayecto') {
       if (!trayecto) return null;
-      if (trayecto.salida === trayecto.llegada) return sitio(`zona:${trayecto.salida}`);
-      const camino = caminoEntre(trayectos, trayecto.salida, trayecto.llegada);
-      return camino && { camino, radio: RADIO.trayecto, de: 'de tu camino', nombre: 'tu trayecto' };
+      // Sin camino calculado (caminos.json solo tiene los de Barcelona y alrededores), cerca de la salida; fuera de Cataluña, nada
+      return caminoTrayecto
+        ? { camino: caminoTrayecto, radio: RADIO.trayecto, de: 'de tu camino', nombre: 'tu trayecto' }
+        : sitio(`zona:${trayecto.salida}`);
     }
     const z = zoneById(id);
     return z && enCataluna(id) ? { camino: [[z.lat, z.lon]], radio: RADIO.zona, de: 'del centro', nombre: z.name } : null;
@@ -122,7 +125,7 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones.ts';
   const select = $<HTMLSelectElement>('#donde');
   const guardado = leerAjustes(storage?.getItem(GASOLINA_KEY), (d) => sitio(d) !== null);
   let tipo: Tipo = guardado.tipo;
-  let donde = guardado.donde ?? (trayecto ? 'trayecto' : `zona:${(enCataluna(zonaLluvia.id) ? zonaLluvia : DEFAULT_ZONE).id}`);
+  let donde = guardado.donde ?? (sitio('trayecto') ? 'trayecto' : `zona:${(enCataluna(zonaLluvia.id) ? zonaLluvia : DEFAULT_ZONE).id}`);
   let soloAbiertas = true;
 
   let datos: Respuesta | null = null;
@@ -199,11 +202,14 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones.ts';
     pintar();
   }
 
-  $('[data-fuera]').hidden = enCataluna(zonaLluvia.id);
-  if (trayecto) {
+  $('[data-fuera]').hidden = enCataluna(zonaLluvia.id) && (!trayecto || enCataluna(trayecto.salida));
+  if (trayecto && sitio('trayecto')) {
     const opcion = $<HTMLOptionElement>('[data-trayecto]');
     opcion.hidden = opcion.disabled = false;
-    opcion.textContent = `Tu trayecto: ${rutaTrayecto(trayecto)}`;
+    const soloSalida = !caminoTrayecto && trayecto.salida !== trayecto.llegada;
+    opcion.textContent = soloSalida ? `Tu salida: ${zoneById(trayecto.salida)!.name}` : `Tu trayecto: ${rutaTrayecto(trayecto)}`;
+  }
+  if (trayecto) {
     $('[data-ruta]').textContent = `${rutaTrayecto(trayecto)} · Cambiar trayecto`;
   }
   select.value = donde;

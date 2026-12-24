@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buscarZonas, cercanas, detalle, LEJOS_KM, masCercana, sugerencias } from '../src/lib/buscador.ts';
-import { parseCommute, parseSpan } from '../src/lib/commute.ts';
+import { cabeTrayecto, parseCommute, parseSpan } from '../src/lib/commute.ts';
 import { validZone } from '../src/lib/resumen.ts';
 import { parseTrayecto, trayectoInicial } from '../src/lib/trayecto.ts';
-import { ZONES, zoneById } from '../src/lib/zones.ts';
+import { ZONAS_AREA, ZONES, zoneById } from '../src/lib/zones.ts';
 
 const ids = (t: string, n?: number) => buscarZonas(t, n).map((z) => z.id);
 
@@ -45,16 +45,33 @@ test('buscador: la más cercana a un punto, y si está lejos se sabe', () => {
   assert.equal(sugerencias(null)[0].id, 'madrid');
 });
 
-test('fuera de Barcelona y alrededores: ni trayecto, ni avisos, ni resumen (fase 2)', () => {
-  const t = { salida: 'sabadell', llegada: 'barcelona', ida: '08:00', vuelta: '18:30', minutos: 30, dias: '1111100' };
-  const c = { ida: '08:00', vuelta: '18:30', minutes: 30, from: 'sabadell', to: 'barcelona' };
-  assert.ok(parseTrayecto(t) && parseCommute(c) && validZone('sabadell') && parseSpan({ desde: '08:00', hasta: '16:00', zone: 'sabadell' }));
-  for (const id of ['sevilla', 'girona']) {
-    assert.equal(parseTrayecto({ ...t, salida: id }), null);
-    assert.equal(parseTrayecto({ ...t, llegada: id }), null);
-    assert.equal(parseCommute({ ...c, to: id }), null);
+test('trayecto, franja, avisos y resumen: en cualquier ciudad (0.44.0)', () => {
+  const t = { ida: '08:00', vuelta: '18:30', minutos: 30, dias: '1111100' };
+  const c = { ida: '08:00', vuelta: '18:30', minutes: 30 };
+  for (const { id } of ZONES) {
+    assert.ok(parseTrayecto({ ...t, salida: id, llegada: id }), id);
+    assert.ok(parseCommute({ ...c, from: id, to: id }), id);
+    assert.ok(parseSpan({ desde: '08:00', hasta: '16:00', zone: id }), id);
+    assert.ok(validZone(id), id);
+    assert.equal(trayectoInicial(id).salida, id);
+  }
+  for (const id of ['marte', '', 'toString']) {
+    assert.equal(parseTrayecto({ ...t, salida: id, llegada: 'sevilla' }), null);
+    assert.equal(parseTrayecto({ ...t, salida: 'sevilla', llegada: id }), null);
+    assert.equal(parseCommute({ ...c, from: 'sevilla', to: id }), null);
     assert.equal(parseSpan({ desde: '08:00', hasta: '16:00', zone: id }), null);
     assert.equal(validZone(id), false);
-    assert.equal(trayectoInicial(id).salida, 'barcelona', 'el formulario empieza en una que se puede elegir');
   }
+});
+
+test('trayecto: hasta 100 km, y así ninguno mezcla dos horas', () => {
+  const c = { ida: '08:00', vuelta: '18:30', minutes: 30 };
+  assert.ok(parseCommute({ ...c, from: 'getafe', to: 'madrid' }));
+  assert.equal(parseCommute({ ...c, from: 'madrid', to: 'valencia' }), null);
+  assert.equal(parseTrayecto({ salida: 'madrid', llegada: 'valencia', ida: '08:00', vuelta: '18:30', minutos: 30, dias: '1111100' }), null);
+  for (const a of ZONES) {
+    for (const b of ZONES) if (cabeTrayecto(a.id, b.id)) assert.equal(a.timezone, b.timezone, `${a.id} - ${b.id}`);
+  }
+  // Los que ya se podían poner antes de la 0.44.0 siguen valiendo
+  for (const a of ZONAS_AREA) for (const b of ZONAS_AREA) assert.ok(cabeTrayecto(a.id, b.id), `${a.id} - ${b.id}`);
 });

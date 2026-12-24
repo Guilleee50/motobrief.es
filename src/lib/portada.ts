@@ -16,7 +16,7 @@ import { spells, type HourStatus } from './rules.ts';
 import { dayOf } from './time.ts';
 import { diasRopa, respuestaRopa, type Sensibilidad } from './ropa.ts';
 import { aCommute, type Trayecto } from './trayecto.ts';
-import { enArea, enCataluna, zoneById, type Zone } from './zones.ts';
+import { enCataluna, zoneById, type Zone } from './zones.ts';
 
 export interface Respuesta {
   texto: string;
@@ -199,7 +199,7 @@ export interface Fila {
 export function filasPortada(c: {
   /** Hora de la zona */
   ahora: string;
-  /** Hora del trayecto (la de la Península), si no es la misma: con la zona en Canarias */
+  /** Hora de tu trayecto, si no es la de la zona: uno en Canarias y la otra en la Península */
   ahoraTrayecto?: string;
   porZona: PorZona | null;
   zona: Zone;
@@ -235,7 +235,7 @@ export function filasPortada(c: {
   const ruta = '/ida-y-vuelta';
   if (e.tipo === 'ok') filas.push({ id: 'ida-y-vuelta', texto: e.respuesta.texto, detalle: 'Ida y vuelta', ruta });
   else if (e.tipo === 'necesita-trayecto') {
-    filas.push({ id: 'ida-y-vuelta', texto: 'Pon tu trayecto', detalle: enArea(zona.id) ? 'Ida y vuelta' : 'Ida y vuelta, de momento cerca de Barcelona', ruta: `/trayecto?volver=${encodeURIComponent(ruta)}` });
+    filas.push({ id: 'ida-y-vuelta', texto: 'Pon tu trayecto', detalle: 'Ida y vuelta', ruta: `/trayecto?volver=${encodeURIComponent(ruta)}` });
   } else filas.push({ id: 'ida-y-vuelta', texto: 'Ida y vuelta', detalle: 'Sin datos ahora', ruta });
 
   const ropa = porZona ? respuestaRopa(diasRopa(porZona, suHora, trayecto, zona.id), frio, manana).texto : '';
