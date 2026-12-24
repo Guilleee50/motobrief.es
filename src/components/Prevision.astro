@@ -31,6 +31,12 @@ const provincias = [...new Set(ZONES.map((z) => z.provincia))].sort((a, b) => a.
     <h1 id="respuesta" data-titular class="int-titulo"><span class="hueco" aria-hidden="true"></span><span class="sr-only">Lluvia en {zone.name}</span></h1>
   </Fragment>
 
+  {home && (
+    <div data-sin-elegir class="ll-sin-elegir" hidden>
+      <p><b>Esto es Barcelona.</b> ¿Vas en moto por otro sitio?</p>
+      <button type="button" data-elige-boton>Elige tu ciudad</button>
+    </div>
+  )}
   <section class="ll-arriba" aria-labelledby="respuesta">
     <div id="verdict" data-zone={zone.id} data-home={home ? '' : undefined} class="ll-arriba">
       <p class="flex flex-col gap-2" aria-hidden="true"><span class="int-hueco"></span><span class="int-hueco w-[16em]"></span></p>
@@ -51,7 +57,6 @@ const provincias = [...new Set(ZONES.map((z) => z.provincia))].sort((a, b) => a.
     </div>
     <p data-share-status class="ll-estado-compartir" aria-live="polite"></p>
     <div id="zonas" data-zone-list class="ll-elegir" hidden>
-      <p data-sin-elegir class="ll-elegir-aviso" hidden><b>Esto es Barcelona.</b> ¿Vas en moto por otro sitio?</p>
       <Buscador />
     </div>
     {/* Enlaces de verdad, para que los buscadores encuentren la página de cada ciudad: todas en /lluvia y, en cada una, las de alrededor */}
@@ -170,8 +175,14 @@ const provincias = [...new Set(ZONES.map((z) => z.provincia))].sort((a, b) => a.
     abrirZonas(open);
     if (open && matchMedia('(pointer: fine)').matches) buscador.enfocar();
   });
-  zoneList.querySelector<HTMLElement>('[data-sin-elegir]')!.hidden = !sinElegir;
-  if (sinElegir) abrirZonas(true);
+  if (sinElegir) {
+    document.querySelector<HTMLElement>('[data-sin-elegir]')!.hidden = false;
+    document.querySelector('[data-elige-boton]')!.addEventListener('click', () => {
+      abrirZonas(true);
+      zoneList.scrollIntoView({ block: 'center' });
+      zoneList.querySelector('input')!.focus({ preventScroll: true });
+    });
+  }
 
   const titular = document.querySelector<HTMLElement>('[data-titular]')!;
   const arriba = document.getElementById('verdict')!;
