@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { readFileSync } from 'node:fs';
 import { carretera } from '../api/carretera.ts';
-import { candidatas, consulta, laPrimera, leerPeticion, leerTabla, MAX_DESTINOS, medir, minutos, tramoDe } from '../src/lib/carretera.ts';
+import { candidatas, consulta, aMano, laPrimera, leerPeticion, leerTabla, MAX_DESTINOS, medir, minutos, tramoDe } from '../src/lib/carretera.ts';
 import { buscar, type Fila, type Punto } from '../src/lib/gasolineras.ts';
 
 const AQUI: Punto = [42.6, 0.8];
@@ -41,6 +41,11 @@ test('carretera: la primera es a la que antes se llega, no la más cercana en el
   assert.equal(laPrimera(lista, por)!.marca, 'barata');
   assert.deepEqual(tramoDe(por, lista.find((g) => g.marca === 'recta')!), { km: 31, min: 42 });
   assert.equal(laPrimera([], por), null);
+  // La de 42 minutos no sale, por barata que fuera; si todas están lejos, todas
+  assert.deepEqual(aMano(lista, por).map((g) => g.marca), ['barata', 'valle']);
+  assert.equal(aMano(lista, null), lista);
+  const lejos = new Map([...por!].map(([k, t]) => [k, { ...t, min: 50 }]));
+  assert.equal(aMano(lista, lejos).length, 3);
 });
 
 test('carretera: si no se puede medir, null y sigue la línea recta', async () => {

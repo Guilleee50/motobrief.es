@@ -74,7 +74,7 @@ import CampoCiudad from '../components/CampoCiudad.astro';
   import celdas from '../data/gasolineras-celdas.json';
   import caminosRutas from '../data/caminos-rutas.json';
   import { masCercana } from '../lib/buscador';
-  import { candidatas, laPrimera, medir, minutos, tramoDe, type PorCarretera } from '../lib/carretera';
+  import { aMano, candidatas, laPrimera, MAX_MIN, medir, minutos, tramoDe, type PorCarretera } from '../lib/carretera';
   import { IMPRECISA_M, pedirCerca, precision, type Celdas } from '../lib/cerca';
   import { nowInZone } from '../lib/commute';
   import { momento } from '../lib/escena';
@@ -269,9 +269,10 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     }
     const s = actual;
     const b = buscar(datos.estaciones, s.sitios, s.radio, tipo, conHora(nowInZone(s.tz), location.search), soloAbiertas);
-    const mejor = b.lista[0];
     const esCerca = donde === 'cerca';
-    pintarDos(b.lista);
+    const elegidas = esCerca ? aMano(b.lista, porCarretera) : b.lista;
+    const mejor = elegidas[0];
+    pintarDos(elegidas);
     pintarPosicion();
     if (mejor) {
       titular.textContent = `${euros(mejor.precio)} en ${mejor.municipio}`;
@@ -286,10 +287,13 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     const cuando = offlineStatus(datos.actualizado, Date.now(), s.tz).replace(/(las? )0(\d)/, '$1$2').replace('Sin conexión · previsión', 'Precios');
     hora.textContent = vieja ? `Sin conexión · ${cuando.replace('Precios', 'precios')}` : Date.now() - datos.actualizado > VIEJOS_MS ? `${cuando}: el Ministerio no ha respondido desde entonces` : cuando;
     const vistas = Math.min(MAXIMO, b.lista.length);
-    resumen.textContent = b.lista.length
+    const aTiempo = esCerca && porCarretera && mejor && (tramoDe(porCarretera, mejor)?.min ?? Infinity) <= MAX_MIN;
+    resumen.textContent = aTiempo
+      ? `Gasolina ${tipo} a ${MAX_MIN} minutos o menos de ti${elegidas.length > MAXIMO ? `: las ${MAXIMO} más baratas` : elegidas.length === 1 ? ': 1' : `: ${elegidas.length}`}${!soloAbiertas ? '' : elegidas.length === 1 ? ' abierta' : ' abiertas'}.`
+      : b.lista.length
       ? `Gasolina ${tipo} ${s.donde}: ${vistas < b.lista.length ? `${vistas} de ${b.lista.length}` : vistas}${!soloAbiertas ? '' : b.lista.length === 1 ? ' abierta' : ' abiertas'}.`
       : '';
-    lista.replaceChildren(...b.lista.slice(0, MAXIMO).map((g) => fila(g, s.de, b.normal)));
+    lista.replaceChildren(...elegidas.slice(0, MAXIMO).map((g) => fila(g, s.de, b.normal)));
   }
 
   async function cargar() {

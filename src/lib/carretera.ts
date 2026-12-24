@@ -11,6 +11,8 @@ export const CARRETERA_API = '/api/carretera';
 export const BARATAS = 12;
 export const CERCANAS = 28;
 export const MAX_DESTINOS = BARATAS + CERCANAS;
+/** Por muy barata que sea, más lejos no compensa: en el valle de Boí, la barata estaba a 57 min por ahorrar 1,73 € */
+export const MAX_MIN = 30;
 /** Más lejos de cualquier carretera (metros), no hay camino que valga */
 export const LEJOS_M = 2000;
 
@@ -83,6 +85,13 @@ export async function medir([lat, lon]: Punto, gs: readonly Gasolinera[], pedir:
 }
 export const tramoDe = (por: PorCarretera | null, g: Gasolinera): Tramo | null => por?.get(clave(g)) ?? null;
 
+/** Con la carretera medida, las que están a MAX_MIN o menos; si no hay ninguna, todas las medidas. Sin medir, tal cual */
+export function aMano(lista: readonly Gasolinera[], por: PorCarretera | null): readonly Gasolinera[] {
+  const medidas = por ? lista.filter((g) => tramoDe(por, g)) : [];
+  if (!medidas.length) return lista;
+  const cerca = medidas.filter((g) => tramoDe(por, g)!.min <= MAX_MIN);
+  return cerca.length ? cerca : medidas;
+}
 /** A la que antes se llega: por carretera si se ha medido y, si no, en línea recta */
 export function laPrimera(lista: readonly Gasolinera[], por: PorCarretera | null): Gasolinera | null {
   const medidas = por ? lista.filter((g) => tramoDe(por, g)) : [];
