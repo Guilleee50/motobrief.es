@@ -15,7 +15,7 @@ RUN npm ci --workspace=api --omit=dev --ignore-scripts --no-audit --no-fund
 FROM node:24-alpine
 WORKDIR /app/api
 COPY --from=deps /app/node_modules /app/node_modules
-COPY api/package.json api/db.ts api/server.ts api/http.ts api/cuentas.ts api/cuenta-http.ts api/passkeys.ts api/cli.ts api/push.ts api/avisos.ts api/acierto.ts api/gasolineras.ts api/correos.ts api/topes.ts api/quedadas.ts api/quedada-avisos.ts ./
+COPY api/package.json api/db.ts api/server.ts api/http.ts api/cuentas.ts api/cuenta-http.ts api/passkeys.ts api/cli.ts api/push.ts api/avisos.ts api/acierto.ts api/estaciones-aemet.ts api/gasolineras.ts api/correos.ts api/topes.ts api/quedadas.ts api/quedada-avisos.ts ./
 COPY src/lib /app/src/lib
 # /data es el volumen de la base de datos: al crearse hereda este dueño (node, 1000)
 RUN mkdir /data && chown node:node /data

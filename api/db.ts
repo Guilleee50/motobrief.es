@@ -165,6 +165,14 @@ export function openDb(path: string): DatabaseSync {
       temp  REAL,               -- °C, la más baja
       PRIMARY KEY (zona, hora)
     );
+    -- Resumen de cada mes (0.45.0): no se borra, así queda el histórico cuando se borran las horas
+    CREATE TABLE IF NOT EXISTS acierto_meses (
+      zona  TEXT NOT NULL,
+      mes   TEXT NOT NULL,      -- 2026-12
+      plazo TEXT NOT NULL,
+      datos TEXT NOT NULL,      -- JSON con las cuentas (Score, api/acierto.ts)
+      PRIMARY KEY (zona, mes, plazo)
+    );
     -- Claves VAPID (con las que motobrief firma sus avisos)
     CREATE TABLE IF NOT EXISTS ajustes (
       clave TEXT PRIMARY KEY,

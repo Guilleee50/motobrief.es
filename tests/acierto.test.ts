@@ -2,9 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb } from '../api/db.ts';
 import {
+  AEMET_ORIGIN,
   allScores,
+  ClaveAemet,
+  closeMonths,
+  fetchAemet,
   metricsText,
   meteocatQuery,
+  parseAemet,
   parseMeteocat,
   purge,
   saveForecast,
@@ -14,6 +19,7 @@ import {
   STATIONS,
   type Measure,
 } from '../api/acierto.ts';
+import { ESTACIONES_AEMET } from '../api/estaciones-aemet.ts';
 import type { HourStatus } from '../src/lib/rules.ts';
 import { zoneById } from '../src/lib/zones.ts';
 
@@ -124,4 +130,95 @@ test('acierto: lluvia, días, rachas y frío, con la hora de al lado', () => {
   purge(db, '2028-01-20T00:00'); // más de 400 días después: fuera
   assert.equal((db.prepare('SELECT count(*) AS n FROM medidas').get() as { n: number }).n, 0);
   assert.equal((db.prepare('SELECT count(*) AS n FROM previsiones').get() as { n: number }).n, 0);
+});
+
+test('AEMET: cada ciudad existe, no se mide dos veces y ninguna estación está en blanco', () => {
+  const ids = Object.keys(ESTACIONES_AEMET);
+  assert.ok(ids.length > 100);
+  for (const z of ids) {
+    assert.ok(zoneById(z), z);
+    assert.ok(!(z in STATIONS), `${z} ya se mide con Meteocat`);
+    assert.ok(ESTACIONES_AEMET[z][0], z);
+  }
+});
+
+test('AEMET: `fint` es el final de la hora, en UTC; cada ciudad en su hora local; m/s a km/h', () => {
+  const est = { sevilla: ['S', 'S', null], telde: ['T', null, 'T'] } as const;
+  const { byZone, latest } = parseAemet(
+    [
+      { idema: 'S', fint: '2026-12-24T14:00:00+0000', prec: 0.4, vmax: 12.5, tamin: 9 },
+      { idema: 'T', fint: '2026-12-24T14:00:00+0000', prec: 0, vmax: 30, tamin: 17.2 },
+      { idema: 'T', fint: '2026-12-24T15:00:00+0000', tamin: 17 }, // sin pluviómetro esa hora
+      { idema: 'otra', fint: '2026-12-24T18:00:00+0000', prec: 9 },
+      { idema: 'S', fint: 'nada', prec: 9 },
+    ],
+    est,
+  );
+  assert.deepEqual([...byZone.get('sevilla')!], [['2026-12-24T14:00', { mm: 0.4, racha: 45, temp: null }]]);
+  assert.deepEqual([...byZone.get('telde')!], [
+    ['2026-12-24T13:00', { mm: 0, racha: null, temp: 17.2 }],
+    ['2026-12-24T14:00', { mm: null, racha: null, temp: 17 }],
+  ]);
+  assert.equal(latest, Date.UTC(2026, 11, 24, 13));
+  assert.throws(() => parseAemet({} as never), /formato/);
+});
+
+const respuesta = (cuerpo: unknown, status = 200) => new Response(JSON.stringify(cuerpo), { status });
+
+test('AEMET: la clave solo va en la primera petición y no se sigue una dirección ajena', async () => {
+  const vistas: [string, string | null][] = [];
+  const pide = (datos: string) =>
+    (async (url: string, init: RequestInit) => {
+      vistas.push([url, new Headers(init.headers).get('api_key')]);
+      return vistas.length === 1 ? respuesta({ estado: 200, datos }) : respuesta([{ idema: 'S', fint: 'x' }]);
+    }) as unknown as typeof fetch;
+  assert.equal((await fetchAemet('secreta', pide(`${AEMET_ORIGIN}/opendata/sh/abc`))).length, 1);
+  assert.deepEqual(vistas.map(([, k]) => k), ['secreta', null]);
+  vistas.length = 0;
+  await assert.rejects(fetchAemet('secreta', pide('https://example.com/abc')), (e: Error) => !e.message.includes('secreta'));
+  assert.equal(vistas.length, 1);
+});
+
+test('AEMET: distingue la clave rechazada de un fallo cualquiera', async () => {
+  const con = (r: Response) => fetchAemet('secreta', (async () => r) as unknown as typeof fetch);
+  await assert.rejects(con(respuesta({}, 401)), ClaveAemet);
+  await assert.rejects(con(respuesta({ estado: 401, descripcion: 'API key invalido' })), ClaveAemet);
+  for (const r of [respuesta({}, 429), respuesta({ estado: 429 }), respuesta({}, 500)]) {
+    await assert.rejects(con(r), (e: Error) => !(e instanceof ClaveAemet) && !e.message.includes('secreta'));
+  }
+});
+
+test('AEMET: 90 días por horas (400 donde ya se medía) y el resumen de cada mes se queda', () => {
+  const db = openDb(':memory:');
+  const lluvia = { 9: { level: 'rain', rainMm: 1 } } as const;
+  for (const zona of ['sevilla', 'sabadell']) {
+    for (const d of ['2026-12-20', '2027-01-20']) {
+      saveForecast(db, zona, 'hoy', day(d).map((s) => s.time), day(d, lluvia), 'a');
+      saveMeasures(db, new Map([[zona, new Map(day(d).map((s, h) => [s.time, { mm: h === 9 ? 1 : 0, racha: null, temp: 8 }]))]]));
+    }
+  }
+  assert.equal(closeMonths(db, '2027-01-02T00:05'), 0, 'diciembre aún puede recibir medidas');
+  assert.equal(closeMonths(db, '2027-01-03T00:05'), 2);
+  assert.equal(closeMonths(db, '2027-01-04T00:05'), 0, 'una vez');
+  const mes = db.prepare("SELECT mes, datos FROM acierto_meses WHERE zona = 'sevilla'").get() as { mes: string; datos: string };
+  assert.equal(mes.mes, '2026-12');
+  const datos = JSON.parse(mes.datos);
+  assert.deepEqual([datos.horas, datos.lluviaHoras, datos.lluviaDetectadas], [24, 1, 1], 'solo ese mes');
+
+  purge(db, '2027-04-01T00:05');
+  const quedan = (z: string) => (db.prepare('SELECT count(*) n FROM previsiones WHERE zona = ?').get(z) as { n: number }).n;
+  assert.deepEqual([quedan('sevilla'), quedan('sabadell')], [24, 48]);
+  assert.equal((db.prepare('SELECT count(*) n FROM acierto_meses').get() as { n: number }).n, 2);
+});
+
+test('AEMET: sus métricas van aparte y, sin clave, no salen', () => {
+  const db = openDb(':memory:');
+  const st = { lastForecastSaved: null, latestMeasured: null, meteocatErrors: 0, forecastErrors: 0 };
+  const scores = allScores(db, '2026-12-24T10:00', ['sabadell', 'sevilla']);
+  const sin = metricsText(scores, st);
+  assert.ok(!sin.includes('sevilla') && !sin.includes('aemet'));
+  const con = metricsText(scores, { ...st, aemetClaveValida: false, aemetLatest: 5, aemetErrors: 1 });
+  assert.match(con, /motobrief_acierto_aemet_horas\{zona="sevilla",plazo="hoy"\} 0/);
+  assert.ok(!/motobrief_acierto_horas\{zona="sevilla"/.test(con) && !/aemet_horas\{zona="sabadell"/.test(con));
+  assert.match(con, /motobrief_acierto_aemet_clave_valida 0/);
 });
