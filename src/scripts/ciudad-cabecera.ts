@@ -6,7 +6,7 @@
 import { abrirCiudad } from './dialogo-ciudad';
 import { contextoGuardado } from './hoy';
 import { rutaTrayecto } from '../lib/portada';
-import { DEFAULT_ZONE, enCataluna, zoneById, zonePath, type Zone } from '../lib/zones';
+import { zoneById, zonePath, type Zone } from '../lib/zones';
 import { guardarZona, paisajeDe } from '../lib/zone-choice';
 import { GASOLINA_KEY, leerAjustes } from '../lib/gasolineras';
 import { parseSpan } from '../lib/commute';
@@ -66,8 +66,7 @@ function ponerEnHerramientas(z: Zone): void {
   }
   if (location.pathname.startsWith('/gasolineras')) {
     const { tipo } = leerAjustes(localStorage.getItem(GASOLINA_KEY), () => true);
-    // Fuera de Cataluña no hay precios: la página lo dice y enseña los de Barcelona
-    localStorage.setItem(GASOLINA_KEY, JSON.stringify({ tipo, donde: `zona:${(enCataluna(z.id) ? z : DEFAULT_ZONE).id}` }));
+    localStorage.setItem(GASOLINA_KEY, JSON.stringify({ tipo, donde: `zona:${z.id}` }));
   }
 }
 function json(s: string | null): unknown {

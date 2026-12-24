@@ -50,9 +50,9 @@ test('nginx: la ubicación, solo para nuestra página', () => {
 });
 
 test('nginx: los precios de las gasolineras, sin pasar nada del visitante', () => {
-  const b = nginx.match(/location = \/api\/gasolineras \{([\s\S]*?)\n    \}/);
+  const b = nginx.match(/location ~ \^\/api\/\(gasolineras\(\/\[0-9\]\[0-9\]\)\?\)\$ \{([\s\S]*?)\n    \}/);
   assert.ok(b, 'falta la location de /api/gasolineras');
-  for (const x of ['limit_except GET { deny all; }', 'set $gasolineras motobrief-gasolineras:8081;', 'proxy_pass http://$gasolineras/gasolineras;', 'proxy_pass_request_headers off;', 'proxy_pass_request_body off;', 'proxy_cache_key $uri;']) {
+  for (const x of ['limit_except GET { deny all; }', 'set $gasolineras motobrief-gasolineras:8081;', 'proxy_pass http://$gasolineras/$1;', 'proxy_pass_request_headers off;', 'proxy_pass_request_body off;', 'proxy_cache_key $uri;']) {
     assert.ok(b[1].includes(x), x);
   }
   assert.equal(GASOLINERAS_API, '/api/gasolineras');

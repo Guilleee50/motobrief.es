@@ -7,6 +7,13 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.46.0 — 2026-12-24
+
+- **Gasolineras, en toda España**: la más barata abierta ahora cerca de cualquiera de las 157 ciudades, que ahora se eligen con el buscador, y en tu trayecto. Los horarios, con la hora de cada sitio: en Canarias, la de allí.
+- **En tu trayecto**: si la salida y la llegada están a 30 km o menos en línea recta, por el camino, como hasta ahora en Barcelona y alrededores (allí, también a más). Si están más lejos, a menos de 5 km de la salida o de la llegada, y cada gasolinera dice de cuál.
+- Los precios se piden por provincias: el servidor sabe cuál miras, pero no tu trayecto ni en qué parte buscas. Lo explicamos en Cómo funciona. A cambio, se gastan menos datos.
+- Las rutas del finde siguen siendo las de Cataluña.
+
 ## 0.45.0 — 2026-12-24
 
 - **Cuánto acierta en cada ciudad**: hemos comparado un año de previsiones con lo que midieron las estaciones de AEMET (y las de Meteocat alrededor de Barcelona) en 138 ciudades. Cada una lo dice en su página, también donde sale peor, y en Cómo funciona está la tabla con todas.
