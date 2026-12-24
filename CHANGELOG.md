@@ -7,6 +7,10 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.43.1 — 2026-12-24
+
+- Al abrir el selector de ciudad en el móvil, «Cerrar» ya no sale con un recuadro naranja.
+
 ## 0.43.0 — 2026-12-24
 
 - **Toda España**: la lluvia, las rachas y el frío hora a hora en **157 ciudades**: todas las capitales de provincia, Ceuta, Melilla y las de más de 50.000 habitantes, cada una con su página. En Canarias, con su hora.

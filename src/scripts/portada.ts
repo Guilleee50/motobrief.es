@@ -200,9 +200,10 @@ export function iniciarPortada(): void {
   function abrir() {
     buscador.preparar(sinElegir ? null : zona);
     dialogo.showModal();
-    // Con el dedo, sin foco en el campo: el teclado taparía «Usar mi ubicación» y las sugerencias
+    // Con el dedo, sin foco en el campo: el teclado taparía «Usar mi ubicación» y las sugerencias.
+    // Al título y no a «Cerrar»: Safari marcaría el botón como si se usara el teclado
     if (matchMedia('(pointer: fine)').matches) buscador.enfocar();
-    else $('[data-zonas-cerrar]').focus();
+    else $('#zonas-titulo').focus();
   }
   $('[data-zona]').addEventListener('click', abrir);
   $('[data-elige-boton]').addEventListener('click', abrir);
