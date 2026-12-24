@@ -1,7 +1,8 @@
 ---
 // «Gasolineras» (0.33.0): la más barata en tu trayecto, cerca de ti, de una ciudad o en una ruta del finde, con
 // los precios oficiales. La lógica, en src/lib/gasolineras.ts. Se busca en el navegador: el servidor
-// manda la provincia entera y no sabe en qué parte miras. Tu ubicación (0.47.0, src/lib/cerca.ts) tampoco sale de aquí.
+// manda la provincia entera y no sabe en qué parte miras. Tu ubicación (0.47.0, src/lib/cerca.ts)
+// solo sale para medir por carretera (0.48.0, src/lib/carretera.ts), y no se guarda.
 import '../styles/lluvia.css';
 import '../styles/ida-vuelta.css';
 import '../styles/trayecto.css';
@@ -61,7 +62,7 @@ import CampoCiudad from '../components/CampoCiudad.astro';
   <a href="/trayecto?volver=/gasolineras" class="iv-cambiar"><Icono nombre="trayecto" tam={18} /><span data-ruta>Pon tu trayecto</span></a>
 
   <Fragment slot="fuentes">
-    Precios sin descuentos ni tarjetas. La distancia es en línea recta: el desvío puede ser mayor y, en autopista, la gasolinera puede
+    Precios sin descuentos ni tarjetas. La distancia es en línea recta, salvo en «Cerca de mí», que es por carretera y sin tráfico: el desvío puede ser mayor y, en autopista, la gasolinera puede
     estar en el otro sentido. En festivos el horario puede cambiar. En los trayectos largos solo miramos cerca de la salida y de la llegada. «Precio normal»: el del medio de todas las de ese sitio.
     Precios, horarios y direcciones: <a href="https://geoportalgasolineras.es/" rel="noopener">Geoportal de Gasolineras</a>, del Ministerio
     para la Transición Ecológica, resumidos por diademoto. Trayectos, © colaboradores de
@@ -73,7 +74,8 @@ import CampoCiudad from '../components/CampoCiudad.astro';
   import celdas from '../data/gasolineras-celdas.json';
   import caminosRutas from '../data/caminos-rutas.json';
   import { masCercana } from '../lib/buscador';
-  import { IMPRECISA_M, masCerca, pedirCerca, precision, type Celdas } from '../lib/cerca';
+  import { candidatas, laPrimera, medir, minutos, tramoDe, type PorCarretera } from '../lib/carretera';
+  import { IMPRECISA_M, pedirCerca, precision, type Celdas } from '../lib/cerca';
   import { nowInZone } from '../lib/commute';
   import { momento } from '../lib/escena';
   import {
@@ -159,23 +161,33 @@ import CampoCiudad from '../components/CampoCiudad.astro';
   let actual: Sitio | null = null;
   /** Cada cambio de sitio es una petición nueva: la que llegue tarde no pisa a la última */
   let turno = 0;
-  /** Dónde estás: solo aquí, mientras la página está abierta. Nunca se guarda ni se manda */
+  /** Dónde estás: solo mientras la página está abierta. Nunca se guarda; se manda solo para medir por carretera */
   let posicion: { punto: Punto; metros: number; el: number } | null = null;
   let ubicando = false;
+  /** Lo medido por carretera desde `posicion`; null: solo hay línea recta */
+  let porCarretera: PorCarretera | null = null;
   let faltan = false;
   let deCopia = false;
   let pedidoEl = 0;
   let falla = false;
 
+  /** «a 9,8 km (14 min) de ti» o, sin medir, «a 6,1 km de ti en línea recta» */
+  function aCuanto(g: Gasolinera, de: string): string {
+    const t = donde === 'cerca' ? tramoDe(porCarretera, g) : null;
+    if (t) return `a ${lejos(t.km)} (${minutos(t.min)}) ${de}`;
+    return `a ${lejos(g.km)} ${de}${donde === 'cerca' ? ' en línea recta' : ''}`;
+  }
   function tarjeta(titulo: string, g: Gasolinera, nota: string): HTMLElement {
     const li = el('li', 'ga-tarjeta');
+    const t = tramoDe(porCarretera, g);
     const ir = el('a', 'int-boton int-boton-oscuro', 'Ir con Google Maps');
     ir.href = enMapa(g);
     ir.rel = 'noopener noreferrer';
     ir.setAttribute('aria-label', `Ir con Google Maps a ${g.marca}, ${g.direccion}`);
     li.append(
       el('h2', 'ga-tarjeta-titulo', titulo),
-      el('p', 'ga-tarjeta-precio', sinCorte(`${euros(g.precio)} · a ${lejos(g.km)}`)),
+      el('p', 'ga-tarjeta-precio', sinCorte([euros(g.precio), t ? minutos(t.min) : `a ${lejos(g.km)}`].join(' · '))),
+      el('p', 'ga-dato', t ? `A ${lejos(t.km)} por carretera, sin contar el tráfico` : 'En línea recta: por carretera, más'),
       el('p', 'ga-marca', g.marca),
       el('p', 'ga-dato', [g.direccion, g.municipio].filter(Boolean).join(', ')),
       el('p', 'ga-dato', [`${g.apertura.texto}.`, nota].filter(Boolean).join(' ')),
@@ -185,7 +197,7 @@ import CampoCiudad from '../components/CampoCiudad.astro';
   }
   /** La más barata y la más cercana, para elegir; si es la misma, una */
   function pintarDos(lista: readonly Gasolinera[]) {
-    const [barata, cerca] = [lista[0], masCerca(lista)];
+    const [barata, cerca] = [lista[0], laPrimera(lista, porCarretera)];
     const dos = $('[data-dos]');
     dos.hidden = donde !== 'cerca' || !barata;
     if (dos.hidden || !cerca) return dos.replaceChildren();
@@ -196,6 +208,7 @@ import CampoCiudad from '../components/CampoCiudad.astro';
       tarjeta('La más cercana', cerca, ''),
     );
   }
+  const AVISO = 'Al tocarlo, tu posición va a nuestro servidor para medir por carretera. No la guardamos.';
   function pintarPosicion(aviso = '') {
     const esCerca = donde === 'cerca';
     const boton = $<HTMLButtonElement>('[data-ubicar]');
@@ -209,8 +222,10 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     const hora = posicion ? nowInZone(actual?.tz ?? DEFAULT_ZONE.timezone, new Date(posicion.el)).slice(11, 16).replace(/^0/, '') : '';
     $('[data-posicion]').textContent =
       aviso ||
-      (!esCerca || ubicando || !posicion
+      (ubicando
         ? ''
+        : !esCerca || !posicion
+        ? AVISO
         : posicion.metros > IMPRECISA_M
           ? `Tu móvil solo nos da una ubicación aproximada (a unos ${precision(posicion.metros)}): las distancias pueden fallar.`
           : `Desde donde estabas a las ${hora}. Si te has movido, actualízala.`);
@@ -226,7 +241,7 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     textos.append(
       el('p', 'ga-marca', g.marca),
       el('p', 'ga-dato', [g.direccion, g.municipio].filter(Boolean).join(', ')),
-      el('p', 'ga-dato', sinCorte(`${g.apertura.texto} · a ${lejos(g.km)} ${de[g.cual]}`)),
+      el('p', 'ga-dato', sinCorte(`${g.apertura.texto} · ${aCuanto(g, de[g.cual])}`)),
       ir,
     );
     const precio = el('p', 'ga-precio', euros(g.precio));
@@ -303,7 +318,12 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     try {
       const c = await pedirCerca(punto, { tipo, ahora: conHora(nowInZone(tz), location.search), soloAbiertas }, celdas as Celdas, pedirGasolineras);
       if (mio !== turno) return;
-      actual = { sitios: [[punto]], radio: c.radio, de: ['de ti'], donde: `a menos de ${c.radio} km de ti`, provincias: [], tz };
+      // Si el calculador falla o tarda, se queda la línea recta
+      const lista = c.datos ? buscar(c.datos.estaciones, [[punto]], c.radio, tipo, conHora(nowInZone(tz), location.search), soloAbiertas).lista : [];
+      const medidas = navigator.onLine ? await medir(punto, candidatas(lista)) : null;
+      if (mio !== turno) return;
+      porCarretera = medidas;
+      actual = { sitios: [[punto]], radio: c.radio, de: ['de ti'], donde: `a menos de ${c.radio} km de ti en línea recta`, provincias: [], tz };
       datos = c.datos ?? { actualizado: Date.now(), estaciones: [] };
       [deCopia, falla, faltan] = [c.datos?.deCopia ?? false, false, c.faltan];
     } catch (err) {
@@ -349,14 +369,14 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     pintar();
     pintarPosicion();
     $('[data-titular]').textContent = '¿Dónde estás?';
-    $('[data-detalle]').textContent = 'Toca «Cerca de mí» y buscamos la más barata y la más cercana abiertas ahora. Tu ubicación no sale de tu móvil.';
+    $('[data-detalle]').textContent = 'Toca «Cerca de mí» y buscamos la más barata y la más cercana abiertas ahora. Los kilómetros, por carretera.';
     for (const x of ['hora', 'resumen']) $(`[data-${x}]`).textContent = '';
     $('[data-lista]').replaceChildren();
   }
 
   /** Otro sitio: lo de antes ya no vale (si no llega lo nuevo, mejor decirlo que enseñar otra ciudad) */
   function cambiarSitio() {
-    datos = actual = null;
+    datos = actual = porCarretera = null;
     falla = faltan = false;
     pintarDos([]);
     pintarPosicion();
@@ -411,6 +431,7 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     else pintar();
   });
 
+  pintarPosicion();
   pintar();
   if (donde === 'cerca') sinPosicion();
   else cargar();

@@ -5,7 +5,7 @@
  * provincias (src/lib/gasolineras.ts; la mayor, unos 80 KB) y los tiene en memoria para nginx en
  * /gasolineras/NN (NN: la provincia, con el código del INE; puerto 8081, solo en la red interna). No guarda
  * nada, no usa la base de datos y de quien visita solo sabe qué provincia pide. Lo único que sale a
- * Internet: ORIGEN.
+ * Internet: ORIGEN. También atiende /carretera (carretera.ts), que recibe una posición y la olvida.
  *
  * /gasolineras a secas da Cataluña entera, como hasta la 0.45.0: para las páginas viejas que sigan abiertas o
  * guardadas en algún móvil.
@@ -15,6 +15,7 @@
  */
 import { createServer } from 'node:http';
 import { gzipSync } from 'node:zlib';
+import { carretera } from './carretera.ts';
 import { conVecinas, juntar, resumir, type Fila, type Respuesta } from '../src/lib/gasolineras.ts';
 
 /** La dirección de antes (sedeaplicaciones.minetur.gob.es) da 503 (2026-12-22) */
@@ -102,6 +103,10 @@ if (import.meta.main) {
       const zip = /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''));
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', ...(zip ? { 'Content-Encoding': 'gzip' } : {}) });
       return res.end(zip ? cuerpo.gzip : cuerpo.json);
+    }
+    if (req.method === 'POST' && req.url === '/carretera') {
+      carretera(req, res).catch(() => res.destroy()); // se ha cortado a medias
+      return;
     }
     if (req.method === 'GET' && req.url === '/salud') {
       res.writeHead(Date.now() - ultima < VIEJO_MS ? 200 : 503);

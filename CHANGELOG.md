@@ -7,6 +7,12 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.48.0 — 2026-12-24
+
+- **Cerca de mí, por carretera**: en Gasolineras, los kilómetros y los minutos son los de verdad y no en línea recta. «La más cercana» es a la que antes llegas: en montaña, la de tu valle y no la del otro lado.
+- Sin contar el tráfico, y sin saber hacia dónde vas. Sin cobertura, o si el cálculo falla, vuelve la línea recta y lo decimos.
+- **Para medirlo, tu posición va a nuestro servidor** al tocar el botón. Ni la guardamos ni la apuntamos, y no pasa por ningún servicio de mapas ajeno. Lo explicamos en Cómo funciona.
+
 ## 0.47.0 — 2026-12-24
 
 - **Gasolineras cerca de mí**: toca el botón y te decimos la más barata y la más cercana abiertas ahora desde donde estás, con cuánto te ahorras yendo a la barata. Funciona en cualquier punto de España, no solo en las 157 ciudades.
