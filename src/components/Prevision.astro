@@ -8,6 +8,7 @@
 import '../styles/lluvia.css';
 import Interior from '../layouts/Interior.astro';
 import Icono from './interfaz/Icono.astro';
+import { fraseAcierto } from '../lib/acierto';
 import { cercanas } from '../lib/buscador';
 import { zonePath, zonesForPicker, ZONES, type Zone } from '../lib/zones';
 import { TIEMPO } from '../scripts/dibujos';
@@ -52,6 +53,7 @@ const provincias = [...new Set(ZONES.map((z) => z.provincia))].sort((a, b) => a.
       <button data-share type="button" class="int-boton int-boton-oscuro"><Icono nombre="compartir" tam={16} />Compartir</button>
     </div>
     <p data-share-status class="ll-estado-compartir" aria-live="polite"></p>
+    <p class="int-gris"><span data-acierto>{fraseAcierto(zone.id)}</span> <a class="int-enlace" href="/como-funciona#acierto">Cómo lo medimos</a></p>
     {/* Enlaces de verdad, para que los buscadores encuentren la página de cada ciudad: todas en /lluvia y, en cada una, las de alrededor */}
     {home ? (
       <details class="ll-todas">
@@ -98,6 +100,7 @@ const provincias = [...new Set(ZONES.map((z) => z.provincia))].sort((a, b) => a.
 </Interior>
 
 <script>
+  import { fraseAcierto } from '../lib/acierto';
   import { fetchForecast } from '../lib/api';
   import { nowInZone } from '../lib/commute';
   import { escena, momento } from '../lib/escena';
@@ -148,7 +151,10 @@ const provincias = [...new Set(ZONES.map((z) => z.provincia))].sort((a, b) => a.
   /** En /lluvia, sin ciudad elegida: sale Barcelona y se le ofrece elegir */
   const sinElegir = home && !zonaPropia(get);
   document.querySelectorAll('[data-zone-name]').forEach((el) => (el.textContent = zone.name));
-  if (zone.id !== main.dataset.zone) document.title = `¿Llueve en ${zone.name}? — diademoto`;
+  if (zone.id !== main.dataset.zone) {
+    document.title = `¿Llueve en ${zone.name}? — diademoto`;
+    document.querySelector('[data-acierto]')!.textContent = fraseAcierto(zone.id);
+  }
 
   if (sinElegir) {
     document.querySelector<HTMLElement>('[data-sin-elegir]')!.hidden = false;

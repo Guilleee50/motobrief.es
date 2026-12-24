@@ -93,7 +93,7 @@ import CampoCiudad from '../../components/CampoCiudad.astro';
     type SummarySettings,
   } from '../../lib/resumen';
   import { zonaPropia } from '../../lib/zone-choice';
-  import { enArea } from '../../lib/zones';
+  import { medidaDe } from '../../lib/acierto';
   import { iniciarCiudades } from '../../scripts/campo-ciudad';
 
   const KEY = 'mb-resumen';
@@ -122,7 +122,7 @@ import CampoCiudad from '../../components/CampoCiudad.astro';
   function show(s: SummarySettings) {
     hora.value = s.hora;
     ciudades.poner('zona', s.zona);
-    sinMedir.hidden = enArea(s.zona);
+    sinMedir.hidden = !!medidaDe(s.zona);
     dayInputs.forEach((d, i) => (d.checked = s.dias[i] === '1'));
   }
   function setActive(on: boolean, text: string) {
@@ -159,7 +159,7 @@ import CampoCiudad from '../../components/CampoCiudad.astro';
   }
 
   box.addEventListener('change', () => {
-    sinMedir.hidden = enArea(zona.value);
+    sinMedir.hidden = !!medidaDe(zona.value);
     if (validDays(days())) localStorage.setItem(KEY, JSON.stringify(settings()));
     if (!active || !subscription) return;
     clearTimeout(syncTimer);

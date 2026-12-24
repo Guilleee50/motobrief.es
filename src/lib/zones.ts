@@ -58,7 +58,7 @@ const AREA: (Pick<Zone, 'id' | 'name' | 'lat' | 'lon' | 'hab' | 'gusts'> & { ine
 ];
 
 /**
- * Las 17 de Barcelona y alrededores: las únicas con el acierto medido, con camino entre ellas para Gasolineras
+ * Las 17 de Barcelona y alrededores: las únicas con camino entre ellas para Gasolineras
  * (caminos.json), con caché de 15 min y con el paisaje de Collserola. Lo demás funciona en todas (0.44.0).
  */
 export const ZONAS_AREA: readonly Zone[] = AREA.map(({ ine, ...z }) => ({ ...z, timezone: MADRID, provincia: PROVINCIAS[ine.slice(0, 2)], arome: true }));

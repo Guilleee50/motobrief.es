@@ -13,8 +13,11 @@ import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
 import type { NombreIcono } from '../components/interfaz/iconos';
 import { THRESHOLDS } from '../lib/rules';
+import { ESTACIONES_AEMET } from '../../api/estaciones-aemet';
 import { ZONAS_AREA, ZONES } from '../lib/zones';
 import acierto from '../data/acierto-dias.json';
+import porCiudad from '../data/acierto-ciudades.json';
+import { medidaDe, POCOS_DIAS } from '../lib/acierto';
 
 const t = THRESHOLDS;
 const windy = ZONAS_AREA.filter((z) => z.gusts);
@@ -31,6 +34,15 @@ const sinAviso = dias.filter((d) => !d.aviso).length;
 const conAviso = dias.length - sinAviso;
 // Primero los que tuvieron aviso: así los vacíos se ven juntos al final
 const puntos = [...dias].sort((a, b) => Number(b.aviso) - Number(a.aviso));
+
+// El resto de España, por días (tools/comparar-espana.py)
+const medidas = Object.values(porCiudad.ciudades);
+const suma = (k: 'lluvia' | 'avisados' | 'avisosLluvia' | 'enSeco') => medidas.reduce((n, m) => n + m[k], 0);
+const deCada100 = (a: number, b: number) => Math.round((100 * a) / b);
+const tabla = ZONES.filter((z) => z.id in porCiudad.ciudades)
+  .map((z) => ({ name: z.name, pocos: medidaDe(z.id)!.lluvia < POCOS_DIAS, ...medidaDe(z.id)! }))
+  .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+const sinMedir = new Intl.ListFormat('es', { type: 'conjunction' }).format(ZONES.filter((z) => !medidaDe(z.id)).map((z) => z.name).sort((a, b) => a.localeCompare(b, 'es')));
 
 const RESPUESTAS: { icono: NombreIcono; tono: string; titulo: string }[] = [
   { icono: 'gota', tono: 'lluvia', titulo: 'Lluvia' },
@@ -110,7 +122,7 @@ const INDICE = [
 
       <section aria-labelledby="acierto" class="cf-seccion">
         <h2 id="acierto">Cuánto acierta</h2>
-        <p><strong>Medido en Barcelona.</strong> En las demás ciudades puede acertar más o menos; aún no lo sabemos.</p>
+        <h3 class="cf-grupo">En Barcelona, hora a hora</h3>
         <div class="cf-puntos-caja">
           <div>
             <p class="cf-puntos-titulo">Avisó en {conAviso} de los {dias.length} días con lluvia</p>
@@ -139,11 +151,46 @@ const INDICE = [
           de lluvia al año, frente a 9. Vuelve a mirarla por la mañana. Medido en Barcelona de diciembre de 2025
           a noviembre de 2026, con los pluviómetros de Meteocat en el Raval y en Zona Universitària.
         </p>
+
+        <h3 class="cf-grupo">En el resto de España, día a día</h3>
+        <p>
+          En <strong>{medidas.length} ciudades</strong>, de cada 100 días con lluvia avisó en <strong>{deCada100(suma('avisados'), suma('lluvia'))}</strong>.
+          Y de cada 100 días en que dijo «Lluvia», en {deCada100(suma('enSeco'), suma('avisosLluvia'))} no se midió lluvia.
+        </p>
+        <p class="int-gris">
+          <strong class="cf-tinta">No se puede comparar con lo de Barcelona</strong>: aquí basta con que avisara a alguna hora del día, y acertar el
+          día es más fácil que acertar la hora. Es la previsión de unas horas antes; la de la víspera falla más.
+        </p>
+        <details class="cf-plegable">
+          <summary>Ciudad por ciudad<Icono nombre="abajo" tam={16} trazo={2.4} /></summary>
+          <div class="cf-plegable-dentro">
+            <table class="cf-tabla">
+              <caption class="sr-only">Días con lluvia en un año y en cuántos avisó, por ciudad</caption>
+              <thead><tr><th scope="col">Ciudad</th><th scope="col">Avisó en</th><th scope="col">«Lluvia» sin llover</th></tr></thead>
+              <tbody>
+                {tabla.map((c) => (
+                  <tr>
+                    <th scope="row">{c.name}{c.pocos && ' *'}</th>
+                    <td>{c.avisados} de {c.lluvia}</td>
+                    <td>{c.enSeco} {c.enSeco === 1 ? 'día' : 'días'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p class="int-gris">* Llovió menos de {POCOS_DIAS} días en todo el año: son pocos para saber cuánto acierta.</p>
+            <p class="int-gris"><strong class="cf-tinta">Sin medir</strong>, por no tener cerca una estación con datos: {sinMedir}.</p>
+          </div>
+        </details>
         <details class="cf-plegable">
           <summary>Cómo lo medimos<Icono nombre="abajo" tam={16} trazo={2.4} /></summary>
           <div class="cf-plegable-dentro">
             <p class="int-gris">
-              Cuenta como acierto que la lluvia llegue como mucho una hora antes o después de lo avisado.
+              En Barcelona cuenta como acierto que la lluvia llegue como mucho una hora antes o después de lo avisado.
+            </p>
+            <p class="int-gris">
+              En el resto, de diciembre de 2025 a noviembre de 2026, con los resúmenes diarios de AEMET (en los
+              alrededores de Barcelona, con Meteocat) de la estación más cercana, a 10 km como mucho. Día con lluvia es
+              el que deja 1 mm o más, de 7 a 7 h (UTC), y cuenta como aviso tanto «Lluvia» como «Puede llover».
             </p>
             <p class="int-gris">
               En los valles (Sabadell, Mollet, Granollers, Martorell), la previsión da las mañanas frías entre
@@ -151,7 +198,7 @@ const INDICE = [
             </p>
             <p class="int-gris">
               Desde diciembre de 2026, diademoto guarda cada día lo que enseñó y lo compara con lo que
-              midió Meteocat en 11 zonas, para ver si sigue acertando. Los scripts con los que se midió
+              midió Meteocat en 11 zonas y, desde la versión 0.45.0, AEMET en otras {Object.keys(ESTACIONES_AEMET).length}, hora a hora, para ver si sigue acertando. Los scripts con los que se midió
               todo son públicos, en
               <a class="int-enlace" href={`${repo}/tree/main/tools`} rel="noopener">GitHub</a>
               (por ejemplo, <a class="int-enlace" href={tool('umbrales-probabilidad.py')} rel="noopener">el de la lluvia</a>).
@@ -187,7 +234,8 @@ const INDICE = [
           <li>
             Para comprobar cuánto acierta: las estaciones de
             <a class="int-enlace" href="https://www.meteo.cat/" rel="noopener">Meteocat</a>, con los datos
-            abiertos de la Generalitat.
+            abiertos de la Generalitat, y las de <a class="int-enlace" href="https://www.aemet.es/" rel="noopener">AEMET</a>. Las cifras
+            por ciudad son información elaborada utilizando, entre otras, la obtenida de la Agencia Estatal de Meteorología.
           </li>
           <li>
             <strong class="cf-tinta">Precios de Gasolineras</strong>: los oficiales del

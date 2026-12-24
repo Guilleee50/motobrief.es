@@ -181,6 +181,15 @@
   padding-bottom: 18px;
 }
 
+.cf-tabla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.cf-tabla th,
+.cf-tabla td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--color-raya); text-align: left; vertical-align: top; }
+.cf-tabla thead th { color: var(--color-gris); font-size: 14px; font-weight: 500; }
+.cf-tabla tbody th { font-weight: 500; }
+.cf-tabla td:last-child,
+.cf-tabla th:last-child { padding-right: 0; }
+.cf-tabla td { white-space: nowrap; }
+
 .cf-puntos-lista {
   display: flex;
   flex-direction: column;
