@@ -368,6 +368,8 @@ body.portada {
   font-size: 20px;
   font-weight: 600;
 }
+/* Recibe el foco al abrir (portada.ts), pero no es un botón: sin marca */
+.zonas-cabecera h2:focus { outline: none; }
 .zonas .bz { --bz-lado: 20px; padding-bottom: 6px; }
 .zonas-trayecto { border-top: 1px solid var(--color-raya); }
 
