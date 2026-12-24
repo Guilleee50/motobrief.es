@@ -146,9 +146,10 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   import { whoAmI } from '../lib/beta';
   import { offlineStatus, theClock } from '../lib/offline';
   import { DEFAULT_ZONE, enArea, horarioDe, zoneById } from '../lib/zones';
-  import { zonaPropia } from '../lib/zone-choice';
+  import { paisajeDe } from '../lib/zone-choice';
+  import { contextoGuardado } from '../scripts/hoy';
   import { iniciarCiudades } from '../scripts/campo-ciudad';
-  import { aCommute, guardarTrayecto, leerTrayecto, type Trayecto } from '../lib/trayecto';
+  import { aCommute, guardarTrayecto } from '../lib/trayecto';
   import { conHora, esNoche, respuestaIdaVuelta, rutaTrayecto, textoTrayecto } from '../lib/portada';
   import { escena, momento } from '../lib/escena';
   import { sol } from '../lib/sol';
@@ -189,11 +190,9 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   const set = (k: string, v: string) => storage?.setItem(k, v);
 
   // «Tu trayecto» (src/lib/trayecto.ts; la primera vez sale de lo que guardaba esta página)
-  const leido = leerTrayecto(get);
-  if (leido.trayecto && leido.migrado) guardarTrayecto(set, leido.trayecto);
-  const trayecto: Trayecto | null = leido.trayecto;
+  const { trayecto, zonaLluvia } = contextoGuardado();
   const commute = (): Commute | null => (trayecto ? aCommute(trayecto) : null);
-  const home = (zonaPropia(get) ?? DEFAULT_ZONE).id;
+  const home = zonaLluvia.id;
   const ciudades = iniciarCiudades(form);
 
   function load<T>(key: string, parse: (raw: unknown) => T | null, fallback: T): T {
@@ -231,12 +230,14 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   function pintarCielo() {
     const id = trayecto?.salida ?? span()?.zone ?? home;
     const ahora = ahoraEn(id);
-    let paleta: string = momento(ahora.slice(11, 16), sol(ahora.slice(0, 10), zoneById(id) ?? DEFAULT_ZONE));
+    const ciudad = zoneById(id) ?? DEFAULT_ZONE;
+    document.documentElement.dataset.paisaje = paisajeDe(ciudad);
+    let paleta: string = momento(ahora.slice(11, 16), sol(ahora.slice(0, 10), ciudad));
     const horas = statuses.get(id);
     dibujo.hidden = true;
     if (horas) {
       try {
-        const e = escena(horas, zoneById(id) ?? DEFAULT_ZONE, ahora);
+        const e = escena(horas, ciudad, ahora);
         paleta = e.paleta;
         if (dibujo.getAttribute('src') !== TIEMPO[e.dibujo]) dibujo.src = TIEMPO[e.dibujo];
         dibujo.hidden = false;

@@ -78,6 +78,7 @@ import { DAY_LABELS } from '../lib/avisos';
   import { cabeTrayecto, kmTrayecto, MAX_KM } from '../lib/commute';
   import { cercanas } from '../lib/buscador';
   import { zoneById } from '../lib/zones';
+  import { contextoGuardado } from '../scripts/hoy';
   import { iniciarCiudades } from '../scripts/campo-ciudad';
   import { getAlerts, saveAlerts } from '../lib/avisos';
   import { ZONE_KEY } from '../lib/zone-choice';
@@ -173,6 +174,7 @@ import { DAY_LABELS } from '../lib/avisos';
       return;
     }
     guardarTrayecto(set, t);
+    contextoGuardado(); // sin ciudad elegida, el paisaje es el de la salida: que cambie ya
     quitar.hidden = false;
     estado.textContent = 'Guardado.';
     const avisos = await actualizarAvisos(t);

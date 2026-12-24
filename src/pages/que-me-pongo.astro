@@ -71,6 +71,7 @@ const volver = '/trayecto?volver=/que-me-pongo';
   import { sol } from '../lib/sol';
   import { dayLabel } from '../lib/time';
   import { TOMORROW_NOTE } from '../lib/view';
+  import { paisajeDe } from '../lib/zone-choice';
   import { zoneById } from '../lib/zones';
   import { TIEMPO } from '../scripts/dibujos';
   import { cargarPrevision, contextoGuardado } from '../scripts/hoy';
@@ -104,6 +105,7 @@ const volver = '/trayecto?volver=/que-me-pongo';
     const dibujo = $<HTMLImageElement>('[data-dibujo]');
     let paleta: string = momento(a.slice(11, 16), sol(a.slice(0, 10), zona));
     dibujo.hidden = true;
+    document.documentElement.dataset.paisaje = paisajeDe(zona);
     const horas = porZona?.get(zona.id);
     if (horas) {
       try {

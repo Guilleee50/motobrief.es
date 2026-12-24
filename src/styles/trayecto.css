@@ -176,6 +176,8 @@ input[type='date'].tr-campo::-webkit-date-and-time-value {
   text-align: left;
   cursor: pointer;
 }
+/* interior.css pone a los botones el color de lo que los rodea, y aquí es el gris de la etiqueta */
+.tr-campo.tr-ciudad { color: var(--color-tinta); }
 .tr-ciudad span {
   min-width: 0;
   padding: 6px 0;
