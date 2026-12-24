@@ -44,7 +44,7 @@ test('service worker: guarda la portada, la lluvia e Ida y vuelta en una caché 
   assert.ok(existsSync(new URL('../src/pages/lluvia.astro', import.meta.url)), 'falta la página /lluvia');
 });
 
-test('sitemap: la portada y la lluvia en /lluvia', () => {
+test('sitemap: la portada, /lluvia y la página de cada ciudad', () => {
   const sitemap = readFileSync(new URL('../src/pages/sitemap.xml.ts', import.meta.url), 'utf8');
-  assert.ok(sitemap.includes("'/', ...ZONES.map(zonePath)"));
+  assert.ok(sitemap.includes("'/', '/lluvia', ...ZONES.map(zonePath)"));
 });

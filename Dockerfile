@@ -15,4 +15,5 @@ RUN if grep -rlE '<script( type="module")?>' dist; then echo 'Script incrustado 
 
 FROM nginxinc/nginx-unprivileged:1.30-alpine
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY deploy/prevision.conf /etc/nginx/prevision.conf
 COPY --from=build /app/dist /usr/share/nginx/html

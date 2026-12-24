@@ -3,14 +3,15 @@
 // (cargando, sin conexión, datos viejos, fuente caída). La lógica está en src/lib/escena.ts y
 // src/lib/portada.ts; los colores de antes de pintar, en public/portada.js.
 import { nowInZone } from '../lib/commute';
+import { DEFAULT_ZONE, type Zone } from '../lib/zones';
 import { disfraz, escena, momento, type Cartel, type Escena } from '../lib/escena';
 import { fechaDeHoy } from '../lib/navidad';
 import { offlineStatus } from '../lib/offline';
 import { conHora, fechaPortada, filasPortada, textoTrayecto, zonasNecesarias, type PorZona } from '../lib/portada';
 import { sol } from '../lib/sol';
-import { ZONE_KEY } from '../lib/zone-choice';
-import { zoneById } from '../lib/zones';
+import { guardarZona, paisajeDe } from '../lib/zone-choice';
 import { POLLITO, TIEMPO } from './dibujos';
+import { iniciarBuscador } from './buscador';
 import { iniciarHoja } from './hoja';
 import { proxima, titulo, hora } from '../lib/quedadas';
 import { mias } from '../lib/quedadas-web';
@@ -36,10 +37,15 @@ export function iniciarPortada(): void {
   const $ = <T extends HTMLElement>(sel: string, en: ParentNode = document) => en.querySelector<T>(sel)!;
   const $$ = <T extends HTMLElement>(sel: string) => [...document.querySelectorAll<T>(sel)];
 
-  const { trayecto, zonaLluvia } = contextoGuardado();
+  const { trayecto, zonaLluvia, elegida } = contextoGuardado();
   let zona = zonaLluvia;
+  /** Aún no ha elegido ciudad: sale Barcelona y se le ofrece elegir */
+  let sinElegir = !elegida;
   const frio = sensibilidadGuardada();
   const ahora = () => conHora(nowInZone(zona.timezone), location.search);
+
+  /** Tu trayecto, las rutas y las quedadas van con la hora de la Península, aunque la zona sea de Canarias */
+  const ahoraTrayecto = () => conHora(nowInZone(DEFAULT_ZONE.timezone), location.search);
 
   // ── Datos ──
   let porZona: PorZona | null = null;
@@ -141,7 +147,7 @@ export function iniciarPortada(): void {
     pintarCartel('hoy', e?.hoy ?? null, cargando);
     pintarCartel('manana', e?.manana ?? null, cargando);
 
-    const filas = cargando ? [] : filasPortada({ ahora: a, porZona, zona, trayecto, frio, quedada: textoQuedada(a) });
+    const filas = cargando ? [] : filasPortada({ ahora: a, ahoraTrayecto: ahoraTrayecto(), porZona, zona, trayecto, frio, quedada: textoQuedada(ahoraTrayecto()) });
     for (const el of $$('[data-fila]')) {
       const f = filas.find((x) => x.id === el.dataset.fila);
       el.hidden = !f && !(cargando && SIEMPRE.includes(el.dataset.fila!));
@@ -183,17 +189,23 @@ export function iniciarPortada(): void {
 
   // ── Selector de zona ──
   const dialogo = $<HTMLDialogElement>('[data-zonas]');
-  const botones = $$<HTMLButtonElement>('[data-zona-id]');
+  const buscador = iniciarBuscador($('[data-buscador]', dialogo), elegir);
   function pintarZona() {
     poner($('[data-zona-nombre]'), zona.name);
-    botones.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.zonaId === zona.id)));
+    html.dataset.paisaje = paisajeDe(zona);
+    $('[data-elige]').hidden = !sinElegir;
   }
   // Barlow no tiene la flecha de textoTrayecto()
   if (trayecto) $('[data-trayecto]').textContent = textoTrayecto(trayecto).replace(' → ', ' a ');
-  $('[data-zona]').addEventListener('click', () => {
+  function abrir() {
+    buscador.preparar(sinElegir ? null : zona);
     dialogo.showModal();
-    botones.find((b) => b.dataset.zonaId === zona.id)?.focus();
-  });
+    // Con el dedo, sin foco en el campo: el teclado taparía «Usar mi ubicación» y las sugerencias
+    if (matchMedia('(pointer: fine)').matches) buscador.enfocar();
+    else $('[data-zonas-cerrar]').focus();
+  }
+  $('[data-zona]').addEventListener('click', abrir);
+  $('[data-elige-boton]').addEventListener('click', abrir);
   $('[data-zonas-cerrar]').addEventListener('click', () => dialogo.close());
   // Tocar fuera (el fondo es el propio <dialog>)
   dialogo.addEventListener('click', (ev) => {
@@ -201,27 +213,27 @@ export function iniciarPortada(): void {
     const dentro = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
     if (ev.target === dialogo && !dentro) dialogo.close();
   });
-  botones.forEach((b) =>
-    b.addEventListener('click', () => {
-      dialogo.close();
-      try {
-        localStorage.setItem(ZONE_KEY, b.dataset.zonaId!);
-      } catch {
-        // bloqueado: vale para esta visita
-      }
-      if (b.dataset.zonaId === zona.id) return;
-      zona = zoneById(b.dataset.zonaId) ?? zona;
-      pintarZona();
-      // Nunca el titular de la zona de antes con el nombre de la nueva
-      if (!porZona?.has(zona.id)) {
-        porZona = null;
-        guardadaEl = null;
-        falla = false;
-      }
-      pintar();
-      cargar();
-    }),
-  );
+  function elegir(nueva: Zone) {
+    dialogo.close();
+    try {
+      guardarZona((k, v) => localStorage.setItem(k, v), nueva);
+    } catch {
+      // bloqueado: vale para esta visita
+    }
+    sinElegir = false;
+    const misma = nueva.id === zona.id;
+    zona = nueva;
+    pintarZona();
+    if (misma) return;
+    // Nunca el titular de la zona de antes con el nombre de la nueva
+    if (!porZona?.has(zona.id)) {
+      porZona = null;
+      guardadaEl = null;
+      falla = false;
+    }
+    pintar();
+    cargar();
+  }
 
   // ── Pollito ── (?fecha=AAAA-MM-DD para probar otro disfraz)
   const pollito = POLLITO[disfraz(fechaDeHoy(location.search))];

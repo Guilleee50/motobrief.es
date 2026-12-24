@@ -170,6 +170,17 @@ test('portada: filas con trayecto', () => {
   assert.deepEqual(media.map((f) => [f.texto, f.detalle]), [['Seco hoy y mañana', 'Lluvia hora a hora'], ['Ida y vuelta', 'Sin datos ahora'], ['Qué me pongo', 'Sin datos ahora'], ['¿Dónde reposto barato?', 'Gasolineras'], ['¿Qué día salgo de curvas?', 'Ruta del finde'], ['¿Salís en grupo?', 'Quedadas']]);
 });
 
+test('portada: fuera de Cataluña dice dónde funciona cada herramienta, y el trayecto va con su hora', () => {
+  const ahora = '2026-12-14T07:50';
+  const de = (id: string) => filasPortada({ ahora, porZona: new Map([[id, horas()]]), zona: zoneById(id)!, trayecto: null }).filter((f) => f.id !== 'ropa').map((f) => f.detalle);
+  assert.deepEqual(de('sevilla'), ['Lluvia hora a hora', 'Ida y vuelta, de momento cerca de Barcelona', 'Gasolineras, de momento en Cataluña', 'Ruta del finde, de momento en Cataluña', 'Quedadas, de momento en Cataluña']);
+  assert.deepEqual(de('girona'), ['Lluvia hora a hora', 'Ida y vuelta, de momento cerca de Barcelona', 'Gasolineras', 'Ruta del finde', 'Quedadas']);
+  // De viaje en Canarias a las 20:00 (21:00 aquí), con un trayecto en Barcelona que ya ha acabado: lo de mañana
+  const c = { zona: zoneById('arona')!, trayecto: T, porZona: new Map([['arona', horas()], ...zonas(horas(lluvia('2026-12-15', 8, 9)))]) };
+  const iv = (a: string, t: string) => filasPortada({ ...c, ahora: a, ahoraTrayecto: t }).find((f) => f.id === 'ida-y-vuelta')!.texto;
+  assert.equal(iv('2026-12-14T18:50', '2026-12-14T19:50'), iv('2026-12-14T19:50', '2026-12-14T19:50'));
+});
+
 test('portada: filas sin previsión: los enlaces siguen ahí y no se inventa nada', () => {
   const c = { ahora: '2026-12-14T07:50', zona: BCN, trayecto: T };
   const esperado = [['Lluvia hora a hora', 'Sin datos ahora'], ['Ida y vuelta', 'Sin datos ahora'], ['Qué me pongo', 'Sin datos ahora'], ['¿Dónde reposto barato?', 'Gasolineras'], ['¿Qué día salgo de curvas?', 'Ruta del finde'], ['¿Salís en grupo?', 'Quedadas']];

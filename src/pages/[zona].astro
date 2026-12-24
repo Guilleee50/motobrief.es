@@ -1,10 +1,10 @@
 ---
-// Una página por zona (diademoto.com/sabadell...). Barcelona va en /lluvia (lluvia.astro).
+// Una página por ciudad (diademoto.com/barcelona, /sevilla...). La de «tu ciudad» es /lluvia.
 import Prevision from '../components/Prevision.astro';
-import { DEFAULT_ZONE, ZONES, type Zone } from '../lib/zones';
+import { ZONES, type Zone } from '../lib/zones';
 
 export function getStaticPaths() {
-  return ZONES.filter((z) => z !== DEFAULT_ZONE).map((zone) => ({ params: { zona: zone.id }, props: { zone } }));
+  return ZONES.map((zone) => ({ params: { zona: zone.id }, props: { zone } }));
 }
 
 const { zone } = Astro.props as { zone: Zone };

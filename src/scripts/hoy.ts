@@ -4,12 +4,12 @@
 import { fetchForecast } from '../lib/api';
 import { assess } from '../lib/rules';
 import { DEFAULT_ZONE, zoneById, type Zone } from '../lib/zones';
-import { zonaPropia } from '../lib/zone-choice';
+import { paisajeDe, SOL_KEY, solDe, zonaPropia } from '../lib/zone-choice';
 import { guardarTrayecto, leerTrayecto, type Trayecto } from '../lib/trayecto';
 import type { PorZona } from '../lib/portada';
 import { leerSensibilidad, SENSIBILIDAD_KEY, type Sensibilidad } from '../lib/ropa';
 
-export function contextoGuardado(): { trayecto: Trayecto | null; zonaLluvia: Zone } {
+export function contextoGuardado(): { trayecto: Trayecto | null; zonaLluvia: Zone; /** Si la ha elegido (o tiene trayecto); si no, es Barcelona por defecto */ elegida: boolean } {
   let ls: Storage | null = null;
   try {
     ls = localStorage;
@@ -19,7 +19,17 @@ export function contextoGuardado(): { trayecto: Trayecto | null; zonaLluvia: Zon
   const get = (k: string) => ls?.getItem(k) ?? null;
   const leido = leerTrayecto(get);
   if (leido.trayecto && leido.migrado && ls) guardarTrayecto((k, v) => ls.setItem(k, v), leido.trayecto);
-  return { trayecto: leido.trayecto, zonaLluvia: zonaPropia(get) ?? DEFAULT_ZONE };
+  const propia = zonaPropia(get);
+  // Si la zona ha llegado con la cuenta o de una versión anterior, falta su sol y su paisaje (public/portada.js)
+  if (propia && ls && get(SOL_KEY) !== solDe(propia)) {
+    try {
+      ls.setItem(SOL_KEY, solDe(propia));
+    } catch {
+      // lleno: hoy se verá el cambio al cargar
+    }
+    document.documentElement.dataset.paisaje = paisajeDe(propia);
+  }
+  return { trayecto: leido.trayecto, zonaLluvia: propia ?? DEFAULT_ZONE, elegida: propia !== null };
 }
 
 /**

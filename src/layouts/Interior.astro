@@ -14,6 +14,7 @@ import Paisaje from '../components/portada/Paisaje.astro';
 import Icono from '../components/interfaz/Icono.astro';
 import { CONTACTO } from '../lib/sitio';
 import { version } from '../../package.json';
+import type { Zone } from '../lib/zones';
 import titularWoff2 from '../assets/portada/letra/barlow-latin-800-italic.woff2?url';
 
 interface Props {
@@ -25,8 +26,10 @@ interface Props {
   ancha?: boolean;
   /** Fuera de los buscadores (Tu trayecto) */
   noindex?: boolean;
+  /** La ciudad de la página (Lluvia) */
+  zona?: Zone;
 }
-const { title, description, actual, ancha = false, noindex = false } = Astro.props;
+const { title, description, actual, ancha = false, noindex = false, zona } = Astro.props;
 
 const ENLACES = [
   { ruta: '/cuenta', texto: 'Tu cuenta' },
@@ -36,7 +39,7 @@ const ENLACES = [
   { ruta: '/beta', texto: 'Probadores' },
 ].filter((e) => e.ruta !== actual);
 ---
-<Layout title={title} description={description} noindex={noindex} interior>
+<Layout title={title} description={description} noindex={noindex} zona={zona} interior>
   <link slot="head" rel="preload" as="font" type="font/woff2" href={titularWoff2} crossorigin />
   <header class="int-cabecera">
     <Paisaje />
@@ -63,7 +66,7 @@ const ENLACES = [
         <slot name="fuentes">
           Previsión de <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>
           (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
-          con el modelo AROME de Météo-France. Es una previsión: mira el cielo antes de salir.
+          con el modelo AROME de Météo-France donde llega. Es una previsión: mira el cielo antes de salir.
         </slot>
       </p>
       <p class="int-pie-texto">

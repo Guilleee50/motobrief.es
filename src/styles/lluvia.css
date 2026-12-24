@@ -299,27 +299,31 @@
   color: var(--color-gris);
 }
 .ll-estado-compartir:empty { display: none; }
-.ll-zonas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.ll-elegir {
+  padding: 16px;
+  border: 1px solid var(--color-raya);
+  border-radius: 20px;
 }
-.ll-zonas a {
+.ll-elegir-aviso { margin-bottom: 10px; font-size: 17px; }
+.ll-elegir-aviso b { font-weight: 600; }
+/* Enlaces a otras ciudades: 44 px de alto para el dedo, sin parecer botones */
+.ll-cerca,
+.ll-provincias p { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; font-size: 16px; }
+.ll-cerca span { color: var(--color-gris); }
+.ll-cerca a,
+.ll-provincias a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+.ll-todas summary {
   display: flex;
   align-items: center;
+  gap: 6px;
   min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--color-raya);
-  border-radius: 22px;
   font-size: 16px;
   font-weight: 500;
-  text-decoration: none;
+  cursor: pointer;
 }
-.ll-zonas a[aria-current="page"] {
-  border-color: var(--color-tinta);
-  background: var(--color-tinta);
-  color: var(--hoja);
-}
+.ll-todas summary::-webkit-details-marker { display: none; }
+.ll-todas[open] summary svg { transform: rotate(180deg); }
+.ll-provincias b { width: 100%; padding-top: 8px; color: var(--color-gris); font-size: 15px; font-weight: 500; }
 .ll-ida {
   display: flex;
   align-items: center;

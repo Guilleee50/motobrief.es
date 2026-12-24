@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fromOpenMeteo, openMeteoPath } from '../src/lib/sources/open-meteo.ts';
+import { zoneById } from '../src/lib/zones.ts';
 
 /** Respuesta con los dos modelos, como la devuelve Open-Meteo */
 function response(
@@ -76,8 +77,7 @@ test('fromOpenMeteo: rechaza respuestas incompletas', () => {
   assert.throws(() => fromOpenMeteo({ error: true, reason: 'x' }, 'barcelona'));
   // Sin el modelo por defecto (falta la probabilidad)
   assert.throws(() => fromOpenMeteo({ hourly: { time: ['a'], precipitation_meteofrance_arome_france_hd: [0] } }, 'barcelona'));
-  // Formato de un solo modelo (sin sufijos)
-  assert.throws(() => fromOpenMeteo({ hourly: { time: ['a'], precipitation: [0], precipitation_probability: [0] } }, 'barcelona'));
+  assert.throws(() => fromOpenMeteo({ hourly: { time: ['a'], precipitation: [0] } }, 'sevilla'), 'un solo modelo, sin probabilidad');
   // Longitudes distintas
   assert.throws(() => fromOpenMeteo(response(['a', 'b'], [0, 0], [0], [0, 0]), 'barcelona'));
 });
@@ -93,7 +93,7 @@ test('fromOpenMeteo: los datos de ejemplo son válidos', () => {
 });
 
 test('openMeteoPath: consulta fija con lluvia, dos modelos, ayer y tres días', () => {
-  const path = openMeteoPath({ id: 'x', name: 'X', lat: 41.39, lon: 2.17, timezone: 'Europe/Madrid' });
+  const path = openMeteoPath(zoneById('barcelona')!);
   const url = new URL(path, 'https://api.open-meteo.com');
   assert.equal(url.pathname, '/v1/forecast');
   assert.equal(url.searchParams.get('latitude'), '41.39');
@@ -102,6 +102,26 @@ test('openMeteoPath: consulta fija con lluvia, dos modelos, ayer y tres días', 
   assert.equal(url.searchParams.get('timezone'), 'Europe/Madrid');
   assert.equal(url.searchParams.get('past_days'), '1');
   assert.equal(url.searchParams.get('forecast_days'), '3');
+});
+
+test('openMeteoPath: donde no llega AROME HD, solo el modelo por defecto; en Canarias, su hora', () => {
+  const q = (id: string) => new URL(openMeteoPath(zoneById(id)!), 'https://api.open-meteo.com').searchParams;
+  assert.equal(q('sevilla').get('models'), 'best_match');
+  assert.equal(q('sevilla').get('timezone'), 'Europe/Madrid');
+  assert.equal(q('las-palmas-de-gran-canaria').get('timezone'), 'Atlantic/Canary');
+  assert.equal(q('bilbao').get('models'), 'best_match,meteofrance_arome_france_hd');
+});
+
+test('fromOpenMeteo: con un solo modelo, los nombres van sin sufijo (Sevilla, Canarias)', () => {
+  const hourly = {
+    time: ['2026-12-24T09:00', '2026-12-24T10:00'],
+    precipitation: [0, 1.5],
+    precipitation_probability: [10, 95],
+    wind_gusts_10m: [30, 47],
+    temperature_2m: [9, 11],
+    weather_code: [61, 61],
+  };
+  assert.deepEqual(fromOpenMeteo({ hourly }, 'sevilla').hours[1], { time: '2026-12-24T09:00', rainMm: 1.5, rainProb: 95, gustKmh: 47, tempC: 9, cloudy: true });
 });
 
 test('fromOpenMeteo: temperatura de AROME HD (si no, best_match), la más baja de las dos marcas de la hora', () => {

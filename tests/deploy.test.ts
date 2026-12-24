@@ -5,27 +5,48 @@ import { API_PATH } from '../src/lib/api.ts';
 import { OPEN_METEO_ORIGIN, openMeteoPath } from '../src/lib/sources/open-meteo.ts';
 import { openMeteoRutasPath, RUTAS_API } from '../src/lib/rutas.ts';
 import { GASOLINERAS_API } from '../src/lib/gasolineras.ts';
-import { ZONES, zoneApiPath } from '../src/lib/zones.ts';
+import { ZONAS_AREA, ZONES, zoneApiPath } from '../src/lib/zones.ts';
+import { conLoGenerado } from '../tools/generar-nginx.ts';
 
 const nginx = readFileSync(new URL('../deploy/nginx.conf', import.meta.url), 'utf8');
+/** Lo común de las dos locations de la previsión */
+const prevision = readFileSync(new URL('../deploy/prevision.conf', import.meta.url), 'utf8');
 
 test('nginx: cada zona hace la misma consulta a Open-Meteo que el código, y solo esas', () => {
   const host = new URL(OPEN_METEO_ORIGIN).host;
-  const start = nginx.indexOf('location ~ ^/api/(lluvia(/[a-z-]+)?|rutas)$ {');
-  assert.ok(start > 0, 'falta la location de /api/lluvia[/<zona>] en deploy/nginx.conf');
-  const location = [, nginx.slice(start, nginx.indexOf('\n    }\n', start))];
-  assert.ok(location[1].includes(`set $openmeteo ${host};`));
-  assert.ok(location[1].includes('proxy_pass https://$openmeteo$openmeteo_path;'));
-  assert.ok(location[1].includes('if ($openmeteo_path = "") { return 404; }'), 'una zona desconocida tiene que dar 404');
-  assert.ok(location[1].includes('proxy_cache_key $uri;'), 'una caché por zona');
+  for (const t of [`set $openmeteo ${host};`, 'proxy_pass https://$openmeteo$openmeteo_path;', 'proxy_pass_request_headers off;']) assert.ok(prevision.includes(t), t);
+  assert.ok(prevision.includes('if ($openmeteo_path = "") { return 404; }'), 'una zona desconocida tiene que dar 404');
+  assert.ok(prevision.includes('proxy_cache_key $uri;'), 'una caché por zona');
+  assert.equal(nginx.match(/include \/etc\/nginx\/prevision\.conf;/g)?.length, 2);
+  assert.ok(readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8').includes('COPY deploy/prevision.conf /etc/nginx/prevision.conf'));
 
   const map = nginx.match(/map \$uri \$openmeteo_path \{([^}]*)\}/);
   assert.ok(map, 'falta el map $openmeteo_path');
   const entries = [...map[1].matchAll(/^\s*(\S+)\s+"([^"]*)";$/gm)].map((m) => [m[1], m[2]]);
   const expected = [['default', ''], ...ZONES.map((z) => [zoneApiPath(z), openMeteoPath(z)]), [RUTAS_API, openMeteoRutasPath()]];
-  assert.deepEqual(entries, expected, 'el map de deploy/nginx.conf no coincide con ZONES y openMeteoPath(): actualízalo');
+  assert.deepEqual(entries, expected, 'el map de deploy/nginx.conf no coincide con ZONES y openMeteoPath(): node tools/generar-nginx.ts');
   assert.equal(zoneApiPath(ZONES[0]), API_PATH, 'Barcelona sigue en /api/lluvia');
   for (const z of ZONES) assert.match(zoneApiPath(z), /^\/api\/lluvia(\/[a-z-]+)?$/, `${z.id}: la location no la cubriría`);
+  assert.equal(conLoGenerado(nginx), nginx, 'falta node tools/generar-nginx.ts');
+});
+
+test('nginx: con las cachés de cada zona no se llega a las 10.000 consultas al día de Open-Meteo', () => {
+  const bloques = [...nginx.matchAll(/\n    location ~ (\S+) \{\n        include \/etc\/nginx\/prevision\.conf;([\s\S]*?)\n    \}\n/g)];
+  assert.equal(bloques.length, 2);
+  // nginx usa la primera expresión que casa
+  const minutos = (ruta: string) => Number(bloques.find((b) => new RegExp(b[1]).test(ruta))![2].match(/proxy_cache_valid 200 (\d+)m;/)![1]);
+  const alDia = (ruta: string) => 1440 / minutos(ruta);
+  for (const z of ZONAS_AREA) assert.equal(minutos(zoneApiPath(z)), 15, z.id);
+  assert.equal(minutos(RUTAS_API), 15);
+  assert.equal(minutos('/api/lluvia/sevilla'), 60);
+  const puntos = new URL(openMeteoRutasPath(), OPEN_METEO_ORIGIN).searchParams.get('latitude')!.split(',').length;
+  const total = ZONES.reduce((n, z) => n + alDia(zoneApiPath(z)), puntos * alDia(RUTAS_API));
+  assert.equal(total, 6336, 'si cambia, corregir el comentario de deploy/nginx.conf y el README');
+  assert.ok(total < 8000, 'y dejar sitio para los reintentos y la vista previa');
+});
+
+test('nginx: la ubicación, solo para nuestra página', () => {
+  assert.ok(nginx.includes('Permissions-Policy "camera=(), microphone=(), geolocation=(self)"'));
 });
 
 test('nginx: los precios de las gasolineras, sin pasar nada del visitante', () => {
@@ -41,7 +62,7 @@ test('nginx: www.diademoto.com y www.motobrief.es redirigen al dominio principal
   assert.ok(
     /server_name www\.diademoto\.com www\.motobrief\.es;\s+server_tokens off;\s+return 301 https:\/\/diademoto\.com\$request_uri;/.test(nginx),
   );
-  assert.ok(nginx.includes('proxy_set_header User-Agent "diademoto.com";'), 'Open-Meteo ve el nombre nuevo');
+  assert.ok(prevision.includes('proxy_set_header User-Agent "diademoto.com";'), 'Open-Meteo ve el nombre nuevo');
   assert.ok(nginx.includes('listen 8080 default_server;'), 'el server principal debe ser el default_server');
 });
 

@@ -7,7 +7,7 @@
 import '../styles/trayecto.css';
 import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
-import { zonesForPicker } from '../lib/zones';
+import { ZONAS_AREA, zonesForPicker } from '../lib/zones';
 import { MINUTES_OPTIONS } from '../lib/commute';
 import { DAY_LABELS } from '../lib/avisos';
 ---
@@ -18,19 +18,19 @@ import { DAY_LABELS } from '../lib/avisos';
   </Fragment>
 
   <div class="tr-marco">
-    <p class="tr-intro">Lo usan todas las herramientas.</p>
+    <p class="tr-intro">Lo usan todas las herramientas. De momento, para Barcelona y 16 municipios de alrededor.</p>
 
     <form id="trayecto" class="tr-form">
       <div class="tr-campos tr-dos">
         <label class="tr-etiqueta">Salida
           <span class="tr-lista">
-            <select name="salida" class="tr-campo">{zonesForPicker().map((z) => <option value={z.id}>{z.name}</option>)}</select>
+            <select name="salida" class="tr-campo">{zonesForPicker(ZONAS_AREA).map((z) => <option value={z.id}>{z.name}</option>)}</select>
             <Icono nombre="abajo" tam={18} trazo={2.4} />
           </span>
         </label>
         <label class="tr-etiqueta">Llegada
           <span class="tr-lista">
-            <select name="llegada" class="tr-campo">{zonesForPicker().map((z) => <option value={z.id}>{z.name}</option>)}</select>
+            <select name="llegada" class="tr-campo">{zonesForPicker(ZONAS_AREA).map((z) => <option value={z.id}>{z.name}</option>)}</select>
             <Icono nombre="abajo" tam={18} trazo={2.4} />
           </span>
         </label>

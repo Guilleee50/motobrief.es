@@ -12,6 +12,7 @@ export const OPEN_METEO_ORIGIN = 'https://api.open-meteo.com';
  *   de las horas que AROME HD no cubre.
  * - La temperatura (para el aviso de frío), de AROME HD y si no, de best_match.
  * - Las nubes (solo para el dibujo de la portada), de best_match: AROME HD no las da.
+ * Donde AROME HD no llega (Zone.arome), solo best_match, también para los mm, las rachas y la temperatura.
  * Comparación con lo observado por Meteocat: tools/comparar-modelos.py (lluvia),
  * tools/comparar-viento.py (rachas) y tools/comparar-hielo.py (temperatura de las mañanas).
  */
@@ -36,7 +37,7 @@ export function openMeteoPath(zone: Zone): string {
     latitude: String(zone.lat),
     longitude: String(zone.lon),
     hourly: 'precipitation,precipitation_probability,wind_gusts_10m,temperature_2m,weather_code',
-    models: `${DEFAULT},${MAIN}`,
+    models: zone.arome ? `${DEFAULT},${MAIN}` : DEFAULT,
     timezone: zone.timezone,
     past_days: '1',
     forecast_days: '3',
@@ -44,7 +45,7 @@ export function openMeteoPath(zone: Zone): string {
   return `/v1/forecast?${params}`;
 }
 
-/** Con varios modelos, Open-Meteo añade el nombre del modelo a cada variable */
+/** Con varios modelos, Open-Meteo añade el nombre del modelo a cada variable; con uno solo, no */
 type Series = (number | null)[];
 type OpenMeteoHourly = { time: string[] } & Record<string, Series | undefined>;
 
@@ -65,22 +66,20 @@ export function fromOpenMeteo(raw: unknown, zoneId: string): Forecast {
 
   const n = hourly.time.length;
   const mainMm = hourly[`precipitation_${MAIN}`];
-  const defaultMm = hourly[`precipitation_${DEFAULT}`];
-  const prob = hourly[`precipitation_probability_${DEFAULT}`];
+  const porDefecto = (name: string) => hourly[`${name}_${DEFAULT}`] ?? hourly[name];
+  const defaultMm = porDefecto('precipitation');
+  const prob = porDefecto('precipitation_probability');
   if (!isSeries(defaultMm, n) || !isSeries(prob, n)) {
     throw new Error('Respuesta de Open-Meteo con formato inesperado');
   }
   // Si algún día falta AROME HD o las rachas, se sigue sin ellos
   const main = isSeries(mainMm, n) ? mainMm : [];
-  const series = (name: string): Series => {
-    const s = hourly[name];
-    return isSeries(s, n) ? s : [];
-  };
-  const mainGust = series(`wind_gusts_10m_${MAIN}`);
-  const defaultGust = series(`wind_gusts_10m_${DEFAULT}`);
-  const mainTemp = series(`temperature_2m_${MAIN}`);
-  const defaultTemp = series(`temperature_2m_${DEFAULT}`);
-  const code = series(`weather_code_${DEFAULT}`);
+  const series = (s: Series | undefined): Series => (isSeries(s, n) ? s : []);
+  const mainGust = series(hourly[`wind_gusts_10m_${MAIN}`]);
+  const defaultGust = series(porDefecto('wind_gusts_10m'));
+  const mainTemp = series(hourly[`temperature_2m_${MAIN}`]);
+  const defaultTemp = series(porDefecto('temperature_2m'));
+  const code = series(porDefecto('weather_code'));
   const cloudy = (i: number): boolean | null => (code[i] == null ? null : code[i] >= CLOUDY_FROM);
   const temp = (i: number): number | null => (i < 0 ? null : mainTemp[i] ?? defaultTemp[i] ?? null);
   const lowest = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : Math.min(a, b));
