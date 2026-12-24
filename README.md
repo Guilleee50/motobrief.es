@@ -100,6 +100,7 @@ Diseño en el lienzo «III1 pulida» (aspecto) y «III1 revisada» (estados); pl
 
 157 (0.43.0): Barcelona y 16 municipios de alrededor (`ZONAS_AREA`, `src/lib/zones.ts`) y 140 ciudades del resto de España (`src/lib/zonas-espana.ts`, generado: población del Padrón del INE y coordenadas del casco en CartoCiudad, IGN, CC BY 4.0). Cada una tiene su página (`/barcelona`, `/sevilla`...); `/lluvia` es la de «tu ciudad» y enlaza a todas.
 
+- Se ve y se cambia arriba a la derecha en todas las páginas interiores (0.44.0; `ciudad` en `Interior.astro`, `scripts/ciudad-cabecera.ts`); con trayecto, Ida y vuelta y Qué me pongo enseñan el trayecto.
 - Se elige con el buscador (`Buscador.astro`): nombre, otros nombres («Donostia») o provincia, sin tildes ni mayúsculas, o «Usar mi ubicación». La ubicación se compara en el navegador y no se guarda ni se manda. nginx tiene que permitirla (`Permissions-Policy: geolocation=(self)`).
 - Tu trayecto, Ida y vuelta, avisos y resumen, en todas (0.44.0). Entre salida y llegada, `MAX_KM` (100, en línea recta; `commute.ts`, también lo valida la API): solo se mira el tiempo en las dos puntas y así ningún trayecto mezcla la hora de Canarias y la de la Península. Se eligen con `CampoCiudad.astro` y `DialogoCiudad.astro` (`scripts/campo-ciudad.ts`).
 - Solo `ZONAS_AREA`: el acierto medido (fuera se avisa junto a avisos y resumen), los caminos de Gasolineras, la caché de 15 min y el paisaje de Collserola. Con `ZONAS_CATALUNA` (27): Gasolineras (si el trayecto no tiene camino en `caminos.json`, cerca de la salida) y «Sales de» en Quedadas.

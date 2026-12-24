@@ -15,13 +15,12 @@ import Icono from '../components/interfaz/Icono.astro';
 import { DEFAULT_SPAN } from '../lib/commute.ts';
 import { ANTELACIONES, DAY_LABELS, LEAD_MINUTES } from '../lib/avisos.ts';
 import CampoCiudad from '../components/CampoCiudad.astro';
-import DialogoCiudad from '../components/DialogoCiudad.astro';
 import { ZONES } from '../lib/zones.ts';
 import { TIEMPO } from '../scripts/dibujos';
 
 const volver = '/trayecto?volver=/ida-y-vuelta';
 ---
-<Interior
+<Interior ciudad="trayecto"
   title="Ida y vuelta: ¿te mojas al ir y al volver en moto? — diademoto"
   description={`Para tu trayecto de cada día en moto, en ${ZONES.length} ciudades de toda España: si llueve, si el suelo está mojado, si hay rachas o hielo a la hora de la ida y a la de la vuelta. Gratis y sin cuentas.`}
 >
@@ -51,7 +50,6 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
         <label class="tr-etiqueta">Hasta<input name="hasta" type="time" step="300" value={DEFAULT_SPAN.hasta} class="tr-campo" /></label>
       </div>
     </form>
-    <DialogoCiudad />
     <div id="iv-days" class="ll-dias" aria-live="polite">
       <p class="int-gris">Cargando la previsión…</p>
     </div>

@@ -8,7 +8,6 @@ import '../styles/trayecto.css';
 import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
 import CampoCiudad from '../components/CampoCiudad.astro';
-import DialogoCiudad from '../components/DialogoCiudad.astro';
 import { MINUTES_OPTIONS } from '../lib/commute';
 import { DAY_LABELS } from '../lib/avisos';
 ---
@@ -58,7 +57,6 @@ import { DAY_LABELS } from '../lib/avisos';
       </div>
       <p data-estado role="status" class="tr-estado"></p>
     </form>
-    <DialogoCiudad />
 
     <div class="int-recuadro tr-nota">
       <span class="int-icono c-movil"><Icono nombre="movil" tam={24} trazo={2} /></span>
@@ -77,7 +75,8 @@ import { DAY_LABELS } from '../lib/avisos';
   import { aCommute, guardarTrayecto, leerTrayecto, parseTrayecto, quitarTrayecto, trayectoInicial, type Trayecto } from '../lib/trayecto';
   import { cabeTrayecto, kmTrayecto, MAX_KM } from '../lib/commute';
   import { cercanas } from '../lib/buscador';
-  import { zoneById } from '../lib/zones';
+  import { zoneById, type Zone } from '../lib/zones';
+  import { CIUDAD_CAMBIADA } from '../scripts/ciudad-cabecera';
   import { contextoGuardado } from '../scripts/hoy';
   import { iniciarCiudades } from '../scripts/campo-ciudad';
   import { getAlerts, saveAlerts } from '../lib/avisos';
@@ -184,6 +183,16 @@ import { DAY_LABELS } from '../lib/avisos';
       return;
     }
     if (volver) location.href = volver;
+  });
+
+  // Cambiada arriba: si aún no hay trayecto, el formulario empieza en ella
+  document.addEventListener(CIUDAD_CAMBIADA, (e) => {
+    if (!quitar.hidden) return;
+    const { id } = (e as CustomEvent<Zone>).detail;
+    ciudades.poner('salida', id);
+    ciudades.poner('llegada', id);
+    salidaAntes = llegadaAntes = id;
+    lejos.textContent = '';
   });
 
   quitar.addEventListener('click', () => {

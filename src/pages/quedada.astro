@@ -145,7 +145,8 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones';
   import { installHint } from '../lib/install';
   import { pedirRutas, RUTAS, rutaPorId, type PorRuta } from '../lib/rutas';
   import { sol } from '../lib/sol';
-  import { DEFAULT_ZONE, enCataluna } from '../lib/zones';
+  import { DEFAULT_ZONE, enCataluna, type Zone } from '../lib/zones';
+  import { CIUDAD_CAMBIADA } from '../scripts/ciudad-cabecera';
   import { cargarPrevision, contextoGuardado } from '../scripts/hoy';
   import type { PorZona } from '../lib/portada';
   import type { HourStatus } from '../lib/rules';
@@ -180,6 +181,14 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones';
   const formCambiar = document.getElementById('cambiar') as HTMLFormElement;
   const { trayecto, zonaLluvia } = contextoGuardado();
   (camino.elements.namedItem('zona') as HTMLSelectElement).value = [trayecto?.salida, zonaLluvia.id].find(enCataluna) ?? DEFAULT_ZONE.id;
+  // Cambiada arriba: «Sales de» va con ella, si se puede salir de ahí
+  document.addEventListener(CIUDAD_CAMBIADA, (e) => {
+    const { id } = (e as CustomEvent<Zone>).detail;
+    if (!enCataluna(id)) return;
+    const zona = camino.elements.namedItem('zona') as HTMLSelectElement;
+    zona.value = id;
+    zona.dispatchEvent(new Event('change', { bubbles: true }));
+  });
 
   function aviso(titulo: string, texto = '') {
     $('[data-aviso]').hidden = !titulo;

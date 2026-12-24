@@ -12,6 +12,7 @@ import '../styles/interior.css';
 import Layout from './Layout.astro';
 import Paisaje from '../components/portada/Paisaje.astro';
 import Icono from '../components/interfaz/Icono.astro';
+import DialogoCiudad from '../components/DialogoCiudad.astro';
 import { CONTACTO } from '../lib/sitio';
 import { version } from '../../package.json';
 import type { Zone } from '../lib/zones';
@@ -28,8 +29,10 @@ interface Props {
   noindex?: boolean;
   /** La ciudad de la página (Lluvia) */
   zona?: Zone;
+  /** El botón de ciudad de arriba y qué hace al cambiarla (src/scripts/ciudad-cabecera.ts); false, sin botón */
+  ciudad?: 'suave' | 'recarga' | 'pagina' | 'trayecto' | false;
 }
-const { title, description, actual, ancha = false, noindex = false, zona } = Astro.props;
+const { title, description, actual, ancha = false, noindex = false, zona, ciudad = 'suave' } = Astro.props;
 
 const ENLACES = [
   { ruta: '/cuenta', texto: 'Tu cuenta' },
@@ -44,8 +47,13 @@ const ENLACES = [
   <header class="int-cabecera">
     <Paisaje />
     <slot name="dibujo" />
-    <div class="int-textos">
+    <div class="int-barra">
       <a href="/" class="int-inicio"><Icono nombre="atras" tam={18} trazo={2.4} />Inicio</a>
+      {ciudad && (
+        <button type="button" data-tu-ciudad={zona?.id ?? ''} data-al-cambiar={ciudad} class="boton-zona" aria-haspopup="dialog"><span class="sr-only">Tu ciudad: </span><span data-tu-ciudad-nombre></span></button>
+      )}
+    </div>
+    <div class="int-textos">
       <slot name="cabecera" />
     </div>
   </header>
@@ -53,6 +61,7 @@ const ENLACES = [
   <div class:list={['int-hoja', ancha && 'int-hoja-ancha']}>
     <slot />
   </div>
+  <DialogoCiudad />
 
   <div class="int-pie">
     {/* El pollito: el cuerpo detrás del pie y las alas delante (como en la portada). El disfraz lo pone el script */}
@@ -83,6 +92,9 @@ const ENLACES = [
   import { disfraz } from '../lib/escena';
   import { fechaDeHoy } from '../lib/navidad';
   import { POLLITO } from '../scripts/dibujos';
+  import { iniciarCiudadCabecera } from '../scripts/ciudad-cabecera';
+
+  iniciarCiudadCabecera();
 
   const pollito = POLLITO[disfraz(fechaDeHoy(location.search))];
   for (const img of document.querySelectorAll<HTMLImageElement>('[data-pollito]')) {

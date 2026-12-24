@@ -12,6 +12,7 @@ Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se
 - **Tu trayecto, en toda España**: la salida y la llegada pueden ser cualquiera de las 157 ciudades, y se eligen con el buscador. Con él van **Ida y vuelta**, Qué me pongo y la portada. Si ya tenías un trayecto, sigue igual.
 - Entre la salida y la llegada puede haber **100 km como mucho**, en línea recta: solo miramos el tiempo en las dos puntas, y en un viaje más largo no veríamos la lluvia de en medio.
 - **Avisos y resumen del día** (probadores), también en todas y con la hora de cada sitio: en Canarias, a las 8:00 de allí. Fuera de Barcelona y alrededores aún no hemos medido cuánto aciertan, y lo decimos donde se activan.
+- **Tu ciudad, arriba en todas las páginas**: se ve cuál es y se cambia desde ahí, sin volver a la portada. En Ida y vuelta y Qué me pongo, si tienes trayecto, lo que sale es tu trayecto y te lleva a cambiarlo.
 - Gasolineras sigue en Cataluña: si tu trayecto sale de una de sus ciudades y aún no tenemos el camino, busca cerca de la salida.
 
 ## 0.43.1 — 2026-12-24

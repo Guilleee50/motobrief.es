@@ -7,7 +7,6 @@
 // zona, compartir, Ida y vuelta e instalar. Ver src/lib/zones.ts y src/lib/zone-choice.ts.
 import '../styles/lluvia.css';
 import Interior from '../layouts/Interior.astro';
-import Buscador from './Buscador.astro';
 import Icono from './interfaz/Icono.astro';
 import { cercanas } from '../lib/buscador';
 import { zonePath, zonesForPicker, ZONES, type Zone } from '../lib/zones';
@@ -24,7 +23,7 @@ interface Props {
 const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, description } = Astro.props;
 const provincias = [...new Set(ZONES.map((z) => z.provincia))].sort((a, b) => a.localeCompare(b, 'es'));
 ---
-<Interior title={title} description={description} zona={home ? undefined : zone}>
+<Interior title={title} description={description} zona={home ? undefined : zone} ciudad="pagina">
   <img slot="dibujo" data-dibujo class="int-dibujo" src={TIEMPO.dia} alt="" width="480" height="480" hidden />
   <Fragment slot="cabecera">
     <p class="int-antetitulo"><span data-zone-name>{zone.name}</span>, ahora</p>
@@ -50,15 +49,9 @@ const provincias = [...new Set(ZONES.map((z) => z.provincia))].sort((a, b) => a.
 
   <section class="ll-abajo" aria-label="Más">
     <div class="ll-botones">
-      <button data-zone-toggle type="button" aria-expanded="false" aria-controls="zonas" class="int-boton int-boton-borde">
-        <Icono nombre="ubicacion" tam={16} />Cambiar ciudad
-      </button>
       <button data-share type="button" class="int-boton int-boton-oscuro"><Icono nombre="compartir" tam={16} />Compartir</button>
     </div>
     <p data-share-status class="ll-estado-compartir" aria-live="polite"></p>
-    <div id="zonas" data-zone-list class="ll-elegir" hidden>
-      <Buscador />
-    </div>
     {/* Enlaces de verdad, para que los buscadores encuentren la página de cada ciudad: todas en /lluvia y, en cada una, las de alrededor */}
     {home ? (
       <details class="ll-todas">
@@ -120,7 +113,6 @@ const provincias = [...new Set(ZONES.map((z) => z.provincia))].sort((a, b) => a.
   import { currentHour } from '../lib/time';
   import { zonePath } from '../lib/zones';
   import { chooseZone, guardarZona, paisajeDe, zonaPropia, ZONE_KEY } from '../lib/zone-choice';
-  import { iniciarBuscador } from '../scripts/buscador';
   import { TIEMPO } from '../scripts/dibujos';
 
   /** "07:45" → "7:45" */
@@ -158,30 +150,9 @@ const provincias = [...new Set(ZONES.map((z) => z.provincia))].sort((a, b) => a.
   document.querySelectorAll('[data-zone-name]').forEach((el) => (el.textContent = zone.name));
   if (zone.id !== main.dataset.zone) document.title = `¿Llueve en ${zone.name}? — diademoto`;
 
-  const zoneToggle = document.querySelector<HTMLButtonElement>('[data-zone-toggle]')!;
-  const zoneList = document.querySelector<HTMLElement>('[data-zone-list]')!;
-  // Elegirla es hacerla tuya: la portada y la app la abrirán a partir de ahora
-  const buscador = iniciarBuscador(zoneList.querySelector<HTMLElement>('[data-buscador]')!, (z) => {
-    guardarZona(set, z);
-    location.href = zonePath(z);
-  });
-  function abrirZonas(open: boolean) {
-    zoneToggle.setAttribute('aria-expanded', String(open));
-    zoneList.hidden = !open;
-    if (open) buscador.preparar(sinElegir ? null : zone);
-  }
-  zoneToggle.addEventListener('click', () => {
-    const open = zoneToggle.getAttribute('aria-expanded') !== 'true';
-    abrirZonas(open);
-    if (open && matchMedia('(pointer: fine)').matches) buscador.enfocar();
-  });
   if (sinElegir) {
     document.querySelector<HTMLElement>('[data-sin-elegir]')!.hidden = false;
-    document.querySelector('[data-elige-boton]')!.addEventListener('click', () => {
-      abrirZonas(true);
-      zoneList.scrollIntoView({ block: 'center' });
-      zoneList.querySelector('input')!.focus({ preventScroll: true });
-    });
+    document.querySelector('[data-elige-boton]')!.addEventListener('click', () => document.querySelector<HTMLElement>('[data-tu-ciudad]')!.click());
   }
 
   const titular = document.querySelector<HTMLElement>('[data-titular]')!;

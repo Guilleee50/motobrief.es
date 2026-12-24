@@ -80,3 +80,18 @@
   font-weight: 500;
   cursor: pointer;
 }
+/* El botón de ciudad, arriba a la derecha: en la portada y en las páginas interiores (Interior.astro) */
+.boton-zona {
+  /* «Las Palmas de Gran Canaria»: en una línea, y si no cabe, con puntos */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: rgb(10 20 40 / 0.32);
+  font-size: 17px;
+  font-weight: 500;
+  cursor: pointer;
+}

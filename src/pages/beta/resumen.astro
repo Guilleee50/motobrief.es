@@ -13,7 +13,6 @@ import Icono from '../../components/interfaz/Icono.astro';
 import { DAY_LABELS } from '../../lib/avisos.ts';
 import { clock, DEFAULT_SUMMARY, SUMMARY_TIMES } from '../../lib/resumen.ts';
 import CampoCiudad from '../../components/CampoCiudad.astro';
-import DialogoCiudad from '../../components/DialogoCiudad.astro';
 ---
 <Interior title="Resumen del día — diademoto" noindex>
   <Fragment slot="cabecera">
@@ -43,7 +42,6 @@ import DialogoCiudad from '../../components/DialogoCiudad.astro';
         </label>
         <CampoCiudad name="zona" etiqueta="Ciudad" />
       </form>
-      <DialogoCiudad />
       <p data-sin-medir hidden class="iv-avisos-nota">
         Aquí aún no hemos medido cuánto acierta. <a class="int-enlace" href="/como-funciona#acierto">Lo que sí hemos medido</a>
       </p>
