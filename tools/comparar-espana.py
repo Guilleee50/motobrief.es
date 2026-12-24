@@ -38,14 +38,14 @@ alrededores de Barcelona):
 
                           con AROME HD (90)           sin AROME HD (33)
   lluvia                  avisa 96 %, en seco 18 %    avisa 91 %, en seco 26 %
-  rachas >= 40, desde 40  avisa 87 %, de balde 44 %   avisa 71 %, de balde 32 %
-                desde 45  avisa 74 %, de balde 33 %   avisa 57 %, de balde 23 %  <- hoy sin AROME
-                desde 50  avisa 58 %, de balde 24 %   avisa 43 %, de balde 19 %  <- hoy con AROME
+  rachas >= 40, desde 40  avisa 87 %, de balde 44 %   avisa 71 %, de balde 32 %  <- 0.45.0 sin AROME
+                desde 45  avisa 74 %, de balde 33 %   avisa 57 %, de balde 23 %  <- 0.44.0 sin; 0.45.0 con AROME
+                desde 50  avisa 58 %, de balde 24 %   avisa 43 %, de balde 19 %  <- 0.44.0 con AROME
   frío <= 1, desde 3      avisa 92 %, de balde  8 %   casi no hay mañanas frías
 
 - Lluvia: los umbrales de Barcelona sirven. Lo peor, Canarias (La Laguna 59 de 84 días, San Bartolomé 7 de 12).
 - Frío: 3 °C es el buen punto también aquí (con 2, 78 %; con 4, el 21 % de balde).
-- Rachas: se escapan muchos días. Depende mucho de lo expuesta que esté la estación (Las Palmas, 80 de 95
+- Rachas: se escapaban muchos días, y por eso se bajaron 5 km/h en la 0.45.0 (Zone.gusts). Depende mucho de lo expuesta que esté la estación (Las Palmas, 80 de 95
   avisos de balde; Arrecife, 171 de 301 días avisados).
 
 Un día entero es más fácil de acertar que una hora: estas cifras NO se comparan con las de horas de
@@ -318,7 +318,7 @@ def main():
     res = {}
     for n, z in enumerate(sorted(con, key=lambda z: -z['hab']), 1):
         r = res[z['id']] = mide(z, est, dia, desde, hasta, datos)
-        ll, u = r.get('lluvia'), '50' if z['arome'] else '45'
+        ll, u = r.get('lluvia'), '45' if z['arome'] else '40'
         v, f = r.get('viento'), r.get('frio')
         print(f"{n:3} {z['name'][:26]:26} {'AROME' if z['arome'] else '  -  '}",
               f"lluvia {ll['avisados']:3}/{ll['reales']:3} «Lluvia» en seco {ll['lluviaBalde']:3}/{ll['lluviaAvisos']:3}" if ll else 'lluvia -',

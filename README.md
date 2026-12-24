@@ -110,7 +110,7 @@ Diseño en el lienzo «III1 pulida» (aspecto) y «III1 revisada» (estados); pl
 - La zona elegida en el selector se guarda en el navegador (`localStorage`, `motobrief-zona`) y la enseñan `/lluvia` y la portada (que, si no has elegido ninguna, usa la salida de tu trayecto).
 - Entrar por la página de una zona la guarda solo si no había ninguna (quien llega a `/sabadell` desde un buscador e instala la app, la tiene en Sabadell; un enlace de otra zona que te pasen no cambia la tuya). Lógica en `src/lib/zone-choice.ts`.
 - Mismas reglas de lluvia en todas: medido con una estación de Meteocat por zona (`tools/comparar-zonas.py`), los umbrales de 90 % y 40 % aciertan en el interior igual que en Barcelona (CSI 0,58-0,66 frente a 0,62-0,63).
-- Rachas: Terrassa, Mollet, Martorell y Rubí avisan desde 45 y 60 km/h (`Zone.gusts`), y también las 41 ciudades sin AROME HD (45 es lo medido para `best_match` en Barcelona; 60, estimado). El resto, desde 50 y 65, sin medir fuera de Cataluña. Ahí AROME HD da rachas más flojas de las medidas y con 50/65 solo detectaba el 61-66 % de las horas con rachas de 40 o más.
+- Rachas (`Zone.gusts`): Barcelona y alrededores, desde 50 y 65 km/h (`THRESHOLDS`), salvo Terrassa, Mollet, Martorell y Rubí, desde 45 y 60: ahí AROME HD da rachas más flojas de las medidas y con 50/65 solo detectaba el 61-66 % de las horas con rachas de 40 o más. El resto de España (0.45.0), desde 45 y 60 o, en las 41 ciudades sin AROME HD, desde 40 y 55: avisan el 73 % de los días con rachas de 40 o más (con 5 km/h más, el 58 %), con 1 de cada 3 avisos de balde (`tools/comparar-espana.py`).
 - «Ida y vuelta» y los avisos (desde la 0.13.0): zona de salida y de llegada (ver Probadores).
 
 ## La previsión: `/api/lluvia`
