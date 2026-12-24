@@ -15,13 +15,19 @@
  * de al lado; días de 6 a 23 h; rachas reales de 40 km/h o más; mañanas frías (de 5 a 10 h) si
  * el aire baja a 1 °C o menos, y aviso de frío de más si no bajó de 3 °C.
  *
+ * Resto de España (0.45.0): lo mismo con AEMET OpenData en las ciudades de estaciones-aemet.ts, cada
+ * hora. AEMET solo da las últimas 12 horas, todas las estaciones en una respuesta; necesita una clave
+ * (AEMET_KEY_FILE; sin ella, sigue solo con Meteocat), que va en una cabecera y nunca a los logs. De
+ * esas ciudades se guardan 90 días por horas; de todas, además, un resumen por mes (acierto_meses).
+ *
  * Usa la base de datos de siempre (tablas previsiones y medidas): entra en la copia diaria.
- * Lo que sale a Internet: solo la consulta a Meteocat (METEOCAT_URL).
+ * Lo que sale a Internet: solo las consultas a Meteocat (METEOCAT_URL) y a AEMET (AEMET_ORIGIN).
  */
 import { createServer } from 'node:http';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 import { openDb } from './db.ts';
+import { ESTACIONES_AEMET } from './estaciones-aemet.ts';
 import { nextDay, nowInZone } from '../src/lib/commute.ts';
 import { assess, isCold, nextHour, type HourStatus } from '../src/lib/rules.ts';
 import { fromOpenMeteo } from '../src/lib/sources/open-meteo.ts';
@@ -47,12 +53,19 @@ export const METEOCAT_URL = 'https://analisi.transparenciacatalunya.cat/resource
 export const VISPERA_HOUR = 21;
 export const WINDOW_DAYS = 30;
 export const KEEP_DAYS = 400;
+/** Las de AEMET son diez veces más ciudades: 90 días por horas y, después, solo el resumen del mes */
+export const KEEP_DAYS_AEMET = 90;
 const RAIN_MM = 0.2; // = THRESHOLDS.rainMm
 const GUST_KMH = 40; // racha real que cuenta como «hubo rachas» (tools/comparar-viento.py)
 const COLD_C = 1; // mañana fría de verdad
 const WARM_C = 3; // por encima, el aviso de frío sobraba
 const TICK_MS = 5 * 60_000;
 const METEOCAT_EVERY_MS = 30 * 60_000;
+export const AEMET_ORIGIN = 'https://opendata.aemet.es';
+const AEMET_PATH = '/opendata/api/observacion/convencional/todas';
+const AEMET_EVERY_MS = 60 * 60_000;
+/** Día del mes desde el que se cierra el anterior: ya han llegado todas las medidas */
+const CIERRE_DIA = 3;
 
 export type Plazo = 'hoy' | 'vispera';
 const PLAZOS: Plazo[] = ['hoy', 'vispera'];
@@ -77,12 +90,26 @@ export function saveForecast(db: DatabaseSync, zona: string, plazo: Plazo, hours
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   let n = 0;
-  for (const h of hours) {
-    const s = byTime.get(h);
-    if (!s) continue;
-    n += Number(insert.run(zona, h, plazo, savedAt, s.level, s.wetRoad ? 1 : 0, s.rainMm, s.rainProb, s.wind, s.gustKmh, s.tempC).changes);
-  }
+  transaction(db, () => {
+    for (const h of hours) {
+      const s = byTime.get(h);
+      if (!s) continue;
+      n += Number(insert.run(zona, h, plazo, savedAt, s.level, s.wetRoad ? 1 : 0, s.rainMm, s.rainProb, s.wind, s.gustKmh, s.tempC).changes);
+    }
+  });
   return n;
+}
+
+/** Todo de una vez: sin esto, cada fila es una escritura en disco y las demás (cuentas, avisos) esperan */
+function transaction(db: DatabaseSync, run: () => void): void {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    run();
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
 }
 
 export function meteocatQuery(sinceUtc: Date): string {
@@ -166,7 +193,78 @@ export function saveMeasures(db: DatabaseSync, byZone: Map<string, Map<string, M
      ON CONFLICT (zona, hora) DO UPDATE SET
        mm = coalesce(excluded.mm, mm), racha = coalesce(excluded.racha, racha), temp = coalesce(excluded.temp, temp)`,
   );
-  for (const [zona, hours] of byZone) for (const [hora, m] of hours) upsert.run(zona, hora, m.mm, m.racha, m.temp);
+  transaction(db, () => {
+    for (const [zona, hours] of byZone) for (const [hora, m] of hours) upsert.run(zona, hora, m.mm, m.racha, m.temp);
+  });
+}
+
+export interface AemetRow {
+  idema: string;
+  /** Fin de la hora medida, en UTC: "2026-12-24T14:00:00+0000" */
+  fint: string;
+  /** mm en esa hora */
+  prec?: number;
+  /** Racha máxima (m/s) */
+  vmax?: number;
+  /** Temperatura mínima (°C) */
+  tamin?: number;
+}
+
+const finito = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+/** Lecturas horarias de AEMET -> por ciudad y hora local de cada una (la hora en que empieza, como todo aquí) */
+export function parseAemet(rows: AemetRow[], estaciones = ESTACIONES_AEMET): { byZone: Map<string, Map<string, Measure>>; latest: number | null } {
+  if (!Array.isArray(rows)) throw new Error('respuesta con formato inesperado');
+  const per = new Map<string, Map<number, AemetRow>>();
+  for (const r of rows) {
+    // Date.parse exige los dos puntos del desfase: siempre es UTC
+    const fin = Date.parse(`${String(r?.fint).slice(0, 19)}Z`);
+    if (!Number.isFinite(fin) || fin % 3_600_000 !== 0) continue;
+    const horas = per.get(r.idema) ?? new Map<number, AemetRow>();
+    horas.set(fin - 3_600_000, r);
+    per.set(r.idema, horas);
+  }
+  const byZone = new Map<string, Map<string, Measure>>();
+  let latest: number | null = null;
+  for (const [zona, [lluvia, viento, temp]] of Object.entries(estaciones)) {
+    const de = (id: string | null) => (id ? per.get(id) : undefined);
+    const [l, v, t] = [de(lluvia), de(viento), de(temp)];
+    const tz = (zoneById(zona) ?? DEFAULT_ZONE).timezone;
+    const out = new Map<string, Measure>();
+    for (const h of new Set([...(l?.keys() ?? []), ...(v?.keys() ?? []), ...(t?.keys() ?? [])])) {
+      const mm = finito(l?.get(h)?.prec);
+      const racha = finito(v?.get(h)?.vmax);
+      if (mm !== null) latest = Math.max(latest ?? h, h);
+      out.set(hourOfLocal(nowInZone(tz, new Date(h))), {
+        mm,
+        racha: racha === null ? null : Math.round(racha * 36) / 10,
+        temp: finito(t?.get(h)?.tamin),
+      });
+    }
+    byZone.set(zona, out);
+  }
+  return { byZone, latest };
+}
+
+/** La clave no vale o ha caducado: hay que pedir otra en opendata.aemet.es */
+export class ClaveAemet extends Error {}
+
+/**
+ * AEMET responde con la dirección donde están los datos. La clave solo va en la primera petición, y solo
+ * se sigue la dirección si es del propio AEMET. Los errores dicen el estado, nunca la clave.
+ */
+export async function fetchAemet(clave: string, pide: typeof fetch = fetch): Promise<AemetRow[]> {
+  const opciones = { redirect: 'error' as const, signal: AbortSignal.timeout(90_000) };
+  const res = await pide(AEMET_ORIGIN + AEMET_PATH, { ...opciones, headers: { api_key: clave, 'User-Agent': 'motobrief-acierto' } });
+  if (res.status === 401 || res.status === 403) throw new ClaveAemet(`HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const { estado, datos } = (await res.json()) as { estado?: number; datos?: string };
+  if (estado === 401 || estado === 403) throw new ClaveAemet(`estado ${estado}`);
+  if (estado !== 200 || !datos) throw new Error(`estado ${estado}`);
+  if (new URL(datos).origin !== AEMET_ORIGIN) throw new Error('la dirección de los datos no es de AEMET');
+  const res2 = await pide(datos, { ...opciones, headers: { 'User-Agent': 'motobrief-acierto' } });
+  if (!res2.ok) throw new Error(`datos: HTTP ${res2.status}`);
+  return (await res2.json()) as AemetRow[];
 }
 
 export interface Score {
@@ -202,15 +300,15 @@ interface ForecastRow {
   temp: number | null;
 }
 
-/** Compara la previsión de una zona y un plazo con lo medido, desde `since` (hora local) */
-export function score(db: DatabaseSync, zona: string, plazo: Plazo, since: string): Score {
+/** Compara la previsión de una zona y un plazo con lo medido, desde `since` y, si se da, antes de `until` (hora local) */
+export function score(db: DatabaseSync, zona: string, plazo: Plazo, since: string, until = '9999'): Score {
   const fc = new Map(
-    (db.prepare('SELECT hora, nivel, viento, temp FROM previsiones WHERE zona = ? AND plazo = ? AND hora >= ?').all(zona, plazo, since) as unknown as ForecastRow[]).map(
+    (db.prepare('SELECT hora, nivel, viento, temp FROM previsiones WHERE zona = ? AND plazo = ? AND hora >= ? AND hora < ?').all(zona, plazo, since, until) as unknown as ForecastRow[]).map(
       (r) => [r.hora, r],
     ),
   );
   const obs = new Map(
-    (db.prepare('SELECT hora, mm, racha, temp FROM medidas WHERE zona = ? AND hora >= ?').all(zona, previousHour(since)) as unknown as (Measure & { hora: string })[]).map(
+    (db.prepare('SELECT hora, mm, racha, temp FROM medidas WHERE zona = ? AND hora >= ? AND hora <= ?').all(zona, previousHour(since), until) as unknown as (Measure & { hora: string })[]).map(
       (r) => [r.hora, r],
     ),
   );
@@ -326,9 +424,16 @@ const METRICS: [keyof Score, string][] = [
 
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 
+/** De las ciudades con AEMET, solo lo de la lluvia: son muchas y el resto está en la base de datos */
+const AEMET_KEYS: (keyof Score)[] = ['horas', 'lluviaHoras', 'lluviaDetectadas', 'lluviaAvisos', 'lluviaFalsas', 'csi'];
+
 export interface State {
   lastForecastSaved: number | null;
   latestMeasured: number | null;
+  /** null: sin clave configurada, no se mide */
+  aemetLatest?: number | null;
+  aemetClaveValida?: boolean | null;
+  aemetErrors?: number;
   meteocatErrors: number;
   forecastErrors: number;
 }
@@ -336,16 +441,20 @@ export interface State {
 /** Texto de /metrics */
 export function metricsText(scores: Map<string, Score>, st: State): string {
   const lines: string[] = [];
-  for (const [key, help] of METRICS) {
-    const name = `motobrief_acierto_${snake(key)}`;
-    lines.push(`# HELP ${name} ${help}. Últimos ${WINDOW_DAYS} días.`, `# TYPE ${name} gauge`);
-    for (const [label, s] of scores) {
-      const v = s[key];
-      if (v === null) continue;
-      const [zona, plazo] = label.split('|');
-      lines.push(`${name}{zona="${zona}",plazo="${plazo}"} ${v}`);
+  const familia = (prefijo: string, metricas: [keyof Score, string][], deAemet: boolean) => {
+    for (const [key, help] of metricas) {
+      const name = `${prefijo}${snake(key)}`;
+      lines.push(`# HELP ${name} ${help}. Últimos ${WINDOW_DAYS} días.`, `# TYPE ${name} gauge`);
+      for (const [label, s] of scores) {
+        const v = s[key];
+        const [zona, plazo] = label.split('|');
+        if (v === null || zona in STATIONS === deAemet) continue;
+        lines.push(`${name}{zona="${zona}",plazo="${plazo}"} ${v}`);
+      }
     }
-  }
+  };
+  familia('motobrief_acierto_', METRICS, false);
+  if (st.aemetClaveValida != null) familia('motobrief_acierto_aemet_', METRICS.filter(([k]) => AEMET_KEYS.includes(k)), true);
   const gauge = (name: string, help: string, v: number | null, type = 'gauge') => {
     if (v === null) return;
     lines.push(`# HELP ${name} ${help}`, `# TYPE ${name} ${type}`, `${name} ${v}`);
@@ -354,31 +463,96 @@ export function metricsText(scores: Map<string, Score>, st: State): string {
   gauge('motobrief_acierto_ultima_medida_timestamp_seconds', 'Hora (UTC, inicio) más reciente con la lluvia de Meteocat completa.', st.latestMeasured);
   gauge('motobrief_acierto_meteocat_errores_total', 'Consultas a Meteocat fallidas.', st.meteocatErrors, 'counter');
   gauge('motobrief_acierto_prevision_errores_total', 'Previsiones de una zona que no se pudieron pedir.', st.forecastErrors, 'counter');
+  if (st.aemetClaveValida != null) {
+    gauge('motobrief_acierto_aemet_ultima_medida_timestamp_seconds', 'Hora (UTC, inicio) más reciente con lluvia de AEMET; hasta la primera, cuándo arrancó.', st.aemetLatest ?? null);
+    gauge('motobrief_acierto_aemet_clave_valida', '0 si AEMET ha rechazado la clave (caducada o anulada).', st.aemetClaveValida ? 1 : 0);
+    gauge('motobrief_acierto_aemet_errores_total', 'Consultas a AEMET fallidas.', st.aemetErrors ?? 0, 'counter');
+  }
   return `${lines.join('\n')}\n`;
 }
 
-export function allScores(db: DatabaseSync, now: string): Map<string, Score> {
-  const since = `${new Date(Date.parse(`${now.slice(0, 10)}T00:00Z`) - WINDOW_DAYS * 86_400_000).toISOString().slice(0, 10)}T00:00`;
+/** Las doce de la noche de hace `dias` días (hora local) */
+const haceDias = (now: string, dias: number) => `${new Date(Date.parse(`${now.slice(0, 10)}T00:00Z`) - dias * 86_400_000).toISOString().slice(0, 10)}T00:00`;
+
+export function allScores(db: DatabaseSync, now: string, zonas: string[] = Object.keys(STATIONS)): Map<string, Score> {
+  const since = haceDias(now, WINDOW_DAYS);
   const out = new Map<string, Score>();
-  for (const zona of Object.keys(STATIONS)) for (const plazo of PLAZOS) out.set(`${zona}|${plazo}`, score(db, zona, plazo, since));
+  for (const zona of zonas) for (const plazo of PLAZOS) out.set(`${zona}|${plazo}`, score(db, zona, plazo, since));
   return out;
 }
 
+/**
+ * Guarda el resumen de cada mes terminado (una vez; los datos por horas de las ciudades con AEMET se borran
+ * a los 90 días). Devuelve cuántos ha guardado.
+ */
+export function closeMonths(db: DatabaseSync, now: string): number {
+  const mesDe = (d: Date) => d.toISOString().slice(0, 7);
+  const [y, m] = now.split('-').map(Number);
+  // Hasta el día 3, el mes que acaba de terminar todavía puede recibir medidas
+  const hasta = mesDe(new Date(Date.UTC(y, m - 1 - (Number(now.slice(8, 10)) < CIERRE_DIA ? 1 : 0), 1)));
+  const pendientes = db
+    .prepare(
+      `SELECT DISTINCT p.zona, p.plazo, substr(p.hora, 1, 7) AS mes FROM previsiones p
+       WHERE p.hora < ? AND NOT EXISTS (SELECT 1 FROM acierto_meses a WHERE a.zona = p.zona AND a.plazo = p.plazo AND a.mes = substr(p.hora, 1, 7))`,
+    )
+    .all(hasta) as { zona: string; plazo: Plazo; mes: string }[];
+  const insert = db.prepare('INSERT OR IGNORE INTO acierto_meses (zona, mes, plazo, datos) VALUES (?, ?, ?, ?)');
+  transaction(db, () => {
+    for (const { zona, plazo, mes } of pendientes) {
+      const [a, b] = mes.split('-').map(Number);
+      insert.run(zona, mes, plazo, JSON.stringify(score(db, zona, plazo, `${mes}-01T00:00`, `${mesDe(new Date(Date.UTC(a, b, 1)))}-01T00:00`)));
+    }
+  });
+  return pendientes.length;
+}
+
+/** Lo de hace más de 400 días y, de las ciudades con AEMET, lo de hace más de 90. Los resúmenes por mes se quedan */
 export function purge(db: DatabaseSync, now: string): void {
-  const before = `${new Date(Date.parse(`${now.slice(0, 10)}T00:00Z`) - KEEP_DAYS * 86_400_000).toISOString().slice(0, 10)}T00:00`;
-  db.prepare('DELETE FROM previsiones WHERE hora < ?').run(before);
-  db.prepare('DELETE FROM medidas WHERE hora < ?').run(before);
+  const conMeteocat = Object.keys(STATIONS).map((z) => `'${z}'`).join(',');
+  transaction(db, () => {
+    for (const tabla of ['previsiones', 'medidas']) {
+      db.prepare(`DELETE FROM ${tabla} WHERE hora < ?`).run(haceDias(now, KEEP_DAYS));
+      db.prepare(`DELETE FROM ${tabla} WHERE hora < ? AND zona NOT IN (${conMeteocat})`).run(haceDias(now, KEEP_DAYS_AEMET));
+    }
+  });
+}
+
+/** La clave de AEMET, o null si no hay (se sigue solo con Meteocat) */
+function readKey(file: string | undefined): string | null {
+  if (!file) return null;
+  try {
+    return readFileSync(file, 'utf8').trim() || null;
+  } catch (err) {
+    console.error('Clave de AEMET:', (err as NodeJS.ErrnoException).code ?? 'no se puede leer');
+    return null;
+  }
 }
 
 if (import.meta.main) {
   const db = openDb(process.env.MOTOBRIEF_DB ?? '/data/motobrief.db');
   const forecastUrl = process.env.FORECAST_URL ?? 'http://motobrief:8080/api/lluvia';
   const heartbeat = process.env.HEARTBEAT_FILE ?? '/tmp/latido';
-  const state: State = { lastForecastSaved: null, latestMeasured: null, meteocatErrors: 0, forecastErrors: 0 };
+  const claveAemet = readKey(process.env.AEMET_KEY_FILE);
+  const state: State = {
+    lastForecastSaved: null,
+    latestMeasured: null,
+    aemetLatest: claveAemet ? Math.round(Date.now() / 1000) : null, // sin medida aún: cuenta desde el arranque
+    aemetClaveValida: claveAemet ? true : null,
+    aemetErrors: 0,
+    meteocatErrors: 0,
+    forecastErrors: 0,
+  };
+  const zonasAemet = claveAemet ? Object.keys(ESTACIONES_AEMET) : [];
+  const zonas = [...Object.keys(STATIONS), ...zonasAemet];
+  /** Horas ya guardadas de cada ciudad con AEMET: no se vuelve a pedir su previsión hasta la siguiente */
+  const guardadas = new Map<string, string>();
   let metrics = metricsText(new Map(), state);
   let lastMeteocat = 0;
+  let lastAemet = 0;
+  let lastScored = '';
   let lastOk = 0;
   let lastPurgeDay = '';
+  let aemetScores = new Map<string, Score>();
 
   const loadForecast = async (zona: string) => {
     const zone = zoneById(zona)!;
@@ -390,11 +564,17 @@ if (import.meta.main) {
   const tick = async () => {
     const now = nowInZone(DEFAULT_ZONE.timezone);
     const savedAt = new Date().toISOString();
-    for (const zona of Object.keys(STATIONS)) {
+    for (const zona of zonas) {
+      // La hora de cada ciudad: en Canarias, una menos
+      const deAemet = !(zona in STATIONS);
+      const targets = snapshotTargets(deAemet ? nowInZone(zoneById(zona)!.timezone) : now);
+      const huella = targets.map((t) => t.hours[0]).join();
+      if (deAemet && guardadas.get(zona) === huella) continue;
       try {
         const statuses = await loadForecast(zona);
-        for (const t of snapshotTargets(now)) saveForecast(db, zona, t.plazo, t.hours, statuses, savedAt);
-        state.lastForecastSaved = Math.round(Date.now() / 1000);
+        for (const t of targets) saveForecast(db, zona, t.plazo, t.hours, statuses, savedAt);
+        if (deAemet) guardadas.set(zona, huella);
+        else state.lastForecastSaved = Math.round(Date.now() / 1000);
       } catch (err) {
         state.forecastErrors += 1;
         console.error(`Previsión de ${zona}:`, (err as Error).message);
@@ -417,11 +597,33 @@ if (import.meta.main) {
         console.error('Meteocat:', (err as Error).message);
       }
     }
+    if (claveAemet && Date.now() - lastAemet >= AEMET_EVERY_MS) {
+      try {
+        const { byZone, latest } = parseAemet(await fetchAemet(claveAemet));
+        saveMeasures(db, byZone);
+        if (latest !== null) state.aemetLatest = latest / 1000;
+        state.aemetClaveValida = true;
+        lastAemet = Date.now();
+        lastScored = '';
+      } catch (err) {
+        state.aemetErrors! += 1;
+        if (err instanceof ClaveAemet) state.aemetClaveValida = false;
+        // Da las 12 últimas horas: hay margen. Con la clave rechazada, insistir no sirve
+        lastAemet = Date.now() - AEMET_EVERY_MS + (err instanceof ClaveAemet ? 60 : 10) * 60_000;
+        console.error('AEMET:', (err as Error).message);
+      }
+    }
     if (now.slice(0, 10) !== lastPurgeDay) {
+      closeMonths(db, now); // antes de borrar
       purge(db, now);
       lastPurgeDay = now.slice(0, 10);
     }
-    metrics = metricsText(allScores(db, now), state);
+    // Las de AEMET solo cambian cada hora: no se recalculan en cada vuelta
+    if (lastScored !== hourOfLocal(now)) {
+      aemetScores = allScores(db, now, zonasAemet);
+      lastScored = hourOfLocal(now);
+    }
+    metrics = metricsText(new Map([...allScores(db, now), ...aemetScores]), state);
   };
 
   let running = false;
@@ -453,7 +655,7 @@ if (import.meta.main) {
     res.end();
   });
   server.listen(Number(process.env.PORT ?? 8081));
-  console.log(`motobrief-acierto en marcha: ${Object.keys(STATIONS).length} zonas, cada ${TICK_MS / 60_000} min`);
+  console.log(`motobrief-acierto en marcha: ${Object.keys(STATIONS).length} zonas con Meteocat y ${zonasAemet.length} con AEMET, cada ${TICK_MS / 60_000} min`);
   const timer = setInterval(loop, TICK_MS);
   loop();
   for (const signal of ['SIGTERM', 'SIGINT'] as const) {

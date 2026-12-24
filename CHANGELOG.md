@@ -7,6 +7,14 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.45.0 — 2026-12-24
+
+- **Cuánto acierta en cada ciudad**: hemos comparado un año de previsiones con lo que midieron las estaciones de AEMET (y las de Meteocat alrededor de Barcelona) en 138 ciudades. Cada una lo dice en su página, también donde sale peor, y en Cómo funciona está la tabla con todas.
+- La lluvia y el frío se avisan bien en casi toda España; en Canarias, la lluvia falla más.
+- **Las rachas se avisan antes fuera de Barcelona y alrededores**: desde 45 km/h (fuertes, desde 60) y, donde no llega el modelo más detallado, desde 40 (fuertes, desde 55). Se nos escapaban 4 de cada 10 días con rachas de más de 40 km/h; ahora serían unos 3 de cada 10. A cambio, más avisos se quedarán en nada: 1 de cada 3, en vez de 1 de cada 4.
+- En 18 ciudades no hay cerca una estación con datos, y lo decimos.
+- Desde ahora comparamos cada hora lo que decimos con lo que mide AEMET en 118 ciudades, como ya hacíamos en Barcelona y alrededores.
+
 ## 0.44.0 — 2026-12-24
 
 - **Tu trayecto, en toda España**: la salida y la llegada pueden ser cualquiera de las 157 ciudades, y se eligen con el buscador. Con él van **Ida y vuelta**, Qué me pongo y la portada. Si ya tenías un trayecto, sigue igual.

@@ -98,7 +98,7 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
     </div>
     <p data-avisos-estado class="iv-avisos-estado empty:hidden" aria-live="polite">Comprobando…</p>
     <p data-sin-medir hidden class="iv-avisos-nota">
-      Aquí aún no hemos medido cuánto acierta. <a class="int-enlace" href="/como-funciona#acierto">Lo que sí hemos medido</a>
+      En tu trayecto hay una ciudad donde aún no hemos medido cuánto acierta. <a class="int-enlace" href="/como-funciona#acierto">Lo que sí hemos medido</a>
     </p>
     <p class="iv-avisos-nota">
       Para avisarte, diademoto guarda en el servidor las horas, lo que tardas, las zonas, los días y con cuánto tiempo
@@ -143,7 +143,8 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   import { installHint } from '../lib/install';
   import { whoAmI } from '../lib/beta';
   import { offlineStatus, theClock } from '../lib/offline';
-  import { DEFAULT_ZONE, enArea, horarioDe, zoneById } from '../lib/zones';
+  import { DEFAULT_ZONE, horarioDe, zoneById } from '../lib/zones';
+  import { medidaDe } from '../lib/acierto';
   import { paisajeDe } from '../lib/zone-choice';
   import { contextoGuardado } from '../scripts/hoy';
   import { iniciarCiudades } from '../scripts/campo-ciudad';
@@ -333,7 +334,7 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
     }
   }
 
-  $('[data-sin-medir]').hidden = !trayecto || [trayecto.salida, trayecto.llegada].every(enArea);
+  $('[data-sin-medir]').hidden = !trayecto || [trayecto.salida, trayecto.llegada].every(medidaDe);
   if (trayecto) $('[data-iv-ruta]').textContent = `${rutaTrayecto(trayecto)} ·`;
   const s = load(KEYS.franja, parseSpan, { ...DEFAULT_SPAN, zone: home });
   input('desde').value = s.desde;

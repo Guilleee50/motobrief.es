@@ -58,13 +58,11 @@ test('zonas: direcciones de la página y de la previsión', () => {
   assert.deepEqual(picker.slice(1).map((z) => z.name), [...picker.slice(1).map((z) => z.name)].sort((a, b) => a.localeCompare(b, 'es')));
 });
 
-test('zonas: Terrassa, Mollet, Martorell, Rubí y donde no llega AROME HD avisan de rachas desde 45 y 60 km/h', () => {
-  for (const id of ['terrassa', 'mollet', 'martorell', 'rubi']) {
-    assert.deepEqual(zoneById(id)!.gusts, { gustKmh: 45, strongGustKmh: 60 }, id);
-  }
-  for (const z of ZONES.filter((z) => !z.arome)) assert.deepEqual(z.gusts, { gustKmh: 45, strongGustKmh: 60 }, z.id);
-  for (const z of ZONES.filter((z) => z.arome && !['terrassa', 'mollet', 'martorell', 'rubi'].includes(z.id))) {
-    assert.equal(z.gusts, undefined, `${z.id}: con los umbrales generales`);
+test('zonas: rachas desde 50 y 65 km/h en Barcelona y casi todos sus alrededores; antes en Terrassa, Mollet, Martorell, Rubí y el resto de España', () => {
+  const antes = ['terrassa', 'mollet', 'martorell', 'rubi'];
+  for (const z of ZONES) {
+    const esperado = !z.arome ? [40, 55] : enArea(z.id) && !antes.includes(z.id) ? undefined : [45, 60];
+    assert.deepEqual(z.gusts && [z.gusts.gustKmh, z.gusts.strongGustKmh], esperado, z.id);
   }
   const hour = (gustKmh: number) => ({ time: '2026-12-10T09:00', rainMm: 0, rainProb: 0, gustKmh });
   const terrassa = zoneById('terrassa')!.gusts;

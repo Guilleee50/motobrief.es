@@ -1,0 +1,1248 @@
+{
+ "desde": "2025-12-01",
+ "hasta": "2026-11-30",
+ "ciudades": {
+  "hospitalet": {
+   "fuente": "AEMET",
+   "km": 6.4,
+   "dias": 365,
+   "lluvia": 62,
+   "avisados": 55,
+   "avisosLluvia": 97,
+   "enSeco": 25
+  },
+  "badalona": {
+   "fuente": "Meteocat",
+   "km": null,
+   "dias": 365,
+   "lluvia": 55,
+   "avisados": 54,
+   "avisosLluvia": 92,
+   "enSeco": 23
+  },
+  "santa-coloma": {
+   "fuente": "AEMET",
+   "km": 8.0,
+   "dias": 365,
+   "lluvia": 62,
+   "avisados": 61,
+   "avisosLluvia": 99,
+   "enSeco": 20
+  },
+  "cornella": {
+   "fuente": "AEMET",
+   "km": 7.6,
+   "dias": 365,
+   "lluvia": 55,
+   "avisados": 53,
+   "avisosLluvia": 94,
+   "enSeco": 28
+  },
+  "sant-boi": {
+   "fuente": "AEMET",
+   "km": 5.6,
+   "dias": 365,
+   "lluvia": 55,
+   "avisados": 53,
+   "avisosLluvia": 97,
+   "enSeco": 31
+  },
+  "el-prat": {
+   "fuente": "Meteocat",
+   "km": null,
+   "dias": 365,
+   "lluvia": 58,
+   "avisados": 57,
+   "avisosLluvia": 90,
+   "enSeco": 15
+  },
+  "castelldefels": {
+   "fuente": "AEMET",
+   "km": 6.9,
+   "dias": 365,
+   "lluvia": 55,
+   "avisados": 53,
+   "avisosLluvia": 96,
+   "enSeco": 32
+  },
+  "molins-de-rei": {
+   "fuente": "AEMET",
+   "km": 8.7,
+   "dias": 365,
+   "lluvia": 62,
+   "avisados": 62,
+   "avisosLluvia": 92,
+   "enSeco": 20
+  },
+  "sant-cugat": {
+   "fuente": "Meteocat",
+   "km": null,
+   "dias": 365,
+   "lluvia": 65,
+   "avisados": 62,
+   "avisosLluvia": 99,
+   "enSeco": 22
+  },
+  "martorell": {
+   "fuente": "Meteocat",
+   "km": null,
+   "dias": 365,
+   "lluvia": 64,
+   "avisados": 62,
+   "avisosLluvia": 93,
+   "enSeco": 14
+  },
+  "sabadell": {
+   "fuente": "Meteocat",
+   "km": null,
+   "dias": 365,
+   "lluvia": 68,
+   "avisados": 65,
+   "avisosLluvia": 100,
+   "enSeco": 25
+  },
+  "terrassa": {
+   "fuente": "Meteocat",
+   "km": null,
+   "dias": 365,
+   "lluvia": 66,
+   "avisados": 65,
+   "avisosLluvia": 95,
+   "enSeco": 15
+  },
+  "mollet": {
+   "fuente": "Meteocat",
+   "km": null,
+   "dias": 362,
+   "lluvia": 57,
+   "avisados": 55,
+   "avisosLluvia": 89,
+   "enSeco": 19
+  },
+  "granollers": {
+   "fuente": "Meteocat",
+   "km": null,
+   "dias": 365,
+   "lluvia": 62,
+   "avisados": 60,
+   "avisosLluvia": 92,
+   "enSeco": 17
+  },
+  "mataro": {
+   "fuente": "Meteocat",
+   "km": null,
+   "dias": 365,
+   "lluvia": 61,
+   "avisados": 60,
+   "avisosLluvia": 88,
+   "enSeco": 13
+  },
+  "a-coruna": {
+   "fuente": "AEMET",
+   "km": 1.8,
+   "dias": 365,
+   "lluvia": 122,
+   "avisados": 116,
+   "avisosLluvia": 153,
+   "enSeco": 23
+  },
+  "albacete": {
+   "fuente": "AEMET",
+   "km": 0.6,
+   "dias": 365,
+   "lluvia": 56,
+   "avisados": 52,
+   "avisosLluvia": 89,
+   "enSeco": 17
+  },
+  "alcala-de-guadaira": {
+   "fuente": "AEMET",
+   "km": 9.2,
+   "dias": 365,
+   "lluvia": 56,
+   "avisados": 56,
+   "avisosLluvia": 92,
+   "enSeco": 21
+  },
+  "alcala-de-henares": {
+   "fuente": "AEMET",
+   "km": 5.4,
+   "dias": 365,
+   "lluvia": 67,
+   "avisados": 66,
+   "avisosLluvia": 101,
+   "enSeco": 24
+  },
+  "alcobendas": {
+   "fuente": "AEMET",
+   "km": 2.2,
+   "dias": 359,
+   "lluvia": 67,
+   "avisados": 66,
+   "avisosLluvia": 105,
+   "enSeco": 27
+  },
+  "alcorcon": {
+   "fuente": "AEMET",
+   "km": 5.4,
+   "dias": 365,
+   "lluvia": 65,
+   "avisados": 64,
+   "avisosLluvia": 98,
+   "enSeco": 23
+  },
+  "alcoy": {
+   "fuente": "AEMET",
+   "km": 1.5,
+   "dias": 365,
+   "lluvia": 50,
+   "avisados": 49,
+   "avisosLluvia": 75,
+   "enSeco": 11
+  },
+  "alicante": {
+   "fuente": "AEMET",
+   "km": 1.9,
+   "dias": 365,
+   "lluvia": 40,
+   "avisados": 35,
+   "avisosLluvia": 53,
+   "enSeco": 13
+  },
+  "almeria": {
+   "fuente": "AEMET",
+   "km": 8.3,
+   "dias": 365,
+   "lluvia": 27,
+   "avisados": 26,
+   "avisosLluvia": 53,
+   "enSeco": 13
+  },
+  "arganda-del-rey": {
+   "fuente": "AEMET",
+   "km": 3.2,
+   "dias": 364,
+   "lluvia": 72,
+   "avisados": 72,
+   "avisosLluvia": 97,
+   "enSeco": 15
+  },
+  "arona": {
+   "fuente": "AEMET",
+   "km": 3.6,
+   "dias": 346,
+   "lluvia": 12,
+   "avisados": 11,
+   "avisosLluvia": 36,
+   "enSeco": 17
+  },
+  "arrecife": {
+   "fuente": "AEMET",
+   "km": 5.3,
+   "dias": 364,
+   "lluvia": 26,
+   "avisados": 25,
+   "avisosLluvia": 32,
+   "enSeco": 3
+  },
+  "avila": {
+   "fuente": "AEMET",
+   "km": 0.9,
+   "dias": 365,
+   "lluvia": 69,
+   "avisados": 68,
+   "avisosLluvia": 101,
+   "enSeco": 21
+  },
+  "badajoz": {
+   "fuente": "AEMET",
+   "km": 2.6,
+   "dias": 362,
+   "lluvia": 65,
+   "avisados": 62,
+   "avisosLluvia": 77,
+   "enSeco": 11
+  },
+  "barakaldo": {
+   "fuente": "AEMET",
+   "km": 6.8,
+   "dias": 365,
+   "lluvia": 115,
+   "avisados": 107,
+   "avisosLluvia": 154,
+   "enSeco": 25
+  },
+  "benalmadena": {
+   "fuente": "AEMET",
+   "km": 5.4,
+   "dias": 362,
+   "lluvia": 47,
+   "avisados": 44,
+   "avisosLluvia": 87,
+   "enSeco": 35
+  },
+  "benidorm": {
+   "fuente": "AEMET",
+   "km": 1.6,
+   "dias": 364,
+   "lluvia": 35,
+   "avisados": 33,
+   "avisosLluvia": 60,
+   "enSeco": 14
+  },
+  "bilbao": {
+   "fuente": "AEMET",
+   "km": 4.6,
+   "dias": 365,
+   "lluvia": 115,
+   "avisados": 107,
+   "avisosLluvia": 139,
+   "enSeco": 15
+  },
+  "boadilla-del-monte": {
+   "fuente": "AEMET",
+   "km": 8.4,
+   "dias": 357,
+   "lluvia": 74,
+   "avisados": 71,
+   "avisosLluvia": 101,
+   "enSeco": 16
+  },
+  "burgos": {
+   "fuente": "AEMET",
+   "km": 6.6,
+   "dias": 365,
+   "lluvia": 89,
+   "avisados": 87,
+   "avisosLluvia": 123,
+   "enSeco": 24
+  },
+  "caceres": {
+   "fuente": "AEMET",
+   "km": 3.5,
+   "dias": 365,
+   "lluvia": 66,
+   "avisados": 63,
+   "avisosLluvia": 91,
+   "enSeco": 18
+  },
+  "cadiz": {
+   "fuente": "AEMET",
+   "km": 3.0,
+   "dias": 365,
+   "lluvia": 65,
+   "avisados": 65,
+   "avisosLluvia": 91,
+   "enSeco": 15
+  },
+  "calvia": {
+   "fuente": "AEMET",
+   "km": 3.0,
+   "dias": 365,
+   "lluvia": 52,
+   "avisados": 49,
+   "avisosLluvia": 85,
+   "enSeco": 24
+  },
+  "cartagena": {
+   "fuente": "AEMET",
+   "km": 3.0,
+   "dias": 365,
+   "lluvia": 34,
+   "avisados": 32,
+   "avisosLluvia": 63,
+   "enSeco": 22
+  },
+  "castellon": {
+   "fuente": "AEMET",
+   "km": 5.5,
+   "dias": 365,
+   "lluvia": 43,
+   "avisados": 37,
+   "avisosLluvia": 66,
+   "enSeco": 19
+  },
+  "cerdanyola-del-valles": {
+   "fuente": "AEMET",
+   "km": 8.0,
+   "dias": 365,
+   "lluvia": 62,
+   "avisados": 61,
+   "avisosLluvia": 96,
+   "enSeco": 18
+  },
+  "chiclana-de-la-frontera": {
+   "fuente": "AEMET",
+   "km": 7.1,
+   "dias": 324,
+   "lluvia": 55,
+   "avisados": 55,
+   "avisosLluvia": 76,
+   "enSeco": 13
+  },
+  "ciudad-real": {
+   "fuente": "AEMET",
+   "km": 0.8,
+   "dias": 365,
+   "lluvia": 68,
+   "avisados": 65,
+   "avisosLluvia": 93,
+   "enSeco": 19
+  },
+  "collado-villalba": {
+   "fuente": "AEMET",
+   "km": 2.6,
+   "dias": 348,
+   "lluvia": 65,
+   "avisados": 63,
+   "avisosLluvia": 97,
+   "enSeco": 18
+  },
+  "colmenar-viejo": {
+   "fuente": "AEMET",
+   "km": 4.0,
+   "dias": 365,
+   "lluvia": 84,
+   "avisados": 82,
+   "avisosLluvia": 106,
+   "enSeco": 11
+  },
+  "cordoba": {
+   "fuente": "AEMET",
+   "km": 6.8,
+   "dias": 365,
+   "lluvia": 63,
+   "avisados": 61,
+   "avisosLluvia": 75,
+   "enSeco": 6
+  },
+  "coslada": {
+   "fuente": "AEMET",
+   "km": 4.1,
+   "dias": 365,
+   "lluvia": 72,
+   "avisados": 69,
+   "avisosLluvia": 98,
+   "enSeco": 21
+  },
+  "cuenca": {
+   "fuente": "AEMET",
+   "km": 1.1,
+   "dias": 365,
+   "lluvia": 75,
+   "avisados": 74,
+   "avisosLluvia": 105,
+   "enSeco": 20
+  },
+  "el-ejido": {
+   "fuente": "AEMET",
+   "km": 0.6,
+   "dias": 364,
+   "lluvia": 22,
+   "avisados": 21,
+   "avisosLluvia": 65,
+   "enSeco": 31
+  },
+  "el-puerto-de-santa-maria": {
+   "fuente": "AEMET",
+   "km": 9.3,
+   "dias": 365,
+   "lluvia": 65,
+   "avisados": 65,
+   "avisosLluvia": 88,
+   "enSeco": 13
+  },
+  "elche": {
+   "fuente": "AEMET",
+   "km": 2.6,
+   "dias": 338,
+   "lluvia": 30,
+   "avisados": 29,
+   "avisosLluvia": 54,
+   "enSeco": 15
+  },
+  "estepona": {
+   "fuente": "AEMET",
+   "km": 1.5,
+   "dias": 325,
+   "lluvia": 51,
+   "avisados": 45,
+   "avisosLluvia": 75,
+   "enSeco": 17
+  },
+  "figueres": {
+   "fuente": "AEMET",
+   "km": 0.8,
+   "dias": 364,
+   "lluvia": 64,
+   "avisados": 63,
+   "avisosLluvia": 88,
+   "enSeco": 24
+  },
+  "fuenlabrada": {
+   "fuente": "AEMET",
+   "km": 6.1,
+   "dias": 365,
+   "lluvia": 62,
+   "avisados": 62,
+   "avisosLluvia": 96,
+   "enSeco": 17
+  },
+  "gandia": {
+   "fuente": "AEMET",
+   "km": 4.3,
+   "dias": 365,
+   "lluvia": 52,
+   "avisados": 49,
+   "avisosLluvia": 82,
+   "enSeco": 25
+  },
+  "getafe": {
+   "fuente": "AEMET",
+   "km": 0.7,
+   "dias": 365,
+   "lluvia": 62,
+   "avisados": 62,
+   "avisosLluvia": 95,
+   "enSeco": 16
+  },
+  "getxo": {
+   "fuente": "AEMET",
+   "km": 1.9,
+   "dias": 335,
+   "lluvia": 92,
+   "avisados": 89,
+   "avisosLluvia": 135,
+   "enSeco": 16
+  },
+  "gijon": {
+   "fuente": "AEMET",
+   "km": 4.0,
+   "dias": 365,
+   "lluvia": 115,
+   "avisados": 109,
+   "avisosLluvia": 162,
+   "enSeco": 23
+  },
+  "girona": {
+   "fuente": "AEMET",
+   "km": 0.9,
+   "dias": 357,
+   "lluvia": 63,
+   "avisados": 60,
+   "avisosLluvia": 90,
+   "enSeco": 24
+  },
+  "granada": {
+   "fuente": "AEMET",
+   "km": 1.7,
+   "dias": 364,
+   "lluvia": 63,
+   "avisados": 57,
+   "avisosLluvia": 84,
+   "enSeco": 14
+  },
+  "granadilla-de-abona": {
+   "fuente": "AEMET",
+   "km": 3.7,
+   "dias": 365,
+   "lluvia": 15,
+   "avisados": 14,
+   "avisosLluvia": 56,
+   "enSeco": 36
+  },
+  "guadalajara": {
+   "fuente": "AEMET",
+   "km": 2.0,
+   "dias": 365,
+   "lluvia": 73,
+   "avisados": 70,
+   "avisosLluvia": 95,
+   "enSeco": 15
+  },
+  "huelva": {
+   "fuente": "AEMET",
+   "km": 3.2,
+   "dias": 365,
+   "lluvia": 52,
+   "avisados": 51,
+   "avisosLluvia": 82,
+   "enSeco": 20
+  },
+  "huesca": {
+   "fuente": "AEMET",
+   "km": 1.2,
+   "dias": 365,
+   "lluvia": 66,
+   "avisados": 62,
+   "avisosLluvia": 90,
+   "enSeco": 15
+  },
+  "ibiza": {
+   "fuente": "AEMET",
+   "km": 1.7,
+   "dias": 361,
+   "lluvia": 46,
+   "avisados": 42,
+   "avisosLluvia": 64,
+   "enSeco": 14
+  },
+  "irun": {
+   "fuente": "AEMET",
+   "km": 1.5,
+   "dias": 365,
+   "lluvia": 136,
+   "avisados": 130,
+   "avisosLluvia": 162,
+   "enSeco": 23
+  },
+  "jaen": {
+   "fuente": "AEMET",
+   "km": 1.7,
+   "dias": 365,
+   "lluvia": 64,
+   "avisados": 61,
+   "avisosLluvia": 86,
+   "enSeco": 19
+  },
+  "jerez-de-la-frontera": {
+   "fuente": "AEMET",
+   "km": 8.8,
+   "dias": 365,
+   "lluvia": 62,
+   "avisados": 60,
+   "avisosLluvia": 86,
+   "enSeco": 14
+  },
+  "las-palmas-de-gran-canaria": {
+   "fuente": "AEMET",
+   "km": 1.1,
+   "dias": 362,
+   "lluvia": 38,
+   "avisados": 28,
+   "avisosLluvia": 68,
+   "enSeco": 24
+  },
+  "las-rozas-de-madrid": {
+   "fuente": "AEMET",
+   "km": 8.1,
+   "dias": 357,
+   "lluvia": 74,
+   "avisados": 72,
+   "avisosLluvia": 104,
+   "enSeco": 20
+  },
+  "leganes": {
+   "fuente": "AEMET",
+   "km": 4.7,
+   "dias": 365,
+   "lluvia": 62,
+   "avisados": 62,
+   "avisosLluvia": 98,
+   "enSeco": 19
+  },
+  "leon": {
+   "fuente": "AEMET",
+   "km": 6.8,
+   "dias": 365,
+   "lluvia": 92,
+   "avisados": 88,
+   "avisosLluvia": 109,
+   "enSeco": 7
+  },
+  "linares": {
+   "fuente": "AEMET",
+   "km": 5.8,
+   "dias": 336,
+   "lluvia": 67,
+   "avisados": 64,
+   "avisosLluvia": 80,
+   "enSeco": 14
+  },
+  "lleida": {
+   "fuente": "AEMET",
+   "km": 2.7,
+   "dias": 365,
+   "lluvia": 55,
+   "avisados": 54,
+   "avisosLluvia": 73,
+   "enSeco": 10
+  },
+  "logrono": {
+   "fuente": "AEMET",
+   "km": 9.0,
+   "dias": 365,
+   "lluvia": 74,
+   "avisados": 74,
+   "avisosLluvia": 98,
+   "enSeco": 8
+  },
+  "lorca": {
+   "fuente": "AEMET",
+   "km": 1.9,
+   "dias": 365,
+   "lluvia": 33,
+   "avisados": 31,
+   "avisosLluvia": 73,
+   "enSeco": 27
+  },
+  "lugo": {
+   "fuente": "AEMET",
+   "km": 2.5,
+   "dias": 365,
+   "lluvia": 122,
+   "avisados": 117,
+   "avisosLluvia": 155,
+   "enSeco": 22
+  },
+  "madrid": {
+   "fuente": "AEMET",
+   "km": 2.2,
+   "dias": 365,
+   "lluvia": 65,
+   "avisados": 64,
+   "avisosLluvia": 96,
+   "enSeco": 19
+  },
+  "majadahonda": {
+   "fuente": "AEMET",
+   "km": 5.0,
+   "dias": 357,
+   "lluvia": 74,
+   "avisados": 72,
+   "avisosLluvia": 101,
+   "enSeco": 16
+  },
+  "malaga": {
+   "fuente": "AEMET",
+   "km": 3.7,
+   "dias": 365,
+   "lluvia": 59,
+   "avisados": 53,
+   "avisosLluvia": 73,
+   "enSeco": 6
+  },
+  "manresa": {
+   "fuente": "AEMET",
+   "km": 1.4,
+   "dias": 359,
+   "lluvia": 62,
+   "avisados": 61,
+   "avisosLluvia": 79,
+   "enSeco": 12
+  },
+  "marbella": {
+   "fuente": "AEMET",
+   "km": 5.5,
+   "dias": 364,
+   "lluvia": 50,
+   "avisados": 46,
+   "avisosLluvia": 80,
+   "enSeco": 31
+  },
+  "melilla": {
+   "fuente": "AEMET",
+   "km": 1.6,
+   "dias": 365,
+   "lluvia": 52,
+   "avisados": 47,
+   "avisosLluvia": 81,
+   "enSeco": 23
+  },
+  "merida": {
+   "fuente": "AEMET",
+   "km": 3.1,
+   "dias": 365,
+   "lluvia": 71,
+   "avisados": 70,
+   "avisosLluvia": 98,
+   "enSeco": 15
+  },
+  "molina-de-segura": {
+   "fuente": "AEMET",
+   "km": 7.3,
+   "dias": 365,
+   "lluvia": 37,
+   "avisados": 33,
+   "avisosLluvia": 53,
+   "enSeco": 12
+  },
+  "mostoles": {
+   "fuente": "AEMET",
+   "km": 9.4,
+   "dias": 365,
+   "lluvia": 65,
+   "avisados": 64,
+   "avisosLluvia": 98,
+   "enSeco": 25
+  },
+  "motril": {
+   "fuente": "AEMET",
+   "km": 3.0,
+   "dias": 343,
+   "lluvia": 46,
+   "avisados": 41,
+   "avisosLluvia": 65,
+   "enSeco": 16
+  },
+  "murcia": {
+   "fuente": "AEMET",
+   "km": 3.0,
+   "dias": 365,
+   "lluvia": 37,
+   "avisados": 33,
+   "avisosLluvia": 50,
+   "enSeco": 9
+  },
+  "orihuela": {
+   "fuente": "AEMET",
+   "km": 3.7,
+   "dias": 365,
+   "lluvia": 34,
+   "avisados": 33,
+   "avisosLluvia": 51,
+   "enSeco": 14
+  },
+  "ourense": {
+   "fuente": "AEMET",
+   "km": 1.6,
+   "dias": 365,
+   "lluvia": 99,
+   "avisados": 95,
+   "avisosLluvia": 136,
+   "enSeco": 23
+  },
+  "oviedo": {
+   "fuente": "AEMET",
+   "km": 2.1,
+   "dias": 365,
+   "lluvia": 126,
+   "avisados": 118,
+   "avisosLluvia": 158,
+   "enSeco": 19
+  },
+  "palencia": {
+   "fuente": "AEMET",
+   "km": 2.5,
+   "dias": 339,
+   "lluvia": 77,
+   "avisados": 75,
+   "avisosLluvia": 101,
+   "enSeco": 17
+  },
+  "palma": {
+   "fuente": "AEMET",
+   "km": 3.6,
+   "dias": 361,
+   "lluvia": 55,
+   "avisados": 53,
+   "avisosLluvia": 83,
+   "enSeco": 20
+  },
+  "pamplona": {
+   "fuente": "AEMET",
+   "km": 1.3,
+   "dias": 361,
+   "lluvia": 94,
+   "avisados": 91,
+   "avisosLluvia": 116,
+   "enSeco": 19
+  },
+  "parla": {
+   "fuente": "AEMET",
+   "km": 8.7,
+   "dias": 365,
+   "lluvia": 62,
+   "avisados": 62,
+   "avisosLluvia": 94,
+   "enSeco": 19
+  },
+  "paterna": {
+   "fuente": "AEMET",
+   "km": 3.5,
+   "dias": 365,
+   "lluvia": 44,
+   "avisados": 41,
+   "avisosLluvia": 75,
+   "enSeco": 24
+  },
+  "pinto": {
+   "fuente": "AEMET",
+   "km": 5.6,
+   "dias": 365,
+   "lluvia": 62,
+   "avisados": 62,
+   "avisosLluvia": 94,
+   "enSeco": 17
+  },
+  "ponferrada": {
+   "fuente": "AEMET",
+   "km": 1.5,
+   "dias": 365,
+   "lluvia": 99,
+   "avisados": 96,
+   "avisosLluvia": 127,
+   "enSeco": 15
+  },
+  "pontevedra": {
+   "fuente": "AEMET",
+   "km": 2.2,
+   "dias": 361,
+   "lluvia": 127,
+   "avisados": 124,
+   "avisosLluvia": 143,
+   "enSeco": 12
+  },
+  "pozuelo-de-alarcon": {
+   "fuente": "AEMET",
+   "km": 1.0,
+   "dias": 357,
+   "lluvia": 74,
+   "avisados": 72,
+   "avisosLluvia": 97,
+   "enSeco": 13
+  },
+  "reus": {
+   "fuente": "AEMET",
+   "km": 0.5,
+   "dias": 335,
+   "lluvia": 43,
+   "avisados": 42,
+   "avisosLluvia": 74,
+   "enSeco": 20
+  },
+  "rincon-de-la-victoria": {
+   "fuente": "AEMET",
+   "km": 0.8,
+   "dias": 364,
+   "lluvia": 41,
+   "avisados": 39,
+   "avisosLluvia": 86,
+   "enSeco": 31
+  },
+  "rivas-vaciamadrid": {
+   "fuente": "AEMET",
+   "km": 4.2,
+   "dias": 364,
+   "lluvia": 72,
+   "avisados": 69,
+   "avisosLluvia": 97,
+   "enSeco": 16
+  },
+  "sagunto": {
+   "fuente": "AEMET",
+   "km": 2.5,
+   "dias": 365,
+   "lluvia": 44,
+   "avisados": 40,
+   "avisosLluvia": 70,
+   "enSeco": 24
+  },
+  "san-bartolome-de-tirajana": {
+   "fuente": "AEMET",
+   "km": 0.6,
+   "dias": 363,
+   "lluvia": 12,
+   "avisados": 7,
+   "avisosLluvia": 21,
+   "enSeco": 10
+  },
+  "san-cristobal-de-la-laguna": {
+   "fuente": "AEMET",
+   "km": 1.7,
+   "dias": 365,
+   "lluvia": 84,
+   "avisados": 59,
+   "avisosLluvia": 64,
+   "enSeco": 4
+  },
+  "san-fernando": {
+   "fuente": "AEMET",
+   "km": 0.7,
+   "dias": 324,
+   "lluvia": 55,
+   "avisados": 55,
+   "avisosLluvia": 78,
+   "enSeco": 12
+  },
+  "san-sebastian": {
+   "fuente": "AEMET",
+   "km": 4.2,
+   "dias": 365,
+   "lluvia": 133,
+   "avisados": 125,
+   "avisosLluvia": 168,
+   "enSeco": 20
+  },
+  "san-sebastian-de-los-reyes": {
+   "fuente": "AEMET",
+   "km": 1.6,
+   "dias": 359,
+   "lluvia": 67,
+   "avisados": 66,
+   "avisosLluvia": 103,
+   "enSeco": 24
+  },
+  "san-vicente-del-raspeig": {
+   "fuente": "AEMET",
+   "km": 3.8,
+   "dias": 365,
+   "lluvia": 40,
+   "avisados": 34,
+   "avisosLluvia": 50,
+   "enSeco": 12
+  },
+  "sanlucar-de-barrameda": {
+   "fuente": "AEMET",
+   "km": 5.6,
+   "dias": 362,
+   "lluvia": 63,
+   "avisados": 61,
+   "avisosLluvia": 87,
+   "enSeco": 13
+  },
+  "santa-cruz-de-tenerife": {
+   "fuente": "AEMET",
+   "km": 0.6,
+   "dias": 365,
+   "lluvia": 42,
+   "avisados": 32,
+   "avisosLluvia": 55,
+   "enSeco": 13
+  },
+  "santa-lucia-de-tirajana": {
+   "fuente": "AEMET",
+   "km": 4.4,
+   "dias": 361,
+   "lluvia": 19,
+   "avisados": 16,
+   "avisosLluvia": 28,
+   "enSeco": 12
+  },
+  "santander": {
+   "fuente": "AEMET",
+   "km": 3.6,
+   "dias": 365,
+   "lluvia": 127,
+   "avisados": 122,
+   "avisosLluvia": 168,
+   "enSeco": 14
+  },
+  "santiago-de-compostela": {
+   "fuente": "AEMET",
+   "km": 1.4,
+   "dias": 358,
+   "lluvia": 131,
+   "avisados": 127,
+   "avisosLluvia": 159,
+   "enSeco": 14
+  },
+  "segovia": {
+   "fuente": "AEMET",
+   "km": 1.5,
+   "dias": 365,
+   "lluvia": 86,
+   "avisados": 85,
+   "avisosLluvia": 118,
+   "enSeco": 21
+  },
+  "sevilla": {
+   "fuente": "AEMET",
+   "km": 3.6,
+   "dias": 365,
+   "lluvia": 62,
+   "avisados": 61,
+   "avisosLluvia": 86,
+   "enSeco": 16
+  },
+  "soria": {
+   "fuente": "AEMET",
+   "km": 0.6,
+   "dias": 365,
+   "lluvia": 90,
+   "avisados": 89,
+   "avisosLluvia": 118,
+   "enSeco": 19
+  },
+  "talavera-de-la-reina": {
+   "fuente": "AEMET",
+   "km": 2.9,
+   "dias": 336,
+   "lluvia": 63,
+   "avisados": 63,
+   "avisosLluvia": 86,
+   "enSeco": 11
+  },
+  "tarragona": {
+   "fuente": "AEMET",
+   "km": 2.2,
+   "dias": 361,
+   "lluvia": 54,
+   "avisados": 52,
+   "avisosLluvia": 72,
+   "enSeco": 8
+  },
+  "telde": {
+   "fuente": "AEMET",
+   "km": 4.0,
+   "dias": 360,
+   "lluvia": 64,
+   "avisados": 46,
+   "avisosLluvia": 71,
+   "enSeco": 21
+  },
+  "teruel": {
+   "fuente": "AEMET",
+   "km": 1.7,
+   "dias": 365,
+   "lluvia": 54,
+   "avisados": 52,
+   "avisosLluvia": 91,
+   "enSeco": 29
+  },
+  "toledo": {
+   "fuente": "AEMET",
+   "km": 2.8,
+   "dias": 365,
+   "lluvia": 68,
+   "avisados": 68,
+   "avisosLluvia": 91,
+   "enSeco": 12
+  },
+  "torrejon-de-ardoz": {
+   "fuente": "AEMET",
+   "km": 4.5,
+   "dias": 365,
+   "lluvia": 67,
+   "avisados": 65,
+   "avisosLluvia": 98,
+   "enSeco": 25
+  },
+  "torrelavega": {
+   "fuente": "AEMET",
+   "km": 2.1,
+   "dias": 346,
+   "lluvia": 119,
+   "avisados": 115,
+   "avisosLluvia": 146,
+   "enSeco": 13
+  },
+  "torremolinos": {
+   "fuente": "AEMET",
+   "km": 1.3,
+   "dias": 362,
+   "lluvia": 47,
+   "avisados": 44,
+   "avisosLluvia": 79,
+   "enSeco": 30
+  },
+  "torrent": {
+   "fuente": "AEMET",
+   "km": 6.1,
+   "dias": 365,
+   "lluvia": 44,
+   "avisados": 41,
+   "avisosLluvia": 76,
+   "enSeco": 26
+  },
+  "tres-cantos": {
+   "fuente": "AEMET",
+   "km": 4.3,
+   "dias": 361,
+   "lluvia": 66,
+   "avisados": 64,
+   "avisosLluvia": 101,
+   "enSeco": 17
+  },
+  "valencia": {
+   "fuente": "AEMET",
+   "km": 2.3,
+   "dias": 365,
+   "lluvia": 50,
+   "avisados": 46,
+   "avisosLluvia": 74,
+   "enSeco": 18
+  },
+  "valladolid": {
+   "fuente": "AEMET",
+   "km": 2.0,
+   "dias": 365,
+   "lluvia": 86,
+   "avisados": 83,
+   "avisosLluvia": 110,
+   "enSeco": 19
+  },
+  "velez-malaga": {
+   "fuente": "AEMET",
+   "km": 0.6,
+   "dias": 361,
+   "lluvia": 47,
+   "avisados": 45,
+   "avisosLluvia": 79,
+   "enSeco": 24
+  },
+  "vic": {
+   "fuente": "AEMET",
+   "km": 4.8,
+   "dias": 336,
+   "lluvia": 67,
+   "avisados": 65,
+   "avisosLluvia": 92,
+   "enSeco": 13
+  },
+  "vigo": {
+   "fuente": "AEMET",
+   "km": 0.5,
+   "dias": 352,
+   "lluvia": 110,
+   "avisados": 106,
+   "avisosLluvia": 120,
+   "enSeco": 14
+  },
+  "vila-real": {
+   "fuente": "AEMET",
+   "km": 3.8,
+   "dias": 365,
+   "lluvia": 43,
+   "avisados": 39,
+   "avisosLluvia": 67,
+   "enSeco": 23
+  },
+  "viladecans": {
+   "fuente": "AEMET",
+   "km": 4.6,
+   "dias": 365,
+   "lluvia": 55,
+   "avisados": 53,
+   "avisosLluvia": 92,
+   "enSeco": 27
+  },
+  "vitoria": {
+   "fuente": "AEMET",
+   "km": 4.3,
+   "dias": 365,
+   "lluvia": 89,
+   "avisados": 85,
+   "avisosLluvia": 133,
+   "enSeco": 17
+  },
+  "zamora": {
+   "fuente": "AEMET",
+   "km": 1.4,
+   "dias": 365,
+   "lluvia": 76,
+   "avisados": 76,
+   "avisosLluvia": 107,
+   "enSeco": 18
+  },
+  "zaragoza": {
+   "fuente": "AEMET",
+   "km": 4.3,
+   "dias": 365,
+   "lluvia": 56,
+   "avisados": 53,
+   "avisosLluvia": 76,
+   "enSeco": 10
+  }
+ }
+}

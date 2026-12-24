@@ -26,8 +26,9 @@ export interface Zone {
    * - Medido con tools/comparar-zonas.py (un año, una estación de Meteocat por zona): en Terrassa (YK),
    *   Mollet (Parets, XG) y Martorell/Rubí (Castellbisbal, XC) AROME HD da rachas más flojas de las medidas y
    *   con 50/65 solo detectaba el 61-66 % de las horas con rachas de 40 o más. Con 45/60 detecta el 79-85 %.
-   * - Sin AROME HD: en Barcelona, best_match con 45 avisaba los mismos días que AROME HD con 50
-   *   (tools/comparar-viento.py). El 60 de las fuertes es la misma rebaja, sin medir.
+   * - En el resto de España (0.45.0), un año por días contra AEMET (tools/comparar-espana.py). Con AROME HD, 45/60
+   *   avisa el 74 % de los días con rachas de 40 o más (con 50/65, el 58 %). Sin AROME HD, 40/55 avisa el 71 % (con
+   *   45/60, el 57 %). A cambio, 1 de cada 3 avisos es de balde (antes, 1 de cada 4). Decidido por el usuario.
    */
   gusts?: GustThresholds;
 }
@@ -35,6 +36,7 @@ export interface Zone {
 const MADRID = 'Europe/Madrid';
 const CANARIAS = 'Atlantic/Canary';
 const WINDY: GustThresholds = { gustKmh: 45, strongGustKmh: 60 };
+const WINDY_SIN_AROME: GustThresholds = { gustKmh: 40, strongGustKmh: 55 };
 
 /** Barcelona y alrededores, con las coordenadas, los `id` y los umbrales de siempre. `ine`: código del municipio */
 const AREA: (Pick<Zone, 'id' | 'name' | 'lat' | 'lon' | 'hab' | 'gusts'> & { ine: string })[] = [
@@ -58,7 +60,7 @@ const AREA: (Pick<Zone, 'id' | 'name' | 'lat' | 'lon' | 'hab' | 'gusts'> & { ine
 ];
 
 /**
- * Las 17 de Barcelona y alrededores: las únicas con el acierto medido, con camino entre ellas para Gasolineras
+ * Las 17 de Barcelona y alrededores: las únicas con camino entre ellas para Gasolineras
  * (caminos.json), con caché de 15 min y con el paisaje de Collserola. Lo demás funciona en todas (0.44.0).
  */
 export const ZONAS_AREA: readonly Zone[] = AREA.map(({ ine, ...z }) => ({ ...z, timezone: MADRID, provincia: PROVINCIAS[ine.slice(0, 2)], arome: true }));
@@ -75,7 +77,7 @@ export const ZONES: readonly Zone[] = [
     hab,
     alias,
     arome: arome === 1,
-    gusts: arome ? undefined : WINDY,
+    gusts: arome ? WINDY : WINDY_SIN_AROME,
   })),
 ];
 
