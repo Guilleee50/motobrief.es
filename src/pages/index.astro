@@ -15,8 +15,8 @@ import { TIEMPO } from '../scripts/dibujos';
 import titularWoff2 from '../assets/portada/letra/barlow-latin-800-italic.woff2?url';
 ---
 <Layout
-  title="Día de moto — ¿Llueve hoy para ir en moto? Barcelona y alrededores"
-  description="El tiempo de hoy y de mañana para ir en moto por Barcelona y alrededores: si llueve, a qué horas, si el suelo está mojado, rachas y frío. Gratis, sin anuncios y sin registrarte."
+  title="Día de moto — ¿Llueve hoy para ir en moto en tu ciudad?"
+  description="El tiempo de hoy y de mañana para ir en moto en más de 150 ciudades de España: si llueve, a qué horas, si el suelo está mojado, rachas y frío. Gratis, sin anuncios y sin registrarte."
   portada
 >
   <link slot="head" rel="preload" as="font" type="font/woff2" href={titularWoff2} crossorigin />
@@ -50,6 +50,11 @@ import titularWoff2 from '../assets/portada/letra/barlow-latin-800-italic.woff2?
         <div data-aviso-datos class="aviso-datos" hidden>
           <p><b data-aviso-titulo></b> <span data-aviso-texto></span></p>
           <button type="button" data-actualizar class="boton-enlace">Actualizar</button>
+        </div>
+        {/* Quien aún no ha elegido ciudad ve Barcelona */}
+        <div data-elige class="aviso-datos" hidden>
+          <p><b>Esto es Barcelona.</b> ¿Vas en moto por otro sitio?</p>
+          <button type="button" data-elige-boton class="boton-enlace">Elige tu ciudad</button>
         </div>
         <ul class="filas">
           <Fila id="lluvia" detalle="Lluvia hora a hora" ruta="/lluvia" />

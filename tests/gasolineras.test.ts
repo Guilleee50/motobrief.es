@@ -6,7 +6,7 @@ import { descargar, MINIMO, ORIGEN, PROVINCIAS } from '../api/gasolineras.ts';
 import {
   ahorro, apertura, bonito, buscar, caminoEntre, distancia, euros, leerAjustes, leerRespuesta, lejos, municipio, resumir, tramos, type Fila, type Punto,
 } from '../src/lib/gasolineras.ts';
-import { ZONES } from '../src/lib/zones.ts';
+import { ZONAS_AREA } from '../src/lib/zones.ts';
 
 /** Como la manda el Ministerio (solo los campos que se leen) */
 const cruda = (x: Record<string, string> = {}) => ({
@@ -108,15 +108,15 @@ test('gasolineras: lo guardado, solo si vale', () => {
 
 test('caminos.json: todos los pares de zonas y todas las rutas (tools/generar-caminos.py)', () => {
   const t = caminos.trayectos as unknown as Record<string, Punto[]>;
-  for (const a of ZONES) {
-    for (const b of ZONES) {
+  for (const a of ZONAS_AREA) {
+    for (const b of ZONAS_AREA) {
       if (a === b) continue;
       const c = caminoEntre(t, a.id, b.id);
       assert.ok(c && c.length > 1, `${a.id} - ${b.id}`);
       for (const z of [a, b]) assert.ok(distancia([z.lat, z.lon], c) < 1.5, `${a.id} - ${b.id}: no pasa por ${z.id}`);
     }
   }
-  assert.equal(Object.keys(t).length, (ZONES.length * (ZONES.length - 1)) / 2);
+  assert.equal(Object.keys(t).length, (ZONAS_AREA.length * (ZONAS_AREA.length - 1)) / 2);
   const r = caminos.rutas as unknown as Record<string, Punto[]>;
   assert.deepEqual(Object.keys(r), rutas.rutas.map((x) => x.id));
   for (const x of rutas.rutas) for (const s of x.sitios) assert.ok(distancia([s.lat, s.lon], r[x.id]) < 1.5, `${x.id}: ${s.nombre}`);

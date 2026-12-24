@@ -9,11 +9,11 @@ import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
 import { TIPOS } from '../lib/gasolineras.ts';
 import { RUTAS } from '../lib/rutas.ts';
-import { zonesForPicker } from '../lib/zones.ts';
+import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones.ts';
 ---
 <Interior
   title="Gasolineras baratas en tu trayecto en moto — diademoto"
-  description="La gasolinera más barata abierta ahora en tu trayecto, cerca de tu zona o en tu ruta de curvas: gasolina 95 y 98 en Barcelona y alrededores con los precios oficiales. Gratis y sin cuentas."
+  description="La gasolinera más barata abierta ahora en tu trayecto, cerca de tu zona o en tu ruta de curvas: gasolina 95 y 98 en Cataluña con los precios oficiales. Gratis y sin cuentas."
 >
   <Fragment slot="cabecera">
     <p class="int-antetitulo">Gasolineras</p>
@@ -23,6 +23,7 @@ import { zonesForPicker } from '../lib/zones.ts';
   <section class="ll-arriba" aria-labelledby="respuesta">
     <p data-detalle class="ll-consejo empty:hidden" aria-live="polite"></p>
     <noscript><p>Hace falta JavaScript para ver los precios.</p></noscript>
+    <p data-fuera class="int-gris" hidden>De momento solo tenemos precios de Cataluña.</p>
     <p data-hora class="ll-hora-prevision empty:hidden"></p>
   </section>
 
@@ -31,7 +32,7 @@ import { zonesForPicker } from '../lib/zones.ts';
       <label class="ga-etiqueta" for="donde">¿Dónde?</label>
       <select id="donde" name="donde">
         <option value="trayecto" data-trayecto hidden disabled>Tu trayecto</option>
-        <optgroup label="Cerca de">{zonesForPicker().map((z) => <option value={`zona:${z.id}`}>{z.name}</option>)}</optgroup>
+        <optgroup label="Cerca de">{zonesForPicker(ZONAS_CATALUNA).map((z) => <option value={`zona:${z.id}`}>{z.name}</option>)}</optgroup>
         <optgroup label="Ruta del finde">{RUTAS.map((r) => <option value={`ruta:${r.id}`}>{r.nombre}</option>)}</optgroup>
       </select>
     </div>
@@ -74,7 +75,7 @@ import { zonesForPicker } from '../lib/zones.ts';
   import { el, sinCorte } from '../lib/render';
   import { rutaPorId } from '../lib/rutas';
   import { sol } from '../lib/sol';
-  import { zoneById } from '../lib/zones';
+  import { DEFAULT_ZONE, enCataluna, zoneById } from '../lib/zones';
   import { contextoGuardado } from '../scripts/hoy';
 
   const TZ = 'Europe/Madrid';
@@ -114,14 +115,14 @@ import { zonesForPicker } from '../lib/zones.ts';
       return camino && { camino, radio: RADIO.trayecto, de: 'de tu camino', nombre: 'tu trayecto' };
     }
     const z = zoneById(id);
-    return z ? { camino: [[z.lat, z.lon]], radio: RADIO.zona, de: 'del centro', nombre: z.name } : null;
+    return z && enCataluna(id) ? { camino: [[z.lat, z.lon]], radio: RADIO.zona, de: 'del centro', nombre: z.name } : null;
   }
 
   const form = $<HTMLFormElement>('[data-form]');
   const select = $<HTMLSelectElement>('#donde');
   const guardado = leerAjustes(storage?.getItem(GASOLINA_KEY), (d) => sitio(d) !== null);
   let tipo: Tipo = guardado.tipo;
-  let donde = guardado.donde ?? (trayecto ? 'trayecto' : `zona:${zonaLluvia.id}`);
+  let donde = guardado.donde ?? (trayecto ? 'trayecto' : `zona:${(enCataluna(zonaLluvia.id) ? zonaLluvia : DEFAULT_ZONE).id}`);
   let soloAbiertas = true;
 
   let datos: Respuesta | null = null;
@@ -151,7 +152,9 @@ import { zonesForPicker } from '../lib/zones.ts';
 
   function pintar() {
     const a = ahora();
-    document.documentElement.dataset.escena = momento(a.slice(11, 16), sol(a.slice(0, 10), zonaLluvia));
+    // Los horarios, con la hora de aquí; el cielo, con la de tu zona
+    const cielo = conHora(nowInZone(zonaLluvia.timezone), location.search);
+    document.documentElement.dataset.escena = momento(cielo.slice(11, 16), sol(cielo.slice(0, 10), zonaLluvia));
     const barra = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (barra) barra.content = getComputedStyle(document.documentElement).getPropertyValue('--cielo-arriba').trim();
     const [titular, detalle, hora, resumen, lista] = ['titular', 'detalle', 'hora', 'resumen', 'lista'].map((x) => $(`[data-${x}]`));
@@ -196,6 +199,7 @@ import { zonesForPicker } from '../lib/zones.ts';
     pintar();
   }
 
+  $('[data-fuera]').hidden = enCataluna(zonaLluvia.id);
   if (trayecto) {
     const opcion = $<HTMLOptionElement>('[data-trayecto]');
     opcion.hidden = opcion.disabled = false;

@@ -1,8 +1,24 @@
 import { leerTrayecto } from './trayecto.ts';
-import { DEFAULT_ZONE, zoneById, type Zone } from './zones.ts';
+import { DEFAULT_ZONE, enArea, zoneById, type Zone } from './zones.ts';
 
 /** Zona guardada en este navegador (localStorage), la «tuya» */
 export const ZONE_KEY = 'motobrief-zona';
+/**
+ * Dónde está la zona guardada, para que public/portada.js ponga su hora, su sol y su paisaje antes de pintar
+ * sin cargar la lista de ciudades. Sale de ZONE_KEY: no viaja con la cuenta (se rehace al abrir la portada).
+ */
+export const SOL_KEY = 'dm-zona-sol';
+
+/** «id|lat|lon|zona horaria|paisaje», en SOL_KEY y en data-zona de <html> en la página de cada ciudad */
+export const solDe = (z: Zone): string => [z.id, z.lat, z.lon, z.timezone, paisajeDe(z)].join('|');
+/** Collserola en Barcelona y alrededores; en las demás, el de ciudad (paisaje.css) */
+export const paisajeDe = (z: Zone): 'barcelona' | 'ciudad' => (enArea(z.id) ? 'barcelona' : 'ciudad');
+
+/** Hacerla la de este navegador */
+export function guardarZona(set: (key: string, value: string) => void, z: Zone): void {
+  set(ZONE_KEY, z.id);
+  set(SOL_KEY, solDe(z));
+}
 
 /**
  * La zona de este navegador: la elegida o, si no ha elegido ninguna, la salida de su trayecto. La

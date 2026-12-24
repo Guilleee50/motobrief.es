@@ -13,7 +13,7 @@ import MapaRuta from '../components/rutas/MapaRuta.astro';
 import FormQuedada from '../components/quedadas/FormQuedada.astro';
 import { RUTAS } from '../lib/rutas';
 import { HORA_VISPERA, LLEGAR_OPCIONES } from '../lib/quedadas';
-import { zonesForPicker } from '../lib/zones';
+import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones';
 ---
 <Interior title="Quedada — diademoto" description="Una quedada en moto con la previsión de la ruta a esas horas." noindex>
   <Fragment slot="cabecera">
@@ -65,7 +65,7 @@ import { zonesForPicker } from '../lib/zones';
           <div class="tr-campos tr-dos">
             <label class="tr-etiqueta">Sales de
               <span class="tr-lista">
-                <select name="zona" class="tr-campo">{zonesForPicker().map((z) => <option value={z.id}>{z.name}</option>)}</select>
+                <select name="zona" class="tr-campo">{zonesForPicker(ZONAS_CATALUNA).map((z) => <option value={z.id}>{z.name}</option>)}</select>
                 <Icono nombre="abajo" tam={18} trazo={2.4} />
               </span>
             </label>
@@ -145,6 +145,7 @@ import { zonesForPicker } from '../lib/zones';
   import { installHint } from '../lib/install';
   import { pedirRutas, RUTAS, rutaPorId, type PorRuta } from '../lib/rutas';
   import { sol } from '../lib/sol';
+  import { DEFAULT_ZONE, enCataluna } from '../lib/zones';
   import { cargarPrevision, contextoGuardado } from '../scripts/hoy';
   import type { PorZona } from '../lib/portada';
   import type { HourStatus } from '../lib/rules';
@@ -178,7 +179,7 @@ import { zonesForPicker } from '../lib/zones';
   const camino = $<HTMLFormElement>('[data-camino-form]');
   const formCambiar = document.getElementById('cambiar') as HTMLFormElement;
   const { trayecto, zonaLluvia } = contextoGuardado();
-  (camino.elements.namedItem('zona') as HTMLSelectElement).value = trayecto?.salida ?? zonaLluvia.id;
+  (camino.elements.namedItem('zona') as HTMLSelectElement).value = trayecto?.salida ?? (enCataluna(zonaLluvia.id) ? zonaLluvia : DEFAULT_ZONE).id;
 
   function aviso(titulo: string, texto = '') {
     $('[data-aviso]').hidden = !titulo;

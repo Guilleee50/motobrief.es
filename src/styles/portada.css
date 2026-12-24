@@ -216,6 +216,11 @@ body.portada {
   white-space: nowrap;
 }
 .boton-zona {
+  /* «Las Palmas de Gran Canaria»: en una línea, y si no cabe, con puntos */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   min-height: 44px;
   padding: 0 16px;
   border-radius: 22px;
@@ -363,26 +368,7 @@ body.portada {
   font-size: 20px;
   font-weight: 600;
 }
-.zonas-lista {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 6px 20px 12px;
-}
-.zonas-lista button {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--color-raya);
-  border-radius: 22px;
-  font-size: 17px;
-  font-weight: 500;
-  cursor: pointer;
-}
-.zonas-lista button[aria-pressed="true"] {
-  border-color: var(--color-tinta);
-  background: var(--color-tinta);
-  color: var(--panel);
-}
+.zonas .bz { --bz-lado: 20px; padding-bottom: 6px; }
 .zonas-trayecto { border-top: 1px solid var(--color-raya); }
 
 /*

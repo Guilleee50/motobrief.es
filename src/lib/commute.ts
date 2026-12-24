@@ -21,7 +21,7 @@ import {
   type WindLevel,
   type WindSpell,
 } from './rules.ts';
-import { DEFAULT_ZONE, zoneById } from './zones.ts';
+import { DEFAULT_ZONE, enArea, zoneById } from './zones.ts';
 
 export interface Commute {
   /** "HH:MM" */
@@ -37,10 +37,10 @@ export interface Commute {
 export const MINUTES_OPTIONS = [15, 30, 45, 60] as const;
 export const DEFAULT_COMMUTE: Commute = { ida: '08:00', vuelta: '18:00', minutes: 30, from: DEFAULT_ZONE.id, to: DEFAULT_ZONE.id };
 
-/** Zona válida; sin zona (lo guardado antes de la 0.13.0), Barcelona; una que no existe, null */
+/** Zona válida (de momento, solo Barcelona y alrededores: ZONAS_AREA); sin zona (lo guardado antes de la 0.13.0), Barcelona; una que no existe, null */
 function zoneId(raw: unknown): string | null {
   if (raw === undefined) return DEFAULT_ZONE.id;
-  return typeof raw === 'string' && zoneById(raw) ? raw : null;
+  return typeof raw === 'string' && enArea(raw) ? raw : null;
 }
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;

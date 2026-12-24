@@ -1,6 +1,6 @@
 # motobrief.es
 
-¿Llueve para ir en moto? Previsión de lluvia y rachas de viento hora a hora en Barcelona y 16 municipios de alrededor, pensada para quien va en moto: si llueve, si puede llover, si el suelo sigue mojado, si sopla fuerte y si puede haber hielo.
+¿Llueve para ir en moto? Previsión de lluvia y rachas de viento hora a hora en 157 ciudades de España (0.43.0: capitales de provincia, Ceuta, Melilla y municipios de más de 50.000 habitantes), pensada para quien va en moto: si llueve, si puede llover, si el suelo sigue mojado, si sopla fuerte y si puede haber hielo.
 
 Web estática con [Astro](https://astro.build) y Tailwind CSS. La previsión viene de [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
 
@@ -16,14 +16,16 @@ src/lib/verdict.ts             La respuesta en una frase ("Seco hasta las 18 h")
 src/lib/render.ts              Lluvia en el navegador: titular, consejo, Hoy y Mañana y «Ver hora a hora»
 src/lib/lluvia.ts              Lluvia: línea del día, franja de viento, lista y columnas del hora a hora (sin DOM)
 src/styles/global.css          Colores (claro y oscuro), piezas de la interfaz y fuente (la portada y las interiores, aparte: src/styles/paisaje.css, portada.css, interior.css...)
-src/lib/zones.ts               Zonas disponibles (coordenadas, dirección, umbrales de rachas propios)
+src/lib/zones.ts               Zonas disponibles (coordenadas, dirección, hora, modelo, umbrales de rachas propios)
+src/lib/zonas-espana.ts        Las 140 ciudades del resto de España: lo genera tools/generar-zonas.py
+src/lib/buscador.ts            Buscar ciudad y la más cercana a tu ubicación (lo pinta src/scripts/buscador.ts)
 src/lib/zone-choice.ts         Qué zona enseña /lluvia y cuándo se guarda la de cada uno
 src/components/Prevision.astro Lluvia: /lluvia (lluvia.astro) y /<zona> ([zona].astro), con la plantilla interior
 src/layouts/Interior.astro     Plantilla de las páginas interiores (0.23.0): cabecera con paisaje, hoja y pie con pollito
 src/lib/herramientas.ts        Registro de herramientas: grupos, orden, estado (lista, pronto), rutas
 src/lib/portada.ts             Respuesta de hoy de cada herramienta, filas de la portada, modo noche y fecha (portada y vecinas)
 src/lib/escena.ts              Portada: momento del día, dibujo, titular, «cuándo» y carteles
-src/lib/sol.ts                 Salida y puesta del sol en Barcelona
+src/lib/sol.ts                 Salida y puesta del sol en una zona
 src/lib/hoja.ts                Hoja del móvil: abrir o cerrar según el gesto (la mueve scripts/hoja.ts)
 src/lib/trayecto.ts            «Tu trayecto» (dm-trayecto): leer, migrar de mb-ida-vuelta y guardar en los dos formatos
 src/pages/index.astro          Portada con paisaje (scripts/portada.ts, styles/portada.css); public/portada.js antes de pintar
@@ -47,7 +49,7 @@ tools/comparar-zonas.py        Las reglas de Barcelona contra una estación de M
 
 - **Otra fuente de datos**: un adaptador nuevo en `src/lib/sources/` que devuelva un `Forecast`.
 - **Cambiar cuándo cuenta como lluvia o hay aviso de viento**: `THRESHOLDS` en `src/lib/rules.ts`.
-- **Otra zona**: una entrada en `src/lib/zones.ts` y su línea en el `map $openmeteo_path` de `deploy/nginx.conf` (`tests/deploy.test.ts` dice cuál falta). Antes, si hay estación de Meteocat cerca, medirla con `tools/comparar-zonas.py`.
+- **Otra zona**: si es de Barcelona y alrededores, en `AREA` de `src/lib/zones.ts` (y `tools/generar-caminos.py`); si no, con `tools/generar-zonas.py`. Después, siempre, `node tools/generar-nginx.ts` (escribe el `map $openmeteo_path`; `tests/deploy.test.ts` falla si se olvida). Si hay estación de Meteocat cerca, medirla con `tools/comparar-zonas.py`
 - Las fuentes (licencia OFL) se sirven desde el propio dominio, porque la CSP no permite externas: Archivo viene de `@fontsource-variable/archivo` y Barlow, solo para la portada, está en `src/assets/portada/letra/` con su licencia, que también se publica (`public/licencias/barlow.txt`).
 - Nada de atributos `style` en el HTML (la CSP los bloquea): clases, o `elemento.style.x` desde JavaScript.
 - Los imports entre archivos de `src/lib/` llevan la extensión `.ts`: los tests los ejecuta Node directamente, sin Vite.
@@ -96,12 +98,16 @@ Diseño en el lienzo «III1 pulida» (aspecto) y «III1 revisada» (estados); pl
 
 ## Zonas
 
-Barcelona y 16 municipios de alrededor (`src/lib/zones.ts`). Barcelona está en `/lluvia` (hasta la 0.20.0, en la portada) y cada una de las demás en su página (`/sabadell`...), con el selector «Cambiar de zona» (enlaces normales: los buscadores encuentran cada página).
+157 (0.43.0): Barcelona y 16 municipios de alrededor (`ZONAS_AREA`, `src/lib/zones.ts`) y 140 ciudades del resto de España (`src/lib/zonas-espana.ts`, generado: población del Padrón del INE y coordenadas del casco en CartoCiudad, IGN, CC BY 4.0). Cada una tiene su página (`/barcelona`, `/sevilla`...); `/lluvia` es la de «tu ciudad» y enlaza a todas.
 
+- Se elige con el buscador (`Buscador.astro`): nombre, otros nombres («Donostia») o provincia, sin tildes ni mayúsculas, o «Usar mi ubicación». La ubicación se compara en el navegador y no se guarda ni se manda. nginx tiene que permitirla (`Permissions-Policy: geolocation=(self)`).
+- De momento, solo con `ZONAS_AREA`: Tu trayecto, Ida y vuelta, avisos y resumen (también lo valida la API). Con `ZONAS_CATALUNA` (27): Gasolineras y «Sales de» en Quedadas.
+- Hora: la de la zona en la portada, Lluvia y Qué me pongo (Canarias, `Atlantic/Canary`). Lo demás va con la de la Península.
+- Paisaje: Collserola en `ZONAS_AREA`; en el resto, el de ciudad (`tools/generar-paisaje.py`). `public/portada.js` pone el paisaje, el sol y la hora antes de pintar: los lee de `data-zona` (página de una ciudad) o de `dm-zona-sol` (la guardada; se rehace sola a partir de `motobrief-zona`).
 - La zona elegida en el selector se guarda en el navegador (`localStorage`, `motobrief-zona`) y la enseñan `/lluvia` y la portada (que, si no has elegido ninguna, usa la salida de tu trayecto).
 - Entrar por la página de una zona la guarda solo si no había ninguna (quien llega a `/sabadell` desde un buscador e instala la app, la tiene en Sabadell; un enlace de otra zona que te pasen no cambia la tuya). Lógica en `src/lib/zone-choice.ts`.
 - Mismas reglas de lluvia en todas: medido con una estación de Meteocat por zona (`tools/comparar-zonas.py`), los umbrales de 90 % y 40 % aciertan en el interior igual que en Barcelona (CSI 0,58-0,66 frente a 0,62-0,63).
-- Rachas: Terrassa, Mollet, Martorell y Rubí avisan desde 45 y 60 km/h (`Zone.gusts`); el resto, desde 50 y 65. Ahí AROME HD da rachas más flojas de las medidas y con 50/65 solo detectaba el 61-66 % de las horas con rachas de 40 o más.
+- Rachas: Terrassa, Mollet, Martorell y Rubí avisan desde 45 y 60 km/h (`Zone.gusts`), y también las 41 ciudades sin AROME HD (45 es lo medido para `best_match` en Barcelona; 60, estimado). El resto, desde 50 y 65, sin medir fuera de Cataluña. Ahí AROME HD da rachas más flojas de las medidas y con 50/65 solo detectaba el 61-66 % de las horas con rachas de 40 o más.
 - «Ida y vuelta» y los avisos (desde la 0.13.0): zona de salida y de llegada (ver Probadores).
 
 ## La previsión: `/api/lluvia`
@@ -109,15 +115,16 @@ Barcelona y 16 municipios de alrededor (`src/lib/zones.ts`). Barcelona está en 
 La web pide la previsión de cada zona a `/api/lluvia/<zona>` (Barcelona, a `/api/lluvia`), que devuelve la respuesta de Open-Meteo para la consulta de `openMeteoPath(zona)` (`src/lib/sources/open-meteo.ts`):
 
 - **Desarrollo** (`npm run dev` y `npm run preview`): el proxy de Vite (`astro.config.mjs`) la reenvía a Open-Meteo.
-- **Producción** (`deploy/nginx.conf`): nginx la reenvía con caché de 15 minutos por zona, así Open-Meteo recibe la consulta de cada zona como mucho cuatro veces por hora, venga quien venga (17 zonas: como mucho ~1.600 consultas al día). Detalles:
+- **Producción** (`deploy/nginx.conf`): nginx la reenvía con caché de 15 minutos en `ZONAS_AREA` y `/api/rutas` y de 60 en las demás, venga quien venga: como mucho 6.336 consultas al día de las 10.000 gratis (cada punto cuenta como una; lo calcula `tests/deploy.test.ts`). Detalles:
   - La consulta de cada zona es fija (`map $openmeteo_path`): los parámetros del visitante se ignoran y una zona desconocida da 404, así que no sirve como proxy abierto.
   - A Open-Meteo no le llega nada del visitante (ni IP, ni cookies, ni navegador).
   - Si Open-Meteo falla, se sirve la última respuesta buena.
-  - Si cambian `openMeteoPath()` o las zonas, hay que cambiar el `map` de `deploy/nginx.conf`: `tests/deploy.test.ts` falla si no coinciden.
+  - Lo común de las dos locations está en `deploy/prevision.conf`.
+  - Si cambian `openMeteoPath()` o las zonas: `node tools/generar-nginx.ts`. `tests/deploy.test.ts` falla si no coinciden.
 
 ### Modelos
 
-La consulta pide dos modelos a la vez (`models=best_match,meteofrance_arome_france_hd`):
+La consulta pide dos modelos a la vez (`models=best_match,meteofrance_arome_france_hd`), salvo en las 41 ciudades donde no llega AROME HD (`Zone.arome`), que piden solo `best_match`:
 
 - **mm de lluvia**: AROME HD de Météo-France (1,5 km). No da probabilidad y llega a unas 42-48 h vista; en las horas que no cubre se usan los mm de `best_match`.
 - **Probabilidad**: `best_match` (el modelo por defecto de Open-Meteo).

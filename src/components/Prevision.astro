@@ -1,14 +1,16 @@
 ---
-// Lluvia (0.23.0, diseño de ~/diseno-diademoto): /lluvia (Barcelona, o la zona guardada en este
-// navegador) y la página de cada zona (/sabadell...). Plantilla de las páginas interiores
+// Lluvia (0.23.0, diseño de ~/diseno-diademoto): /lluvia (la ciudad guardada en este navegador o, si no hay,
+// Barcelona) y la página de cada una (/barcelona, /sevilla...). Plantilla de las páginas interiores
 // (layouts/Interior.astro): en la cabecera, la respuesta que ya calcula la web (verdict.ts) con su
 // dibujo y el paisaje de la hora y la lluvia (escena.ts, como la portada); debajo, el consejo y los
 // avisos, Hoy y Mañana con su «Ver hora a hora» (src/lib/render.ts y lluvia.ts) y lo de siempre:
 // zona, compartir, Ida y vuelta e instalar. Ver src/lib/zones.ts y src/lib/zone-choice.ts.
 import '../styles/lluvia.css';
 import Interior from '../layouts/Interior.astro';
+import Buscador from './Buscador.astro';
 import Icono from './interfaz/Icono.astro';
-import { zonePath, zonesForPicker, type Zone } from '../lib/zones';
+import { cercanas } from '../lib/buscador';
+import { zonePath, zonesForPicker, ZONES, type Zone } from '../lib/zones';
 import { TIEMPO } from '../scripts/dibujos';
 
 interface Props {
@@ -20,14 +22,21 @@ interface Props {
 }
 
 const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, description } = Astro.props;
+const provincias = [...new Set(ZONES.map((z) => z.provincia))].sort((a, b) => a.localeCompare(b, 'es'));
 ---
-<Interior title={title} description={description}>
+<Interior title={title} description={description} zona={home ? undefined : zone}>
   <img slot="dibujo" data-dibujo class="int-dibujo" src={TIEMPO.dia} alt="" width="480" height="480" hidden />
   <Fragment slot="cabecera">
     <p class="int-antetitulo"><span data-zone-name>{zone.name}</span>, ahora</p>
     <h1 id="respuesta" data-titular class="int-titulo"><span class="hueco" aria-hidden="true"></span><span class="sr-only">Lluvia en {zone.name}</span></h1>
   </Fragment>
 
+  {home && (
+    <div data-sin-elegir class="ll-sin-elegir" hidden>
+      <p><b>Esto es Barcelona.</b> ¿Vas en moto por otro sitio?</p>
+      <button type="button" data-elige-boton>Elige tu ciudad</button>
+    </div>
+  )}
   <section class="ll-arriba" aria-labelledby="respuesta">
     <div id="verdict" data-zone={zone.id} data-home={home ? '' : undefined} class="ll-arriba">
       <p class="flex flex-col gap-2" aria-hidden="true"><span class="int-hueco"></span><span class="int-hueco w-[16em]"></span></p>
@@ -42,17 +51,30 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
   <section class="ll-abajo" aria-label="Más">
     <div class="ll-botones">
       <button data-zone-toggle type="button" aria-expanded="false" aria-controls="zonas" class="int-boton int-boton-borde">
-        <Icono nombre="ubicacion" tam={16} />Cambiar de zona
+        <Icono nombre="ubicacion" tam={16} />Cambiar ciudad
       </button>
       <button data-share type="button" class="int-boton int-boton-oscuro"><Icono nombre="compartir" tam={16} />Compartir</button>
     </div>
     <p data-share-status class="ll-estado-compartir" aria-live="polite"></p>
-    {/* Enlaces de verdad: los buscadores encuentran la página de cada zona */}
-    <nav id="zonas" data-zone-list aria-label="Zonas" class="ll-zonas" hidden>
-      {zonesForPicker().map((z) => (
-        <a href={zonePath(z)} data-zone-id={z.id}>{z.name}</a>
-      ))}
-    </nav>
+    <div id="zonas" data-zone-list class="ll-elegir" hidden>
+      <Buscador />
+    </div>
+    {/* Enlaces de verdad, para que los buscadores encuentren la página de cada ciudad: todas en /lluvia y, en cada una, las de alrededor */}
+    {home ? (
+      <details class="ll-todas">
+        <summary>Todas las ciudades<Icono nombre="abajo" tam={16} trazo={2.4} /></summary>
+        <nav aria-label="Todas las ciudades" class="ll-provincias">
+          {provincias.map((p) => (
+            <p><b>{p}</b> {zonesForPicker(ZONES.filter((z) => z.provincia === p)).map((z) => <a href={zonePath(z)}>{z.name}</a>)}</p>
+          ))}
+        </nav>
+      </details>
+    ) : (
+      <nav aria-label={`Cerca de ${zone.name}`} class="ll-cerca">
+        <span>Cerca:</span> {cercanas(zone, 6).map((z) => <a href={zonePath(z)}>{z.name}</a>)}
+        <a href="/lluvia">Tu ciudad</a>
+      </nav>
+    )}
 
     {/* Ida y vuelta */}
     <a href="/ida-y-vuelta" class="ll-ida">
@@ -77,7 +99,7 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
   <Fragment slot="fuentes">
     Previsión de <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>
     (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
-    con el modelo AROME de Météo-France, interpretada por diademoto para ir en moto. Es una previsión: mira el cielo antes de
+    {home ? 'con el modelo AROME de Météo-France donde llega,' : zone.arome ? 'con el modelo AROME de Météo-France,' : 'con su modelo por defecto (AROME, el más detallado, no llega aquí),'} interpretada por diademoto para ir en moto. Es una previsión: mira el cielo antes de
     salir. Las reglas, en <a href="/como-funciona">Cómo funciona</a>.
   </Fragment>
 </Interior>
@@ -97,7 +119,8 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
   import type { Verdict } from '../lib/verdict';
   import { currentHour } from '../lib/time';
   import { zonePath } from '../lib/zones';
-  import { chooseZone, zonaPropia, ZONE_KEY } from '../lib/zone-choice';
+  import { chooseZone, guardarZona, paisajeDe, zonaPropia, ZONE_KEY } from '../lib/zone-choice';
+  import { iniciarBuscador } from '../scripts/buscador';
   import { TIEMPO } from '../scripts/dibujos';
 
   /** "07:45" → "7:45" */
@@ -120,22 +143,46 @@ const { zone, home = false, title = `¿Llueve en ${zone.name}? — diademoto`, d
   const home = main.dataset.home !== undefined;
   const get = (k: string) => storage?.getItem(k) ?? null;
   const { zone, save } = chooseZone(main.dataset.zone!, home, home ? (zonaPropia(get)?.id ?? null) : get(ZONE_KEY));
-  if (save) storage?.setItem(ZONE_KEY, zone.id);
+  const set = (k: string, v: string) => {
+    try {
+      storage?.setItem(k, v);
+    } catch {
+      // lleno: vale para esta visita
+    }
+  };
+  // También la que ya estaba guardada: su sol y su paisaje, para la próxima (public/portada.js)
+  if (save || (home && get(ZONE_KEY) === zone.id)) guardarZona(set, zone);
+  document.documentElement.dataset.paisaje = paisajeDe(zone);
+  /** En /lluvia, sin ciudad elegida: sale Barcelona y se le ofrece elegir */
+  const sinElegir = home && !zonaPropia(get);
   document.querySelectorAll('[data-zone-name]').forEach((el) => (el.textContent = zone.name));
   if (zone.id !== main.dataset.zone) document.title = `¿Llueve en ${zone.name}? — diademoto`;
 
   const zoneToggle = document.querySelector<HTMLButtonElement>('[data-zone-toggle]')!;
   const zoneList = document.querySelector<HTMLElement>('[data-zone-list]')!;
-  zoneToggle.addEventListener('click', () => {
-    const open = zoneToggle.getAttribute('aria-expanded') !== 'true';
+  // Elegirla es hacerla tuya: la portada y la app la abrirán a partir de ahora
+  const buscador = iniciarBuscador(zoneList.querySelector<HTMLElement>('[data-buscador]')!, (z) => {
+    guardarZona(set, z);
+    location.href = zonePath(z);
+  });
+  function abrirZonas(open: boolean) {
     zoneToggle.setAttribute('aria-expanded', String(open));
     zoneList.hidden = !open;
+    if (open) buscador.preparar(sinElegir ? null : zone);
+  }
+  zoneToggle.addEventListener('click', () => {
+    const open = zoneToggle.getAttribute('aria-expanded') !== 'true';
+    abrirZonas(open);
+    if (open && matchMedia('(pointer: fine)').matches) buscador.enfocar();
   });
-  zoneList.querySelectorAll<HTMLAnchorElement>('a[data-zone-id]').forEach((a) => {
-    if (a.dataset.zoneId === zone.id) a.setAttribute('aria-current', 'page');
-    // Elegirla es hacerla tuya: la portada y la app la abrirán a partir de ahora
-    a.addEventListener('click', () => storage?.setItem(ZONE_KEY, a.dataset.zoneId!));
-  });
+  if (sinElegir) {
+    document.querySelector<HTMLElement>('[data-sin-elegir]')!.hidden = false;
+    document.querySelector('[data-elige-boton]')!.addEventListener('click', () => {
+      abrirZonas(true);
+      zoneList.scrollIntoView({ block: 'center' });
+      zoneList.querySelector('input')!.focus({ preventScroll: true });
+    });
+  }
 
   const titular = document.querySelector<HTMLElement>('[data-titular]')!;
   const arriba = document.getElementById('verdict')!;

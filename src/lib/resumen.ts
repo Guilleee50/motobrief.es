@@ -4,7 +4,7 @@
  * api/avisos.ts.
  */
 import { DEFAULT_DAYS } from './avisos.ts';
-import { DEFAULT_ZONE, zoneById } from './zones.ts';
+import { DEFAULT_ZONE, enArea } from './zones.ts';
 
 /** Horas que se pueden elegir: de 5:00 a 22:00, cada 15 min (hasta la 0.38.0, solo por la mañana) */
 export const SUMMARY_TIMES: string[] = [];
@@ -24,7 +24,7 @@ export interface SummarySettings {
 export const DEFAULT_SUMMARY: SummarySettings = { hora: '07:30', zona: DEFAULT_ZONE.id, dias: DEFAULT_DAYS };
 
 export const validSummaryTime = (h: unknown): h is string => typeof h === 'string' && SUMMARY_TIMES.includes(h);
-export const validZone = (z: unknown): z is string => typeof z === 'string' && !!zoneById(z);
+export const validZone = (z: unknown): z is string => typeof z === 'string' && enArea(z);
 
 /** "07:30" -> "7:30" */
 export const clock = (hhmm: string) => hhmm.replace(/^0(\d)/, '$1');

@@ -9,10 +9,10 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 
 ## Hecho
 
-- **[¿Llueve para ir en moto?](/lluvia)**: Lluvia, rachas de viento y frío hora a hora en Barcelona y 16 municipios de alrededor, hoy y mañana, con aviso de suelo mojado.
-- **[Acierto medido](/como-funciona)**: Cada día comparamos lo que dijimos con lo que midió Meteocat.
+- **[¿Llueve para ir en moto?](/lluvia)**: Lluvia, rachas de viento y frío hora a hora en 157 ciudades de toda España, hoy y mañana, con aviso de suelo mojado.
+- **[Acierto medido](/como-funciona)**: Cada día comparamos lo que dijimos con lo que midió Meteocat en Barcelona y alrededores.
 - **App y sin conexión**: Se instala en el móvil y enseña la última previsión aunque no haya cobertura.
-- **Diseño nuevo**: Un paisaje de Barcelona que cambia con la hora y la lluvia, en todas las páginas. La portada dice de un vistazo si hoy y mañana toca lluvia, en tu zona o en tu trayecto, con las herramientas debajo.
+- **Diseño nuevo**: Un paisaje que cambia con la hora y la lluvia, en todas las páginas. La portada dice de un vistazo si hoy y mañana toca lluvia, en tu zona o en tu trayecto, con las herramientas debajo.
 - **[Ida y vuelta](/ida-y-vuelta)**: ¿Te mojas en el trayecto de ida o en el de vuelta?, con zona de salida y de llegada.
 - **[Qué me pongo hoy](/que-me-pongo)**: Chaqueta, guantes, pantalón y traje de agua según la temperatura, la lluvia y el viento de tu trayecto, y qué cambia a la vuelta.
 - **[Ruta del finde](/ruta-del-finde)**: Qué día y a qué horas salir por siete zonas de curvas, hoy y los cuatro días siguientes, con lluvia, hielo, viento y puesta de sol, en un mapa.
@@ -25,6 +25,7 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 ## En marcha
 
 - **Nuevo nombre: diademoto**: diademoto.com ya es la web, con un nombre que da para más que la lluvia. motobrief.es sigue funcionando con un aviso para traerte tus ajustes; pronto solo llevará aquí.
+- **Toda España**: La previsión ya está en 157 ciudades. Faltan Ida y vuelta, los avisos y el resumen (hoy, Barcelona y alrededores), medir el acierto fuera de Cataluña, y Gasolineras, Ruta del finde y Quedadas (hoy, Cataluña).
 - **Mantenimiento** (probadores): Qué le toca a tu moto y cuándo: ITV, aceite, presión, cadena y tus propias tareas, por kilómetros o por fecha, con avisos en el móvil, los datos de tu moto y guías cortas.
 
 ## Siguiente

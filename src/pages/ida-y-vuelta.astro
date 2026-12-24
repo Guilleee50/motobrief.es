@@ -14,10 +14,10 @@ import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
 import { DEFAULT_SPAN } from '../lib/commute.ts';
 import { ANTELACIONES, DAY_LABELS, LEAD_MINUTES } from '../lib/avisos.ts';
-import { zonesForPicker } from '../lib/zones.ts';
+import { ZONAS_AREA, zonesForPicker } from '../lib/zones.ts';
 import { TIEMPO } from '../scripts/dibujos';
 
-const zones = zonesForPicker();
+const zones = zonesForPicker(ZONAS_AREA);
 const volver = '/trayecto?volver=/ida-y-vuelta';
 ---
 <Interior
@@ -145,7 +145,7 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   import { installHint } from '../lib/install';
   import { whoAmI } from '../lib/beta';
   import { offlineStatus, theClock } from '../lib/offline';
-  import { DEFAULT_ZONE, zoneById } from '../lib/zones';
+  import { DEFAULT_ZONE, enArea, zoneById } from '../lib/zones';
   import { ZONE_KEY } from '../lib/zone-choice';
   import { aCommute, guardarTrayecto, leerTrayecto, type Trayecto } from '../lib/trayecto';
   import { conHora, esNoche, respuestaIdaVuelta, rutaTrayecto, textoTrayecto } from '../lib/portada';
@@ -174,7 +174,7 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   /** Zonas de las que se ve la copia guardada por el service worker (public/sw.js) */
   const guardadas = new Set<string>();
   let triedAt = 0;
-  const zone = DEFAULT_ZONE; // todas las zonas están en la misma zona horaria
+  const zone = DEFAULT_ZONE; // las de ZONAS_AREA están todas en la misma zona horaria
   const clock = new Intl.DateTimeFormat('es-ES', { timeZone: zone.timezone, hour: '2-digit', minute: '2-digit' });
 
   const storage = (() => {
@@ -192,7 +192,7 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   if (leido.trayecto && leido.migrado) guardarTrayecto(set, leido.trayecto);
   const trayecto: Trayecto | null = leido.trayecto;
   const commute = (): Commute | null => (trayecto ? aCommute(trayecto) : null);
-  const home = zoneById(get(ZONE_KEY))?.id ?? DEFAULT_ZONE.id;
+  const home = enArea(get(ZONE_KEY)) ? get(ZONE_KEY)! : DEFAULT_ZONE.id;
 
   function load<T>(key: string, parse: (raw: unknown) => T | null, fallback: T): T {
     try {

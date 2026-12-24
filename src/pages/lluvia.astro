@@ -1,12 +1,12 @@
 ---
-// La previsión de lluvia (antes en la portada; desde la 0.21.0 la portada es de
-// herramientas). Enseña la zona guardada en este navegador o, si no hay, Barcelona: así lo que
-// abría la portada (la app, los avisos del resumen de Barcelona) sigue yendo a tu zona.
+// Lluvia en tu ciudad: la guardada en este navegador o, si no hay, Barcelona, con el buscador abierto. Es la
+// que abren la portada, la app instalada y los avisos de antes; la de cada ciudad, en [zona].astro.
 import Prevision from '../components/Prevision.astro';
 import { DEFAULT_ZONE } from '../lib/zones';
 ---
 <Prevision
   zone={DEFAULT_ZONE}
   home
-  title="¿Llueve para ir en moto? Lluvia hora a hora en Barcelona — diademoto"
+  title="¿Llueve para ir en moto? Lluvia hora a hora en tu ciudad — diademoto"
+  description="Lluvia y rachas de viento hora a hora en más de 150 ciudades de España, pensadas para ir en moto: si llueve, si puede llover, si el suelo sigue mojado, si sopla fuerte y si puede haber hielo."
 />

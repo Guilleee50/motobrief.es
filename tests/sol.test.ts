@@ -29,8 +29,8 @@ test('sol: horas válidas en todas las zonas y todo el año', () => {
   for (const z of ZONES) {
     for (let mes = 1; mes <= 12; mes++) {
       const s = sol(`2027-${String(mes).padStart(2, '0')}-15`, z);
-      assert.match(s.salida, /^0[6-8]:[0-5]\d$/, `${z.id}, mes ${mes}`);
-      assert.match(s.puesta, /^(1[7-9]|2[01]):[0-5]\d$/, `${z.id}, mes ${mes}`);
+      assert.match(s.salida, /^0[6-9]:[0-5]\d$/, `${z.id}, mes ${mes}`);
+      assert.match(s.puesta, /^(1[7-9]|2[0-2]):[0-5]\d$/, `${z.id}, mes ${mes}`);
     }
   }
 });

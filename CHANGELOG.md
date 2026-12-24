@@ -7,6 +7,14 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.43.0 — 2026-12-24
+
+- **Toda España**: la lluvia, las rachas y el frío hora a hora en **157 ciudades**: todas las capitales de provincia, Ceuta, Melilla y las de más de 50.000 habitantes, cada una con su página. En Canarias, con su hora.
+- **Busca tu ciudad** por su nombre o su provincia, o toca **«Usar mi ubicación»**: se compara en tu navegador y no se manda a ningún sitio. Si ya tenías una zona elegida, sigue igual.
+- **Un paisaje nuevo** para las demás ciudades. Barcelona y sus alrededores conservan el suyo.
+- Qué me pongo también funciona en todas. Ida y vuelta, los avisos y el resumen siguen de momento en Barcelona y alrededores; Gasolineras (que ahora se puede buscar cerca de 27 ciudades), Ruta del finde y Quedadas, en Cataluña.
+- Lo que hemos medido, solo lo hemos medido en Barcelona y alrededores. Y al sur y a Canarias no llega el modelo más detallado. Lo contamos en Cómo funciona.
+
 ## 0.42.0 — 2026-12-23
 
 - **Avísame de una quedada** (probadores): en cada quedada, un botón para que te llegue una notificación **la víspera a las 20:00** con la previsión de la ruta, **si cambia** la ruta, el día o la hora (con lo que había antes), **si se cancela** o se recupera, y **si empeora el tiempo**. Lo de empeorar, solo cuando la previsión ya es fiable (dos días antes), solo si va a peor y nunca de noche. A quien hace el cambio no le llega el aviso de su propio cambio.

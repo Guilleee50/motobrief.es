@@ -1,0 +1,16 @@
+---
+// Buscar tu ciudad o elegirla por tu ubicación (0.43.0), en el selector de la portada y en Lluvia. Los
+// resultados los pone src/scripts/buscador.ts. La ubicación solo se usa en el navegador.
+import '../styles/buscador.css';
+import Icono from './interfaz/Icono.astro';
+---
+<div data-buscador class="bz">
+  <label class="bz-campo">
+    <span class="sr-only">Busca tu ciudad o tu provincia</span>
+    <input type="search" placeholder="Tu ciudad o tu provincia" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="search" />
+  </label>
+  <button type="button" data-bz-ubicacion class="bz-ubicacion"><Icono nombre="ubicacion" tam={18} trazo={2.2} />Usar mi ubicación</button>
+  <p data-bz-estado role="status" class="bz-estado"></p>
+  <p data-bz-titulo class="bz-titulo"></p>
+  <ul data-bz-lista class="bz-lista"></ul>
+</div>

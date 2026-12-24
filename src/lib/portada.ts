@@ -16,7 +16,7 @@ import { spells, type HourStatus } from './rules.ts';
 import { dayOf } from './time.ts';
 import { diasRopa, respuestaRopa, type Sensibilidad } from './ropa.ts';
 import { aCommute, type Trayecto } from './trayecto.ts';
-import { zoneById, type Zone } from './zones.ts';
+import { enArea, enCataluna, zoneById, type Zone } from './zones.ts';
 
 export interface Respuesta {
   texto: string;
@@ -197,7 +197,10 @@ export interface Fila {
  * herramientas que aún no existen: están en la hoja de ruta. `porZona` null: no hay previsión.
  */
 export function filasPortada(c: {
+  /** Hora de la zona */
   ahora: string;
+  /** Hora del trayecto (la de la Península), si no es la misma: con la zona en Canarias */
+  ahoraTrayecto?: string;
   porZona: PorZona | null;
   zona: Zone;
   trayecto: Trayecto | null;
@@ -208,8 +211,9 @@ export function filasPortada(c: {
 }): Fila[] {
   const { ahora, porZona, zona, trayecto, frio = 'normal', quedada = null } = c;
   const filas: Fila[] = [];
-  const manana = esNoche(ahora, trayecto);
-  const datos = { ahora, porZona, falla: !porZona, trayecto, zonaLluvia: zona, manana };
+  const suHora = trayecto ? (c.ahoraTrayecto ?? ahora) : ahora;
+  const manana = esNoche(suHora, trayecto);
+  const datos = { ahora: suHora, porZona, falla: !porZona, trayecto, zonaLluvia: zona, manana };
   let hoy: Verdict | null = null;
   try {
     const horas = porZona?.get(zona.id);
@@ -231,18 +235,20 @@ export function filasPortada(c: {
   const ruta = '/ida-y-vuelta';
   if (e.tipo === 'ok') filas.push({ id: 'ida-y-vuelta', texto: e.respuesta.texto, detalle: 'Ida y vuelta', ruta });
   else if (e.tipo === 'necesita-trayecto') {
-    filas.push({ id: 'ida-y-vuelta', texto: 'Pon tu trayecto', detalle: 'Ida y vuelta', ruta: `/trayecto?volver=${encodeURIComponent(ruta)}` });
+    filas.push({ id: 'ida-y-vuelta', texto: 'Pon tu trayecto', detalle: enArea(zona.id) ? 'Ida y vuelta' : 'Ida y vuelta, de momento cerca de Barcelona', ruta: `/trayecto?volver=${encodeURIComponent(ruta)}` });
   } else filas.push({ id: 'ida-y-vuelta', texto: 'Ida y vuelta', detalle: 'Sin datos ahora', ruta });
 
-  const ropa = porZona ? respuestaRopa(diasRopa(porZona, ahora, trayecto, zona.id), frio, manana).texto : '';
+  const ropa = porZona ? respuestaRopa(diasRopa(porZona, suHora, trayecto, zona.id), frio, manana).texto : '';
   const hayRopa = ropa !== '' && !/sin previsión/i.test(ropa);
   filas.push({ id: 'ropa', texto: hayRopa ? ropa : 'Qué me pongo', detalle: hayRopa ? 'Qué me pongo' : 'Sin datos ahora', ruta: '/que-me-pongo' });
+  // Estas tres, de momento, solo en Cataluña: a los demás se les dice antes de entrar
+  const donde = enCataluna(zona.id) ? '' : ', de momento en Cataluña';
   // Sin respuesta aquí: los precios (140 KB) solo se piden en su página
-  filas.push({ id: 'gasolina', texto: '¿Dónde reposto barato?', detalle: 'Gasolineras', ruta: '/gasolineras' });
+  filas.push({ id: 'gasolina', texto: '¿Dónde reposto barato?', detalle: `Gasolineras${donde}`, ruta: '/gasolineras' });
   // Sin respuesta aquí: su previsión es otra (7 rutas, 5 días) y solo se pide en su página
-  filas.push({ id: 'ruta', texto: '¿Qué día salgo de curvas?', detalle: 'Ruta del finde', ruta: '/ruta-del-finde' });
+  filas.push({ id: 'ruta', texto: '¿Qué día salgo de curvas?', detalle: `Ruta del finde${donde}`, ruta: '/ruta-del-finde' });
   // Sin previsión aquí: la de tu próxima quedada está en su página
-  filas.push({ id: 'quedadas', texto: quedada ?? '¿Salís en grupo?', detalle: quedada ? 'Tu próxima quedada' : 'Quedadas', ruta: '/quedadas' });
+  filas.push({ id: 'quedadas', texto: quedada ?? '¿Salís en grupo?', detalle: quedada ? 'Tu próxima quedada' : `Quedadas${donde}`, ruta: '/quedadas' });
   return filas;
 }
 

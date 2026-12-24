@@ -3,7 +3,7 @@ import { fromOpenMeteo } from './sources/open-meteo.ts';
 import { zoneApiPath, type Zone } from './zones.ts';
 
 /**
- * Dirección de la previsión en nuestro propio servidor: la de Barcelona; las demás zonas
+ * Dirección de la previsión en nuestro propio servidor: la de Barcelona; las demás ciudades
  * cuelgan de ella (/api/lluvia/<zona>, ver zoneApiPath). Detrás puede estar el proxy de
  * desarrollo, nginx con caché o un backend.
  */

@@ -51,3 +51,9 @@ test('paisaje: el texto blanco se lee en el cielo (AA) en los cuatro momentos', 
   }
   assert.ok(contraste('#16304c', '#ffffff') >= 4.5, 'carteles');
 });
+
+test('paisaje: uno para Barcelona y otro para las demás ciudades, y solo se ve uno', () => {
+  for (const clase of ['de-barcelona', 'de-ciudad']) assert.equal(paisaje.split(`<g class="${clase}">`).length, 2, clase);
+  assert.match(css, /\.de-ciudad,\n:root\[data-paisaje="ciudad"\] \.de-barcelona \{ display: none; \}/);
+  assert.match(css, /:root\[data-paisaje="ciudad"\] \.de-ciudad \{ display: inline; \}/);
+});

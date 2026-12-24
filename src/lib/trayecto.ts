@@ -12,7 +12,7 @@
  */
 import { DEFAULT_COMMUTE, MINUTES_OPTIONS, parseCommute, type Commute } from './commute.ts';
 import { DEFAULT_DAYS, validDays } from './avisos.ts';
-import { zoneById } from './zones.ts';
+import { enArea } from './zones.ts';
 
 export const TRAYECTO_KEY = 'dm-trayecto';
 /** Lo que había antes (Ida y vuelta) */
@@ -39,8 +39,8 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 export function parseTrayecto(raw: unknown): Trayecto | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const { salida, llegada, ida, vuelta, minutos, dias } = raw as Record<string, unknown>;
-  if (typeof salida !== 'string' || !zoneById(salida)) return null;
-  if (typeof llegada !== 'string' || !zoneById(llegada)) return null;
+  if (typeof salida !== 'string' || !enArea(salida)) return null;
+  if (typeof llegada !== 'string' || !enArea(llegada)) return null;
   if (typeof ida !== 'string' || !TIME_RE.test(ida)) return null;
   if (typeof vuelta !== 'string' || !TIME_RE.test(vuelta)) return null;
   if (!MINUTES_OPTIONS.includes(minutos as (typeof MINUTES_OPTIONS)[number])) return null;
@@ -93,6 +93,6 @@ export function deCommute(c: Commute): Omit<Trayecto, 'dias'> {
 
 /** Para empezar el formulario sin trayecto: la zona de la lluvia, si la hay, en salida y llegada */
 export function trayectoInicial(zonaLluvia: string | null): Trayecto {
-  const zona = zoneById(zonaLluvia)?.id ?? DEFAULT_COMMUTE.from;
+  const zona = zonaLluvia && enArea(zonaLluvia) ? zonaLluvia : DEFAULT_COMMUTE.from;
   return { ...deCommute(DEFAULT_COMMUTE), salida: zona, llegada: zona, dias: DEFAULT_DAYS };
 }

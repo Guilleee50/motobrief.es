@@ -12,7 +12,7 @@ import Interior from '../../layouts/Interior.astro';
 import Icono from '../../components/interfaz/Icono.astro';
 import { DAY_LABELS } from '../../lib/avisos.ts';
 import { clock, DEFAULT_SUMMARY, SUMMARY_TIMES } from '../../lib/resumen.ts';
-import { zonesForPicker } from '../../lib/zones.ts';
+import { ZONAS_AREA, zonesForPicker } from '../../lib/zones.ts';
 ---
 <Interior title="Resumen del día — diademoto" noindex>
   <Fragment slot="cabecera">
@@ -42,7 +42,7 @@ import { zonesForPicker } from '../../lib/zones.ts';
         </label>
         <label class="tr-etiqueta">Zona
           <span class="tr-lista">
-            <select name="zona" class="tr-campo">{zonesForPicker().map((z) => <option value={z.id}>{z.name}</option>)}</select>
+            <select name="zona" class="tr-campo">{zonesForPicker(ZONAS_AREA).map((z) => <option value={z.id}>{z.name}</option>)}</select>
             <Icono nombre="abajo" tam={18} trazo={2.4} />
           </span>
         </label>
