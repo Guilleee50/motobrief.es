@@ -1,9 +1,9 @@
 /**
- * «Cerca de mí» de Gasolineras (0.47.0). La posición no sale del navegador: con ella y un mapa mínimo de
+ * «Cerca de mí» de Gasolineras (0.47.0). Para los precios, la posición no sale del navegador: con ella y un mapa mínimo de
  * dónde hay gasolineras (src/data/gasolineras-celdas.json, tools/generar-celdas.ts) se sabe qué provincias
- * hay alrededor y solo se piden sus precios.
+ * hay alrededor y solo se piden sus precios. Para medir por carretera sí se manda (carretera.ts).
  */
-import { buscar, distancia, juntar, type Gasolinera, type Punto, type Respuesta, type Tipo } from './gasolineras.ts';
+import { buscar, distancia, juntar, type Punto, type Respuesta, type Tipo } from './gasolineras.ts';
 
 /** Lado de cada celda, en grados (unos 11 km de norte a sur) */
 export const CELDA = 0.1;
@@ -63,11 +63,6 @@ export async function pedirCerca(
   }
   if (!datos && fallo) throw fallo;
   return { datos, radio, faltan: fallo !== null };
-}
-
-/** De una lista ordenada por precio, la más cercana (a la misma distancia, la más barata) */
-export function masCerca(lista: readonly Gasolinera[]): Gasolinera | null {
-  return lista.reduce<Gasolinera | null>((m, g) => (m && m.km <= g.km ? m : g), null);
 }
 
 /** «a unos 20 m», «a unos 3 km» */

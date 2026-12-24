@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import celdas from '../src/data/gasolineras-celdas.json' with { type: 'json' };
-import { CELDA, masCerca, pedirCerca, precision, provinciasCerca, type Celdas } from '../src/lib/cerca.ts';
-import { buscar, type Fila, type Punto } from '../src/lib/gasolineras.ts';
+import { CELDA, pedirCerca, precision, provinciasCerca, type Celdas } from '../src/lib/cerca.ts';
+import type { Fila, Punto } from '../src/lib/gasolineras.ts';
 import { ZONES } from '../src/lib/zones.ts';
 
 const F = (marca: string, lat: number, lon: number, p95: number | null, horario = 'L-D: 24H'): Fila => [marca, 'C', 'M', lat, lon, horario, p95, null];
@@ -52,13 +52,11 @@ test('cerca: si falta una provincia, las demás y se dice; si no llega ninguna, 
   assert.deepEqual(await pedirCerca([50, -30], que, PRUEBA, servidor({})), { datos: null, radio: 30, faltan: false });
 });
 
-test('cerca: la más cercana y la precisión', () => {
-  const { lista } = buscar([F('barata', 40.1, -4.05, 1.1), F('cerca cara', 40.051, -4.05, 1.5), F('cerca', 40.051, -4.05, 1.4)], [[AQUI]], 10, '95', que.ahora, true);
-  assert.deepEqual([lista[0].marca, masCerca(lista)!.marca, masCerca([])], ['barata', 'cerca', null]);
+test('cerca: la precisión', () => {
   assert.deepEqual([4, 23, 995, 3400].map(precision), ['10 m', '30 m', '1000 m', '3 km']);
 });
 
-test('cerca: la posición solo se pide al tocar y nunca se guarda ni se manda', () => {
+test('cerca: la posición solo se pide al tocar y nunca se guarda', () => {
   const pagina = readFileSync('src/pages/gasolineras.astro', 'utf8');
   assert.equal(pagina.match(/getCurrentPosition/g)?.length, 1);
   assert.ok(!/watchPosition/.test(pagina));
