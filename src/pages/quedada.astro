@@ -152,7 +152,6 @@ import CampoCiudad from '../components/CampoCiudad.astro';
   const REFRESCO_MS = 15 * 60 * 1000;
   const REINTENTO_MS = 60 * 1000;
   const $ = <T extends HTMLElement>(sel: string, en: ParentNode = document) => en.querySelector<T>(sel)!;
-  const reloj = new Intl.DateTimeFormat('es-ES', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
   const ahora = () => conHora(nowInZone(TZ), location.search);
 
   const codigo = /^\/q\/([A-Z0-9]+)\/?$/.exec(location.pathname)?.[1] ?? '';
@@ -238,8 +237,9 @@ import CampoCiudad from '../components/CampoCiudad.astro';
         return li;
       }),
     );
+    const tz = rutaPorId(q.ruta)?.timezone ?? TZ;
     const sinRed = rutasGuardadaEl !== null || !navigator.onLine;
-    poner('[data-hora-prevision]', sinRed ? offlineStatus(rutasEl, Date.now(), TZ) : `Previsión de ${theClock(reloj.format(rutasEl).replace(/^0(\d)/, '$1'))}`);
+    poner('[data-hora-prevision]', sinRed ? offlineStatus(rutasEl, Date.now(), tz) : `Previsión de ${theClock(new Intl.DateTimeFormat('es-ES', { timeZone: tz, hour: '2-digit', minute: '2-digit' }).format(rutasEl).replace(/^0(\d)/, '$1'))}`);
   }
 
   function pintarCamino() {

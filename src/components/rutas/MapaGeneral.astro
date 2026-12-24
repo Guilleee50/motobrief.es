@@ -26,7 +26,6 @@ const CIUDADES = {
   norte: [
     { nombre: 'Oviedo', lat: 43.362, lon: -5.845, a: 'end' },
     { nombre: 'Bilbao', lat: 43.263, lon: -2.935, a: 'end' },
-    { nombre: 'León', lat: 42.599, lon: -5.571, a: 'end' },
     { nombre: 'Burgos', lat: 42.344, lon: -3.697, a: 'end' },
     { nombre: 'Zaragoza', lat: 41.649, lon: -0.889, a: 'end' },
   ],
@@ -39,13 +38,13 @@ const CIUDADES = {
   sur: [
     { nombre: 'Sevilla', lat: 37.389, lon: -5.984, a: 'start' },
     { nombre: 'Granada', lat: 37.177, lon: -3.599, a: 'start' },
-    { nombre: 'Málaga', lat: 36.721, lon: -4.421, a: 'start' },
+    { nombre: 'Almería', lat: 36.838, lon: -2.46, a: 'end' },
     { nombre: 'Murcia', lat: 37.992, lon: -1.131, a: 'end' },
     { nombre: 'València', lat: 39.47, lon: -0.376, a: 'end' },
   ],
 }[zona].map((c) => ({ ...c, x: m.x(c.lon), y: m.y(c.lat) }));
 /** Nombre: debajo de la ruta, salvo donde taparía a otra */
-const LADO: Record<string, 'arriba' | 'abajo' | 'derecha'> = { bergueda: 'derecha', collserola: 'arriba', montseny: 'arriba', montserrat: 'arriba', guadarrama: 'arriba', aragon: 'arriba' };
+const LADO: Record<string, 'arriba' | 'abajo' | 'derecha'> = { bergueda: 'derecha', collserola: 'arriba', montseny: 'arriba', montserrat: 'arriba', guadarrama: 'derecha', aragon: 'arriba' };
 const rutas = suyas.map((r) => {
   const xs = r.trazado.map((p) => m.x(p[1]));
   const ys = r.trazado.map((p) => m.y(p[0]));

@@ -130,7 +130,7 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     const [clase, id] = donde.split(':');
     if (clase === 'ruta') {
       const { p, c } = rutas[id];
-      return { sitios: [c], radio: RADIO.ruta, de: ['de la ruta'], donde: `en la ruta de ${rutaPorId(id)!.nombre}`, provincias: p, tz: rutaPorId(id)!.timezone };
+      return { sitios: [c], radio: RADIO.ruta, de: ['de la ruta'], donde: `en la ruta «${rutaPorId(id)!.nombre}»`, provincias: p, tz: rutaPorId(id)!.timezone };
     }
     if (clase !== 'trayecto') return sitioZona(zoneById(id)!);
     const [a, b] = [zoneById(trayecto!.salida)!, zoneById(trayecto!.llegada)!];
