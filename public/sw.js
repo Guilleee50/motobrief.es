@@ -24,10 +24,10 @@ const CACHE = 'motobrief-2';
 const SHELL = '/';
 const SHELLS = [SHELL, '/lluvia', '/ida-y-vuelta', '/que-me-pongo', '/ruta-del-finde', '/gasolineras', '/quedadas'];
 const API = '/api/lluvia';
-/** La previsión de Barcelona (API) y la de cada zona (API/<zona>), la de Ruta del finde (/api/rutas) los precios de cada provincia (/api/gasolineras/<NN>) y los caminos entre sus ciudades (/caminos/<NN>.json) */
-const API_RE = /^\/api\/(lluvia(\/[a-z-]+)?|rutas|gasolineras(\/\d\d)?)$|^\/caminos\/\d\d\.json$/;
-/** Mapas de Ruta del finde (src/assets/rutas): <zona>-claro y <zona>-oscuro */
-const MAPA_RE = /^\/_astro\/[a-z]+-(claro|oscuro)\.[\w-]+\.webp$/;
+/** La previsión de Barcelona (API) y la de cada zona (API/<zona>), la de Ruta del finde (/api/rutas y /api/rutas/<zona>), los precios de cada provincia (/api/gasolineras/<NN>) y los caminos entre sus ciudades (/caminos/<NN>.json) */
+const API_RE = /^\/api\/(lluvia(\/[a-z-]+)?|rutas(\/[a-z]+)?|gasolineras(\/\d\d)?)$|^\/caminos\/\d\d\.json$/;
+/** Mapas de Ruta del finde (src/assets/rutas): <ruta>-claro y <ruta>-oscuro, y los generales */
+const MAPA_RE = /^\/_astro\/[a-z-]+-(claro|oscuro)\.[\w-]+\.webp$/;
 const SAVED_HEADER = 'X-Motobrief-Guardada';
 const NETWORK_TIMEOUT_MS = 5000;
 /** Archivos fuera de /_astro/ que usan las páginas guardadas: sin ellos, el logo de la cabecera sale roto (en Navidad, el del gorro) y la portada no sabe la hora del día antes de pintar (portada.js) */

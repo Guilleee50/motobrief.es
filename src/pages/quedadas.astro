@@ -62,7 +62,8 @@ import MiniRutas from '../components/quedadas/MiniRutas.astro';
   import { nowInZone } from '../lib/commute';
   import { el, icono } from '../lib/render';
   import { cambiadaSinVer, cuando, falta, hora, lineaPrevision, previsionQuedada, TZ, type Mia } from '../lib/quedadas';
-  import { pedirRutas, rutaPorId, type PorRuta } from '../lib/rutas';
+  import { horaEn, pedirRutas, porCercania, rutaPorId, RUTAS, type PorRuta } from '../lib/rutas';
+  import { contextoGuardado } from '../scripts/hoy';
   import { conHora } from '../lib/portada';
   import { compartir, crear, ErrorApi, hoy, leerForm, mias, olvidar, porQue, prepararForm, recordar, ver } from '../lib/quedadas-web';
 
@@ -71,13 +72,14 @@ import MiniRutas from '../components/quedadas/MiniRutas.astro';
   const boton = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
   const ahora = () => conHora(nowInZone(TZ), location.search);
   const semana = (dia: string) => new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', weekday: 'short' }).format(new Date(`${dia}T12:00:00Z`)).replace('.', '').toUpperCase();
+  /** Lo que ha llegado de las zonas de tus quedadas */
   let porRuta: PorRuta | null = null;
 
   function tarjeta(m: Mia): HTMLLIElement {
     const { q } = m;
-    const a0 = ahora();
-    const h = a0.slice(0, 10);
     const ruta = rutaPorId(q.ruta);
+    const a0 = horaEn(ruta, ahora());
+    const h = a0.slice(0, 10);
     const esHoy = q.dia === h;
     const cambiada = cambiadaSinVer(m);
     const li = el('li', 'qd-tarjeta');
@@ -96,7 +98,7 @@ import MiniRutas from '../components/quedadas/MiniRutas.astro';
     const nombre = el('span', 'qd-tarjeta-nombre', ruta?.nombre ?? 'Ruta');
     nombre.append(el('span', 'qd-tarjeta-km', ` · ${ruta?.km ?? '?'} km`));
     textos.append(nombre, el('span', 'qd-tarjeta-horario', `Salida ${hora(q.salida)} · vuelta ${hora(q.vuelta)}`));
-    const p = !q.cancelada && porRuta ? lineaPrevision(previsionQuedada(q, porRuta.get(q.ruta) ?? [], a0), h) : null;
+    const p = !q.cancelada && porRuta ? lineaPrevision(previsionQuedada(q, porRuta.get(q.ruta) ?? [], ahora()), h) : null;
     if (p) {
       const linea = el('span', 'qd-tarjeta-prevision');
       if (p.nota) {
@@ -154,8 +156,13 @@ import MiniRutas from '../components/quedadas/MiniRutas.astro';
   async function actualizar() {
     const xs = mias();
     if (!xs.length) return;
+    const zonas = new Set(xs.flatMap((m) => rutaPorId(m.q.ruta)?.zona ?? []));
     await Promise.all([
-      pedirRutas().then((r) => (porRuta = r.porRuta)).catch((err) => console.error(err)),
+      ...[...zonas].map((z) =>
+        pedirRutas(z)
+          .then((r) => (porRuta = new Map([...(porRuta ?? []), ...r.porRuta])))
+          .catch((err) => console.error(err)),
+      ),
       ...xs.map((m) =>
         ver(m.codigo)
           .then((q) => recordar(q))
@@ -168,6 +175,7 @@ import MiniRutas from '../components/quedadas/MiniRutas.astro';
     pintarMias();
   }
 
+  (form.elements.namedItem('ruta') as HTMLSelectElement).value = porCercania(RUTAS, contextoGuardado().zonaLluvia)[0].id;
   prepararForm(form);
   pintarMias();
   actualizar();

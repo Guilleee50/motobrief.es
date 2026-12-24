@@ -4,11 +4,12 @@
 Los de las 7 rutas de Cataluña y «general» se dibujaron aparte (0.32.0); este hace los demás con el mismo estilo.
 Todo está donde toca: pueblos, ríos y carreteras de OpenStreetMap (ODbL), relieve de Terrain Tiles y bosques y campos
 de ESA WorldCover 2021 (CC BY 4.0; en OpenStreetMap faltan casi todos en muchas zonas). El tamaño y el número de
-árboles, casas y campos, a ojo. La nieve, solo por altura (--nieve). Sin rutas ni nombres:
-los pone components/rutas/MapaRuta.astro con el mismo marco (lib/mapa.ts).
+árboles, casas y campos, a ojo. La nieve, solo por altura (NIEVE). Sin rutas ni nombres: los ponen
+components/rutas/MapaRuta.astro y MapaGeneral.astro con el mismo marco (lib/mapa.ts).
 
 Necesita osmium-tool, python3-numpy, python3-scipy, python3-pil, python3-rasterio y ca-certificates:
-    python3 tools/generar-fondos.py --pbf espana.osm.pbf --datos DIR [--nieve METROS] ruta [ruta...]
+    python3 tools/generar-fondos.py --pbf DIR --datos DIR mapa [mapa...]
+En --pbf, espana.osm.pbf y canarias.osm.pbf (preparar-mapa.sh del homelab). Mapa: una ruta o general-<zona>.
 """
 import argparse
 import json
@@ -25,12 +26,30 @@ from rasterio.windows import from_bounds
 from scipy import ndimage as nd
 
 RAIZ = Path(__file__).resolve().parent.parent
-# El RUTA de lib/mapa.ts, y píxeles por unidad: la imagen sale a 3; se dibuja al doble y se reduce
-ANCHO, ALTO, MARGEN = 360, 340, (32, 42, 30, 42)
+# RUTA y GENERALES de lib/mapa.ts (ancho, alto y márgenes), y píxeles por unidad: la imagen sale a 3; se dibuja al
+# doble y se reduce. Los de cada mapa los pone tamano()
+RUTA = (360, 340, (32, 42, 30, 42))
+GENERALES = {
+    'general-norte': (360, 170, (30, 40, 30, 40), ['picos', 'ribeira', 'urbasa', 'aragon']),
+    'general-centro': (360, 200, (30, 44, 30, 44), ['guadarrama', 'gredos', 'albarracin']),
+    'general-sur': (360, 250, (30, 40, 30, 44), ['grazalema', 'cazorla', 'alicante']),
+}
 SALIDA, K = 3, 6
-W, H = ANCHO * K, ALTO * K
+# Metros a partir de los que se pinta nieve
+NIEVE = {'picos': 1850, 'aragon': 2150, 'guadarrama': 2000, 'gredos': 2050, 'teide': 3100, 'general-norte': 2000, 'general-centro': 2050, 'general-sur': 2700}
+# En los generales, solo los ríos grandes
+RIOS = {'Río Ebro', 'Ebro', 'Río Duero', 'Rio Douro', 'Río Miño', 'Río Sil', 'Río Tajo', 'Río Guadiana', 'Río Guadalquivir', 'Río Júcar', 'Riu Xúquer', 'Río Segura', 'Río Genil'}
+
+
+def tamano(ancho, alto, margen):
+    global ANCHO, ALTO, MARGEN, W, H
+    ANCHO, ALTO, MARGEN, W, H = ancho, alto, margen, ancho * K, alto * K
+
+
+tamano(*RUTA)
 ANCHOS = {'motorway': 16, 'trunk': 14, 'primary': 12, 'secondary': 8.5, 'tertiary': 6}
 LUZ = (255, 226, 150, 255)
+SEPARA = 230  # píxeles del lienzo entre dos pueblos
 
 
 def marco(ps):
@@ -50,7 +69,7 @@ def relieve(lim, D):
     """Metros de altura, a media resolución"""
     o, s, e, n = lim
     w, h = W // 2, H // 2
-    z = 12 if e - o < 0.75 else 11
+    z = min(12, math.ceil(math.log2(w * 360 / (e - o) / 256)))
     N = 256 * 2 ** z
     xs = (o + (np.arange(w) + 0.5) / w * (e - o) + 180) / 360 * N
     sen = np.sin(np.radians(n - (np.arange(h) + 0.5) / h * (n - s)))
@@ -85,8 +104,11 @@ def cubiertas(lim, D, id_):
                 if x1 <= x0 or y1 <= y0:
                     continue
                 url = f'https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{hoja}_Map.tif'
-                with rasterio.open(url) as t:
-                    A[y0:y1, x0:x1] = t.read(1, window=from_bounds(a, b, c, d, t.transform), out_shape=(y1 - y0, x1 - x0))
+                try:
+                    with rasterio.open(url) as t:
+                        A[y0:y1, x0:x1] = t.read(1, window=from_bounds(a, b, c, d, t.transform), out_shape=(y1 - y0, x1 - x0))
+                except rasterio.errors.RasterioIOError as err:  # las que son todo mar no existen
+                    print('  sin hoja', hoja, str(err)[:80])
         np.save(f, A)
     A = np.load(f)
     return {k: (A == v).reshape(H // 2, q, W // 2, q).mean((1, 3)) for k, v in (('bosque', 10), ('matorral', 20), ('campo', 40), ('roca', 60))}
@@ -94,23 +116,44 @@ def cubiertas(lim, D, id_):
 
 def osm(lim, pbf, D, id_):
     """Lo que se dibuja, de OpenStreetMap: (propiedades, tipo de geometría, coordenadas)"""
-    f = D / f'{id_}.geojsonseq'
+    general = id_.startswith('general')
+    f = D / ('generales.geojsonseq' if general else f'{id_}.geojsonseq')
+    o, s, e, n = lim
+    pbf = pbf / ('canarias.osm.pbf' if n < 30 else 'espana.osm.pbf')
+    if general and not f.exists():
+        c = lambda *x: subprocess.run(['osmium', *x], check=True, stdout=subprocess.DEVNULL)
+        c('tags-filter', '--no-progress', '-O', '-o', str(D / 'generales.osm.pbf'), str(pbf), 'w/highway=motorway,trunk', 'nwr/water=reservoir,lake', 'w/waterway=river', 'w/natural=coastline', 'n/place=city,town')
+        c('export', '--no-progress', '-O', '-f', 'geojsonseq', '-x', 'print_record_separator=false', '-o', str(f) + '.tmp', str(D / 'generales.osm.pbf'))
+        Path(str(f) + '.tmp').rename(f)
     if not f.exists():
-        o, s, e, n = lim
         a, b = str(D / f'{id_}-a.osm.pbf'), str(D / f'{id_}-b.osm.pbf')
         c = lambda *x: subprocess.run(['osmium', *x], check=True, stdout=subprocess.DEVNULL)
         c('extract', '--no-progress', '-O', '-s', 'smart', '-b', f'{o - .02},{s - .02},{e + .02},{n + .02}', '-o', a, str(pbf))
         vias = ','.join(x for t in ANCHOS for x in (t, t + '_link'))
         c('tags-filter', '--no-progress', '-O', '-o', b, a, f'w/highway={vias}', 'nwr/natural=water,bare_rock,scree',
           'nwr/landuse=residential,reservoir', 'w/waterway=river', 'w/natural=coastline', 'n/place=city,town,village,hamlet')
-        c('export', '--no-progress', '-O', '-f', 'geojsonseq', '-x', 'print_record_separator=false', '-o', str(f), b)
+        c('export', '--no-progress', '-O', '-f', 'geojsonseq', '-x', 'print_record_separator=false', '-o', str(f) + '.tmp', b)
+        Path(str(f) + '.tmp').rename(f)
     for l in f.open():
         x = json.loads(l)
-        yield x['properties'], x['geometry']['type'], x['geometry']['coordinates']
+        c = x['geometry']['coordinates']
+        if general:
+            p = x['properties']
+            q = c
+            while isinstance(q[0], list):
+                q = q[0]
+            if not (o - 1 < q[0] < e + 1 and s - 1 < q[1] < n + 1) or p.get('waterway') == 'river' and p.get('name') not in RIOS:
+                continue
+            if p.get('water') in ('reservoir', 'lake'):
+                p['natural'] = 'water'
+            if p.get('place') and int(''.join(ch for ch in p.get('population', '') if ch.isdigit()) or 0) < 70000:
+                continue
+        yield x['properties'], x['geometry']['type'], c
 
 
-def ruido(rng, escala, w=W // 2, h=H // 2):
+def ruido(rng, escala):
     """Manchas suaves, de 0 a 1"""
+    w, h = W // 2, H // 2
     a = rng.random((h // escala + 3, w // escala + 3))
     z = nd.zoom(a, ((h + 2 * escala) / (h // escala + 3), (w + 2 * escala) / (w // escala + 3)), order=3)[:h, :w]
     return np.clip((z - z.min()) / (z.max() - z.min()), 0, 1)
@@ -205,8 +248,9 @@ def grandes(mascara, minimo):
     return np.isin(et, 1 + np.flatnonzero(np.bincount(et.ravel())[1:] > minimo))
 
 
-def dibuja(id_, trazado, pbf, D, nieve):
-    xy, lim, mpp = marco(trazado)
+def dibuja(id_, trazados, pbf, D):
+    nieve, general = NIEVE.get(id_), id_.startswith('general')
+    xy, lim, mpp = marco([p for t in trazados for p in t])
     rng, rnd = np.random.default_rng(7), random.Random(7)
     alt = relieve(lim, D)
     w2, h2 = W // 2, H // 2
@@ -223,9 +267,9 @@ def dibuja(id_, trazado, pbf, D, nieve):
             q = [xy(b, a) for a, b in c]
             hw = p.get('highway', '').replace('_link', '')
             if hw in ANCHOS:
-                vias.append((ANCHOS[hw] * (.6 if p['highway'].endswith('_link') else 1), q))
+                vias.append((ANCHOS[hw] * (.6 if general else 1) * (.6 if p['highway'].endswith('_link') else 1), q))
             elif p.get('waterway') == 'river' and p.get('tunnel') != 'yes':
-                rios.append(q)
+                rios.append((p.get('name', ''), q))
             costa = costa or p.get('natural') == 'coastline'
         else:
             k = clases.get(('natural', p.get('natural'))) or clases.get(('landuse', p.get('landuse')))
@@ -246,6 +290,12 @@ def dibuja(id_, trazado, pbf, D, nieve):
     res = np.asarray(zonas['casas'][0]) > 127
     dentro_ = lambda q: np.mean([0 <= x < W and 0 <= y < H and res[int(y), int(x)] for x, y in q]) > .6
     vias = [(an, q) for an, q in vias if an > ANCHOS['tertiary'] or not dentro_(q)]
+
+    # Los arroyos cortos, fuera: cuenta lo que mide cada río (por nombre) dentro del mapa
+    largo = {}
+    for nombre, q in rios:
+        largo[nombre] = largo.get(nombre, 0) + sum(math.dist(a, b) for a, b in zip(q, q[1:]) if 0 <= a[0] <= W and 0 <= a[1] <= H)
+    rios = [q for nombre, q in rios if largo[nombre] > 420]
 
     # Agua: embalses que se vean (los charcos, no), ríos y, si hay costa, el mar
     agua = Image.fromarray((grandes(np.asarray(zonas['agua'][0]) > 127, 700) * 255).astype(np.uint8))
@@ -285,7 +335,8 @@ def dibuja(id_, trazado, pbf, D, nieve):
     calz, d = capa()
     for an, q in vias:
         d.line(q, fill=255, width=int(an) + 8, joint='curve')
-    d.line([xy(*p) for p in trazado], fill=255, width=34, joint='curve')
+    for t in trazados:
+        d.line([xy(*p) for p in t], fill=255, width=34, joint='curve')
     ocupado = np.maximum(np.asarray(calz), np.asarray(agua.filter(ImageFilter.MaxFilter(9)))) > 60
     suma = np.pad(np.cumsum(np.cumsum(ocupado, 0, dtype=np.int64), 1), ((1, 0), (1, 0)))
 
@@ -317,19 +368,24 @@ def dibuja(id_, trazado, pbf, D, nieve):
 
     def cabe(x, y, sep):
         return all(abs(x - a) > sep * 1.15 or abs(y - b) > sep * .82 for a, b in casas_)
-    for tipo, hab, x, y in sorted(lugares, key=lambda l: -l[1]):
-        if not (-20 < x < W + 20 and -20 < y < H + 40):
+    # Los de más habitantes, y separados: si no, en los mapas grandes las casas tapan los bosques
+    puestos_ = []
+    for tipo, hab, x, y in sorted(lugares, key=lambda l: (l[0] == 'hamlet', -l[1])):
+        if not (-20 < x < W + 20 and -20 < y < H + 40) or len(puestos_) >= 26 or any(math.hypot(x - a, y - b) < SEPARA for a, b in puestos_):
             continue
+        puestos_.append((x, y))
         ciudad = tipo in ('city', 'town') or hab > 9000
-        n = 26 if hab > 25000 else 16 if ciudad else 7 if tipo == 'village' else 3
+        n = 22 if hab > 25000 else 12 if ciudad and hab > 4000 else 6 if tipo != 'hamlet' else 3
         radio = 170 if ciudad else 84 if tipo == 'village' else 44
+        if general:
+            n, radio = 12 if hab > 400000 else 7, 75
         hechas = 0
         for i in range(n * 60):
             r, a = radio * math.sqrt(rnd.random()) * (.45 + .75 * i / (n * 60)), rnd.uniform(0, 2 * math.pi)
             cx, cy = x + r * math.cos(a), y + r * math.sin(a) * .85
             clase = 'iglesia' if not hechas and tipo != 'hamlet' else 'bloque' if ciudad and rnd.random() < .45 else 'casa'
             # En las ciudades, mejor donde hay casas de verdad
-            if ciudad and i < n * 30 and not (0 <= cx < W and 0 <= cy < H and res[int(cy), int(cx)]):
+            if ciudad and not general and i < n * 30 and not (0 <= cx < W and 0 <= cy < H and res[int(cy), int(cx)]):
                 continue
             if libre(cx, cy, 34, 28 if clase == 'casa' else 40) and cabe(cx, cy, 36):
                 casas_.append((cx, cy))
@@ -400,9 +456,9 @@ def dibuja(id_, trazado, pbf, D, nieve):
     for nombre, noche in (('claro', False), ('oscuro', True)):
         dst = RAIZ / f'src/assets/rutas/{id_}-{nombre}.webp'
         im = compone(noche)
-        for cal in range(82, 40, -6):  # que no pesen más que los otros
+        for cal in range(82, 34, -6):  # que no pesen más que los otros
             im.save(dst, quality=cal, method=6)
-            if dst.stat().st_size < (72_000 if noche else 135_000):
+            if dst.stat().st_size < (80_000 if noche else 145_000):
                 break
         print(dst.name, dst.stat().st_size, 'bytes, calidad', cal)
     print(f'{id_}: altura {alt.min():.0f}-{alt.max():.0f} m, {len(plantado)} dibujos, {len(vias)} vías, {len(lugares)} pueblos')
@@ -412,13 +468,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--pbf', required=True, type=Path)
     ap.add_argument('--datos', required=True, type=Path)
-    ap.add_argument('--nieve', type=float, help='metros a partir de los que hay nieve; sin él, nada')
-    ap.add_argument('rutas', nargs='+')
+    ap.add_argument('mapas', nargs='+')
     arg = ap.parse_args()
     arg.datos.mkdir(parents=True, exist_ok=True)
     trazados = {r['id']: r['trazado'] for r in json.loads((RAIZ / 'src/data/rutas.json').read_text())['rutas']}
-    for r in arg.rutas:
-        dibuja(r, trazados[r], arg.pbf, arg.datos, arg.nieve)
+    for m in arg.mapas:
+        if m in GENERALES:
+            tamano(*GENERALES[m][:3])
+            dibuja(m, [trazados[r] for r in GENERALES[m][3]], arg.pbf, arg.datos)
+        else:
+            tamano(*RUTA)
+            dibuja(m, [trazados[m]], arg.pbf, arg.datos)
 
 
 if __name__ == '__main__':

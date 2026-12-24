@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { API_PATH } from '../src/lib/api.ts';
 import { OPEN_METEO_ORIGIN, openMeteoPath } from '../src/lib/sources/open-meteo.ts';
-import { openMeteoRutasPath, RUTAS_API } from '../src/lib/rutas.ts';
+import { openMeteoRutasPath, puntosDe, RUTAS_API, rutasApi, ZONAS_RUTAS } from '../src/lib/rutas.ts';
 import { GASOLINERAS_API } from '../src/lib/gasolineras.ts';
 import { ZONAS_AREA, ZONES, zoneApiPath } from '../src/lib/zones.ts';
 import { conLoGenerado } from '../tools/generar-nginx.ts';
@@ -23,7 +23,7 @@ test('nginx: cada zona hace la misma consulta a Open-Meteo que el código, y sol
   const map = nginx.match(/map \$uri \$openmeteo_path \{([^}]*)\}/);
   assert.ok(map, 'falta el map $openmeteo_path');
   const entries = [...map[1].matchAll(/^\s*(\S+)\s+"([^"]*)";$/gm)].map((m) => [m[1], m[2]]);
-  const expected = [['default', ''], ...ZONES.map((z) => [zoneApiPath(z), openMeteoPath(z)]), [RUTAS_API, openMeteoRutasPath()]];
+  const expected = [['default', ''], ...ZONES.map((z) => [zoneApiPath(z), openMeteoPath(z)]), ...ZONAS_RUTAS.map((z) => [rutasApi(z.id), openMeteoRutasPath(z.id)])];
   assert.deepEqual(entries, expected, 'el map de deploy/nginx.conf no coincide con ZONES y openMeteoPath(): node tools/generar-nginx.ts');
   assert.equal(zoneApiPath(ZONES[0]), API_PATH, 'Barcelona sigue en /api/lluvia');
   for (const z of ZONES) assert.match(zoneApiPath(z), /^\/api\/lluvia(\/[a-z-]+)?$/, `${z.id}: la location no la cubriría`);
@@ -39,9 +39,10 @@ test('nginx: con las cachés de cada zona no se llega a las 10.000 consultas al 
   for (const z of ZONAS_AREA) assert.equal(minutos(zoneApiPath(z)), 15, z.id);
   assert.equal(minutos(RUTAS_API), 15);
   assert.equal(minutos('/api/lluvia/sevilla'), 60);
-  const puntos = new URL(openMeteoRutasPath(), OPEN_METEO_ORIGIN).searchParams.get('latitude')!.split(',').length;
-  const total = ZONES.reduce((n, z) => n + alDia(zoneApiPath(z)), puntos * alDia(RUTAS_API));
-  assert.equal(total, 6336, 'si cambia, corregir el comentario de deploy/nginx.conf y el README');
+  assert.equal(minutos('/api/rutas/norte'), 60);
+  const rutas = ZONAS_RUTAS.reduce((n, z) => n + puntosDe(z.id).length * alDia(rutasApi(z.id)), 0);
+  const total = ZONES.reduce((n, z) => n + alDia(zoneApiPath(z)), rutas);
+  assert.equal(total, 6912, 'si cambia, corregir el comentario de deploy/nginx.conf y el README');
   assert.ok(total < 8000, 'y dejar sitio para los reintentos y la vista previa');
 });
 

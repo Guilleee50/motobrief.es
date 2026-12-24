@@ -120,7 +120,7 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     grupo: 3,
     icono: 'ruta',
     estado: 'lista',
-    descripcion: 'Qué día y a qué horas salir por siete zonas de curvas, con su mapa.',
+    descripcion: 'Qué día y a qué horas salir por 19 rutas de curvas de toda España, con su mapa.',
     ruta: '/ruta-del-finde',
   },
   {

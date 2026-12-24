@@ -10,7 +10,7 @@ import '../styles/gasolineras.css';
 import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
 import { TIPOS } from '../lib/gasolineras.ts';
-import { RUTAS } from '../lib/rutas.ts';
+import { rutasDe, ZONAS_RUTAS } from '../lib/rutas.ts';
 import CampoCiudad from '../components/CampoCiudad.astro';
 ---
 <Interior ciudad="recarga"
@@ -40,7 +40,7 @@ import CampoCiudad from '../components/CampoCiudad.astro';
         <option value="trayecto" data-trayecto hidden disabled>Tu trayecto</option>
         <option value="cerca" data-cerca-opcion hidden disabled>Cerca de mí</option>
         <option value="zona" selected>Cerca de una ciudad</option>
-        <optgroup label="Ruta del finde (Cataluña)">{RUTAS.map((r) => <option value={`ruta:${r.id}`}>{r.nombre}</option>)}</optgroup>
+        {ZONAS_RUTAS.map((z) => <optgroup label={`Ruta del finde: ${z.nombre}`}>{rutasDe(z.id).map((r) => <option value={`ruta:${r.id}`}>{r.nombre}</option>)}</optgroup>)}
       </select>
       <div data-ciudad-campo hidden class="ga-ciudad"><CampoCiudad name="ciudad" etiqueta="Ciudad" /></div>
     </div>
@@ -130,7 +130,7 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     const [clase, id] = donde.split(':');
     if (clase === 'ruta') {
       const { p, c } = rutas[id];
-      return { sitios: [c], radio: RADIO.ruta, de: ['de la ruta'], donde: `en la ruta de ${rutaPorId(id)!.nombre}`, provincias: p, tz: DEFAULT_ZONE.timezone };
+      return { sitios: [c], radio: RADIO.ruta, de: ['de la ruta'], donde: `en la ruta de ${rutaPorId(id)!.nombre}`, provincias: p, tz: rutaPorId(id)!.timezone };
     }
     if (clase !== 'trayecto') return sitioZona(zoneById(id)!);
     const [a, b] = [zoneById(trayecto!.salida)!, zoneById(trayecto!.llegada)!];

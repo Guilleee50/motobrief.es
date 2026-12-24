@@ -21,6 +21,9 @@
   cursor: pointer;
 }
 .ru-dias label:has(:checked) { border-color: var(--boton-texto); background: var(--boton-texto); color: var(--hoja); }
+.ru-partes { display: flex; flex-wrap: wrap; gap: 6px; }
+.ru-partes label { display: flex; align-items: center; min-height: 46px; padding: 0 14px; border: 1.5px solid var(--color-raya); border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; }
+.ru-partes label:has(:checked) { border-color: var(--boton-texto); background: var(--boton-texto); color: var(--hoja); }
 .ru-opciones label:has(:focus-visible) { outline: 3px solid #ff7a1a; outline-offset: 2px; }
 
 .ru-dos { display: grid; gap: 20px; }
@@ -67,6 +70,7 @@ body.interior { --ru-regular: #a86400; --ru-mala: #b3261e; }
 .ru-nota { font-size: 14px; color: var(--color-gris); }
 
 .ru-zonas { display: flex; flex-direction: column; }
+.ru-zonas label[hidden] { display: none; }
 .ru-zonas label {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -92,4 +96,5 @@ body.interior { --ru-regular: #a86400; --ru-mala: #b3261e; }
 .ru-dia-datos { font-size: 15px; color: var(--color-gris); }
 @media (min-width: 700px) {
   .ru-dos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .ru-dos:has(> [hidden]) { grid-template-columns: minmax(0, 1fr); }
 }

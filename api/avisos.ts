@@ -50,7 +50,7 @@ import { DEFAULT_ZONE, horarioDe, zoneApiPath, zoneById, zonePath } from '../src
 import { LEAD_MINUTES, textoAntelacion } from '../src/lib/avisos.ts';
 import { mensajeMoto, pendientes, type Avisado } from '../src/lib/avisos-moto.ts';
 import { leerMotos } from '../src/lib/mantenimiento.ts';
-import { leerRutas, type PorRuta } from '../src/lib/rutas.ts';
+import { leerRutas, RUTAS_API, rutasApi, type PorRuta, type ZonaRuta } from '../src/lib/rutas.ts';
 import { avisarQuedadas } from './quedada-avisos.ts';
 
 export { LEAD_MINUTES };
@@ -222,7 +222,7 @@ interface Deps {
   loadForecast: (zone: string) => Promise<HourStatus[]>;
   send: (sub: Pick<AlertRow, 'endpoint' | 'p256dh' | 'auth'>, payload: unknown, ttlSeconds: number) => Promise<PushResult>;
   /** Previsión de las rutas (para las quedadas); sin ella, no se mira ninguna quedada */
-  loadRutas?: () => Promise<PorRuta>;
+  loadRutas?: (zona: ZonaRuta) => Promise<PorRuta>;
   /** Hora local ("YYYY-MM-DDTHH:MM") de una zona horaria */
   now: (timezone: string) => string;
   log: (msg: string) => void;
@@ -380,9 +380,9 @@ if (import.meta.main) {
   // La de Barcelona (/api/lluvia); las demás zonas cuelgan de ella (/api/lluvia/<zona>)
   const forecastUrl = process.env.FORECAST_URL ?? 'http://motobrief:8080/api/lluvia';
   const heartbeat = process.env.HEARTBEAT_FILE ?? '/tmp/latido';
-  // La de Ruta del finde, con la misma caché de nginx; aquí se guarda 5 min para no pedirla en cada vuelta
+  // La de las rutas de Cataluña (las demás zonas cuelgan de ella), con la misma caché de nginx; aquí se guarda 5 min para no pedirla en cada vuelta
   const rutasUrl = process.env.RUTAS_URL ?? forecastUrl.replace(/\/api\/lluvia$/, '/api/rutas');
-  let rutas: { el: number; porRuta: PorRuta } | null = null;
+  const rutas = new Map<ZonaRuta, { el: number; porRuta: PorRuta }>();
   const deps: Deps = {
     db,
     privateJwk,
@@ -393,12 +393,14 @@ if (import.meta.main) {
       if (!res.ok) throw new Error(`Previsión de ${zone.id}: HTTP ${res.status}`);
       return assess(fromOpenMeteo(await res.json(), zone.id).hours, zone.gusts);
     },
-    loadRutas: async () => {
-      if (rutas && Date.now() - rutas.el < 5 * 60_000) return rutas.porRuta;
-      const res = await fetch(rutasUrl, { signal: AbortSignal.timeout(10_000) });
+    loadRutas: async (zona) => {
+      const hay = rutas.get(zona);
+      if (hay && Date.now() - hay.el < 5 * 60_000) return hay.porRuta;
+      const res = await fetch(rutasUrl + rutasApi(zona).slice(RUTAS_API.length), { signal: AbortSignal.timeout(10_000) });
       if (!res.ok) throw new Error(`Previsión de las rutas: HTTP ${res.status}`);
-      rutas = { el: Date.now(), porRuta: leerRutas(await res.json()) };
-      return rutas.porRuta;
+      const porRuta = leerRutas(await res.json(), zona);
+      rutas.set(zona, { el: Date.now(), porRuta });
+      return porRuta;
     },
     send: async (a, payload, ttl) => {
       try {

@@ -1,14 +1,13 @@
 ---
 // Una ruta: su trazado, los pueblos y el punto más alto, y debajo el perfil de altura
 import datos from '../../data/rutas.json';
-import muestra from '../../data/muestra.json'; // MUESTRA
 import { linea, marco, RUTA, type LatLon } from '../../lib/mapa';
 import Fondo from './Fondo.astro';
 
 interface Props {
   id: string;
 }
-const r = [...datos.rutas, ...muestra.rutas].find((x) => x.id === Astro.props.id)!;
+const r = datos.rutas.find((x) => x.id === Astro.props.id)!;
 const { ancho: W, alto: H, margen } = RUTA;
 const trazado = r.trazado as unknown as LatLon[];
 const m = marco(trazado, W, H, margen);
