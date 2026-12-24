@@ -47,3 +47,51 @@
 .bz-lista li:last-child button { border-bottom: 0; }
 .bz-lista button[aria-current="true"] { font-weight: 700; }
 .bz-provincia { flex: none; max-width: 45%; color: var(--color-gris); font-size: 15px; font-weight: 400; text-align: right; }
+
+/* El diálogo con el buscador: en la portada (Zonas.astro) y en los campos de ciudad (DialogoCiudad.astro) */
+.zonas {
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 14px 0;
+  overflow-y: auto;
+  border-radius: 22px;
+  background: var(--panel, var(--hoja));
+  color: var(--color-tinta);
+}
+.zonas::backdrop { background: rgb(10 20 40 / 0.55); }
+.zonas-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  font-size: 20px;
+  font-weight: 600;
+}
+/* Recibe el foco al abrir (src/scripts), pero no es un botón: sin marca */
+.zonas-cabecera h2:focus { outline: none; }
+.zonas .bz { --bz-lado: 20px; padding-bottom: 6px; }
+.boton-enlace {
+  flex: none;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--enlace);
+  font-size: 17px;
+  font-weight: 500;
+  cursor: pointer;
+}
+/* El botón de ciudad, arriba a la derecha: en la portada y en las páginas interiores (Interior.astro) */
+.boton-zona {
+  /* «Las Palmas de Gran Canaria»: en una línea, y si no cabe, con puntos */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: rgb(10 20 40 / 0.32);
+  font-size: 17px;
+  font-weight: 500;
+  cursor: pointer;
+}

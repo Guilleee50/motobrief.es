@@ -192,6 +192,21 @@ body.interior {
   .int-dibujo { right: calc(var(--lado) - 14px); }
 }
 
+/* «Inicio» y, a la derecha, tu ciudad o tu trayecto (src/scripts/ciudad-cabecera.ts). Por encima del dibujo */
+.int-barra {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+}
+.int-barra .int-inicio { flex: none; }
+.int-barra a.boton-zona {
+  line-height: 44px;
+  text-decoration: none;
+}
 .int-textos { position: relative; }
 /* A la derecha va el dibujo: el texto no llega hasta él */
 .int-cabecera:has(.int-dibujo:not([hidden])) .int-textos { padding-right: 90px; }
@@ -433,3 +448,5 @@ body.interior {
   border-radius: 6px;
   background: var(--pista);
 }
+/* Hasta saber cuál es, el hueco sin texto (y sin JavaScript, nada) */
+.int-barra button.boton-zona:not(.lista) { visibility: hidden; }

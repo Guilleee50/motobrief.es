@@ -58,8 +58,8 @@ const AREA: (Pick<Zone, 'id' | 'name' | 'lat' | 'lon' | 'hab' | 'gusts'> & { ine
 ];
 
 /**
- * Las 17 de Barcelona y alrededores. De momento, las únicas con Tu trayecto, Ida y vuelta, avisos y resumen
- * (y las de caminos.json), y las que llevan el paisaje de Collserola.
+ * Las 17 de Barcelona y alrededores: las únicas con el acierto medido, con camino entre ellas para Gasolineras
+ * (caminos.json), con caché de 15 min y con el paisaje de Collserola. Lo demás funciona en todas (0.44.0).
  */
 export const ZONAS_AREA: readonly Zone[] = AREA.map(({ ine, ...z }) => ({ ...z, timezone: MADRID, provincia: PROVINCIAS[ine.slice(0, 2)], arome: true }));
 
@@ -88,6 +88,17 @@ export const ZONAS_CATALUNA: readonly Zone[] = ZONES.filter((z) => CATALUNA.incl
 const POR_ID = new Map(ZONES.map((z) => [z.id, z]));
 export function zoneById(id: string | null | undefined): Zone | undefined {
   return POR_ID.get(id ?? '');
+}
+
+/** La hora de una ciudad: en Canarias, una menos. Si no existe, la de Barcelona */
+export const horarioDe = (id: string | null | undefined): string => (zoneById(id) ?? DEFAULT_ZONE).timezone;
+
+type Lugar = Pick<Zone, 'lat' | 'lon'>;
+/** Km en línea recta */
+export function kmEntre(a: Lugar, b: Lugar): number {
+  const r = Math.PI / 180;
+  const h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lon - a.lon) * r) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
 }
 
 export const enArea = (id: string | null | undefined): boolean => ZONAS_AREA.some((z) => z.id === id);

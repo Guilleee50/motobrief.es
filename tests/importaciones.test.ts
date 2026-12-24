@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 // Ni Astro ni Node comprueban los tipos: un nombre sin importar compila y falla en el navegador (pasó con
 // zoneById en Ida y vuelta, 0.43.0). Aquí se miran los de los módulos de zonas, que usa casi toda la web.
 const LIB = new URL('../src/lib/', import.meta.url);
-const nombres = ['zones.ts', 'zone-choice.ts', 'buscador.ts'].flatMap((f) =>
+const nombres = ['zones.ts', 'zone-choice.ts', 'buscador.ts', 'commute.ts'].flatMap((f) =>
   [...readFileSync(new URL(f, LIB), 'utf8').matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => m[1]),
 ).filter((n) => /[A-Z]/.test(n)); // las palabras corrientes (`detalle`) son también variables de otros sitios
 

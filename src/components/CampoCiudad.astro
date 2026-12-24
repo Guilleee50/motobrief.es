@@ -1,0 +1,21 @@
+---
+// Campo de un formulario para elegir ciudad (0.44.0): un botón que abre el buscador (DialogoCiudad.astro, en
+// Interior.astro) y un <input hidden> con el id. Lo lleva src/scripts/campo-ciudad.ts. Con 157, un desplegable
+// sería incómodo en el móvil.
+import Icono from './interfaz/Icono.astro';
+import { DEFAULT_ZONE } from '../lib/zones';
+interface Props {
+  name: string;
+  etiqueta: string;
+  class?: string;
+}
+const { name, etiqueta, class: clase } = Astro.props;
+---
+<div class:list={['tr-etiqueta', clase]}>
+  <span id={`${name}-etiqueta`}>{etiqueta}</span>
+  <input type="hidden" name={name} value={DEFAULT_ZONE.id} />
+  <button type="button" data-ciudad={name} data-etiqueta={etiqueta} aria-haspopup="dialog" aria-labelledby={`${name}-etiqueta ${name}-ciudad`} class="tr-campo tr-ciudad">
+    <span id={`${name}-ciudad`}>{DEFAULT_ZONE.name}</span>
+    <Icono nombre="abajo" tam={18} trazo={2.4} />
+  </button>
+</div>

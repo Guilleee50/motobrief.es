@@ -2,7 +2,7 @@
  * Buscar una ciudad (0.43.0): por nombre, por otro nombre («Donostia») o por provincia, sin mirar
  * mayúsculas ni tildes, y la más cercana a un punto. Sin DOM: lo pinta src/scripts/buscador.ts.
  */
-import { DEFAULT_ZONE, ZONES, type Zone } from './zones.ts';
+import { DEFAULT_ZONE, kmEntre, ZONES, type Zone } from './zones.ts';
 
 export const MAX_RESULTADOS = 8;
 /** A más km de la ciudad más cercana no se elige sola: se propone (el extranjero, o la ubicación falla) */
@@ -38,14 +38,6 @@ export function buscarZonas(texto: string, max = MAX_RESULTADOS): Zone[] {
     .map((r) => r.zone);
 }
 
-type Lugar = Pick<Zone, 'lat' | 'lon'>;
-/** Km en línea recta */
-export function kmEntre(a: Lugar, b: Lugar): number {
-  const r = Math.PI / 180;
-  const h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lon - a.lon) * r) / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(h));
-}
-
 /** Las `n` más cercanas a una, sin ella */
 export function cercanas(zone: Zone, n = MAX_RESULTADOS): Zone[] {
   return ZONES.filter((z) => z.id !== zone.id)
@@ -55,7 +47,7 @@ export function cercanas(zone: Zone, n = MAX_RESULTADOS): Zone[] {
     .map((x) => x.z);
 }
 
-export function masCercana(lugar: Lugar): { zone: Zone; km: number } {
+export function masCercana(lugar: Pick<Zone, 'lat' | 'lon'>): { zone: Zone; km: number } {
   return ZONES.reduce((mejor, zone) => {
     const km = kmEntre(lugar, zone);
     return km < mejor.km ? { zone, km } : mejor;

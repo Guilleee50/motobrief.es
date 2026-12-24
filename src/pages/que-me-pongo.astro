@@ -12,7 +12,7 @@ import { TIEMPO } from '../scripts/dibujos';
 
 const volver = '/trayecto?volver=/que-me-pongo';
 ---
-<Interior
+<Interior ciudad="trayecto"
   title="Qué me pongo hoy para ir en moto — diademoto"
   description="Qué ropa llevar hoy y mañana en moto en tu ciudad: chaqueta, guantes, pantalón y traje de agua según la temperatura, la lluvia y el viento de tu trayecto. Gratis y sin cuentas."
 >
@@ -57,7 +57,7 @@ const volver = '/trayecto?volver=/que-me-pongo';
     «Friolero» y «Caluroso» los mueven {MARGEN.caluroso} grados. Previsión de
     <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
     (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>),
-    modelo AROME de Météo-France.
+    modelo AROME de Météo-France donde llega.
   </Fragment>
 </Interior>
 
@@ -71,6 +71,7 @@ const volver = '/trayecto?volver=/que-me-pongo';
   import { sol } from '../lib/sol';
   import { dayLabel } from '../lib/time';
   import { TOMORROW_NOTE } from '../lib/view';
+  import { paisajeDe } from '../lib/zone-choice';
   import { zoneById } from '../lib/zones';
   import { TIEMPO } from '../scripts/dibujos';
   import { cargarPrevision, contextoGuardado } from '../scripts/hoy';
@@ -104,6 +105,7 @@ const volver = '/trayecto?volver=/que-me-pongo';
     const dibujo = $<HTMLImageElement>('[data-dibujo]');
     let paleta: string = momento(a.slice(11, 16), sol(a.slice(0, 10), zona));
     dibujo.hidden = true;
+    document.documentElement.dataset.paisaje = paisajeDe(zona);
     const horas = porZona?.get(zona.id);
     if (horas) {
       try {

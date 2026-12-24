@@ -3,7 +3,7 @@
 // (cargando, sin conexión, datos viejos, fuente caída). La lógica está en src/lib/escena.ts y
 // src/lib/portada.ts; los colores de antes de pintar, en public/portada.js.
 import { nowInZone } from '../lib/commute';
-import { DEFAULT_ZONE, type Zone } from '../lib/zones';
+import { DEFAULT_ZONE, horarioDe, type Zone } from '../lib/zones';
 import { disfraz, escena, momento, type Cartel, type Escena } from '../lib/escena';
 import { fechaDeHoy } from '../lib/navidad';
 import { offlineStatus } from '../lib/offline';
@@ -44,8 +44,9 @@ export function iniciarPortada(): void {
   const frio = sensibilidadGuardada();
   const ahora = () => conHora(nowInZone(zona.timezone), location.search);
 
-  /** Tu trayecto, las rutas y las quedadas van con la hora de la Península, aunque la zona sea de Canarias */
-  const ahoraTrayecto = () => conHora(nowInZone(DEFAULT_ZONE.timezone), location.search);
+  /** Tu trayecto, con la hora de donde sale; las rutas y las quedadas, con la de la Península */
+  const ahoraTrayecto = () => conHora(nowInZone(horarioDe(trayecto?.salida ?? zona.id)), location.search);
+  const ahoraQuedadas = () => conHora(nowInZone(DEFAULT_ZONE.timezone), location.search);
 
   // ── Datos ──
   let porZona: PorZona | null = null;
@@ -147,7 +148,7 @@ export function iniciarPortada(): void {
     pintarCartel('hoy', e?.hoy ?? null, cargando);
     pintarCartel('manana', e?.manana ?? null, cargando);
 
-    const filas = cargando ? [] : filasPortada({ ahora: a, ahoraTrayecto: ahoraTrayecto(), porZona, zona, trayecto, frio, quedada: textoQuedada(ahoraTrayecto()) });
+    const filas = cargando ? [] : filasPortada({ ahora: a, ahoraTrayecto: ahoraTrayecto(), porZona, zona, trayecto, frio, quedada: textoQuedada(ahoraQuedadas()) });
     for (const el of $$('[data-fila]')) {
       const f = filas.find((x) => x.id === el.dataset.fila);
       el.hidden = !f && !(cargando && SIEMPRE.includes(el.dataset.fila!));

@@ -3,9 +3,13 @@
 import { buscarZonas, detalle, LEJOS_KM, masCercana, sugerencias } from '../lib/buscador';
 import type { Zone } from '../lib/zones';
 
+export interface Sugeridas {
+  titulo: string;
+  zonas: Zone[];
+}
 export interface Buscador {
-  /** Vacío y con las sugerencias de la zona de ahora (null: aún no ha elegido) */
-  preparar(actual: Zone | null): void;
+  /** Vacío y con las sugerencias de la zona de ahora (null: aún no ha elegido) o las que se le den */
+  preparar(actual: Zone | null, propias?: Sugeridas): void;
   enfocar(): void;
 }
 
@@ -17,6 +21,7 @@ export function iniciarBuscador(raiz: HTMLElement, elegir: (z: Zone) => void): B
   const titulo = $('[data-bz-titulo]');
   const lista = $('[data-bz-lista]');
   let actual: Zone | null = null;
+  let propias: Sugeridas | undefined;
 
   function filas(zonas: Zone[]) {
     lista.replaceChildren(
@@ -44,8 +49,8 @@ export function iniciarBuscador(raiz: HTMLElement, elegir: (z: Zone) => void): B
 
   function pintar() {
     const texto = campo.value.trim();
-    const zonas = texto ? buscarZonas(texto) : sugerencias(actual);
-    titulo.textContent = texto ? '' : actual ? `Cerca de ${actual.name}` : 'Las más grandes';
+    const zonas = texto ? buscarZonas(texto) : (propias?.zonas ?? sugerencias(actual));
+    titulo.textContent = texto ? '' : propias ? propias.titulo : actual ? `Cerca de ${actual.name}` : 'Las más grandes';
     estado.textContent = texto && !zonas.length ? `No está «${texto}». Prueba con la ciudad grande que tengas más cerca o con tu provincia.` : '';
     filas(zonas);
   }
@@ -88,8 +93,9 @@ export function iniciarBuscador(raiz: HTMLElement, elegir: (z: Zone) => void): B
   });
 
   return {
-    preparar(z) {
+    preparar(z, p) {
       actual = z;
+      propias = p;
       campo.value = '';
       pintar();
     },
