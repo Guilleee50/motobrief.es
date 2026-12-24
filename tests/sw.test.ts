@@ -62,9 +62,9 @@ test('service worker: al actualizar, borra lo de la versión anterior y conserva
       '/_astro/portada.a.js': { cuerpo: '', ms: 1 },
       '/_astro/lluvia.b.js': { cuerpo: '', ms: 1 },
     },
-    ['/favoritas.js', '/favoritas.css', '/_astro/portada.vieja.js', '/favicon.svg', '/api/lluvia', '/api/lluvia/sabadell', '/api/gasolineras'],
+    ['/favoritas.js', '/favoritas.css', '/_astro/portada.vieja.js', '/favicon.svg', '/api/lluvia', '/api/lluvia/sabadell', '/api/gasolineras/41', '/caminos/41.json'],
   );
-  assert.deepEqual(rutas, ['/', '/_astro/lluvia.b.js', '/_astro/portada.a.js', '/api/gasolineras', '/api/lluvia', '/api/lluvia/sabadell', '/favicon.svg', '/lluvia']);
+  assert.deepEqual(rutas, ['/', '/_astro/lluvia.b.js', '/_astro/portada.a.js', '/api/gasolineras/41', '/api/lluvia', '/api/lluvia/sabadell', '/caminos/41.json', '/favicon.svg', '/lluvia']);
 });
 
 test('service worker: los mapas de Ruta del finde no se bajan al instalar; los ya vistos se conservan y los viejos se borran', async () => {

@@ -1,19 +1,20 @@
 ---
 // «Gasolineras» (0.33.0): la más barata en tu trayecto, cerca de una zona o en una ruta del finde, con
 // los precios oficiales. La lógica, en src/lib/gasolineras.ts. Se busca en el navegador: el servidor
-// manda toda Cataluña y no sabe dónde miras.
+// manda la provincia entera y no sabe en qué parte miras.
 import '../styles/lluvia.css';
 import '../styles/ida-vuelta.css';
+import '../styles/trayecto.css';
 import '../styles/gasolineras.css';
 import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
 import { TIPOS } from '../lib/gasolineras.ts';
 import { RUTAS } from '../lib/rutas.ts';
-import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones.ts';
+import CampoCiudad from '../components/CampoCiudad.astro';
 ---
 <Interior ciudad="recarga"
   title="Gasolineras baratas en tu trayecto en moto — diademoto"
-  description="La gasolinera más barata abierta ahora en tu trayecto, cerca de tu zona o en tu ruta de curvas: gasolina 95 y 98 en Cataluña con los precios oficiales. Gratis y sin cuentas."
+  description="La gasolinera más barata abierta ahora en tu trayecto, cerca de tu zona o en tu ruta de curvas: gasolina 95 y 98 en toda España con los precios oficiales. Gratis y sin cuentas."
 >
   <Fragment slot="cabecera">
     <p class="int-antetitulo">Gasolineras</p>
@@ -23,7 +24,6 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones.ts';
   <section class="ll-arriba" aria-labelledby="respuesta">
     <p data-detalle class="ll-consejo empty:hidden" aria-live="polite"></p>
     <noscript><p>Hace falta JavaScript para ver los precios.</p></noscript>
-    <p data-fuera class="int-gris" hidden>De momento solo tenemos precios de Cataluña.</p>
     <p data-hora class="ll-hora-prevision empty:hidden"></p>
   </section>
 
@@ -32,9 +32,10 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones.ts';
       <label class="ga-etiqueta" for="donde">¿Dónde?</label>
       <select id="donde" name="donde">
         <option value="trayecto" data-trayecto hidden disabled>Tu trayecto</option>
-        <optgroup label="Cerca de">{zonesForPicker(ZONAS_CATALUNA).map((z) => <option value={`zona:${z.id}`}>{z.name}</option>)}</optgroup>
-        <optgroup label="Ruta del finde">{RUTAS.map((r) => <option value={`ruta:${r.id}`}>{r.nombre}</option>)}</optgroup>
+        <option value="zona" selected>Cerca de una ciudad</option>
+        <optgroup label="Ruta del finde (Cataluña)">{RUTAS.map((r) => <option value={`ruta:${r.id}`}>{r.nombre}</option>)}</optgroup>
       </select>
+      <div data-ciudad-campo hidden class="ga-ciudad"><CampoCiudad name="ciudad" etiqueta="Ciudad" /></div>
     </div>
     <fieldset>
       <legend>¿Qué gasolina?</legend>
@@ -55,7 +56,7 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones.ts';
 
   <Fragment slot="fuentes">
     Precios sin descuentos ni tarjetas. La distancia es en línea recta: el desvío puede ser mayor y, en autopista, la gasolinera puede
-    estar en el otro sentido. En festivos el horario puede cambiar. «Precio normal»: el del medio de todas las de ese sitio.
+    estar en el otro sentido. En festivos el horario puede cambiar. En los trayectos largos solo miramos cerca de la salida y de la llegada. «Precio normal»: el del medio de todas las de ese sitio.
     Precios, horarios y direcciones: <a href="https://geoportalgasolineras.es/" rel="noopener">Geoportal de Gasolineras</a>, del Ministerio
     para la Transición Ecológica, resumidos por diademoto. Trayectos, © colaboradores de
     <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>.
@@ -63,22 +64,22 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones.ts';
 </Interior>
 
 <script>
-  import caminos from '../data/caminos.json';
+  import caminosRutas from '../data/caminos-rutas.json';
   import { nowInZone } from '../lib/commute';
   import { momento } from '../lib/escena';
   import {
-    ahorro, buscar, caminoEntre, enMapa, euros, GASOLINA_KEY, leerAjustes, lejos, LITROS, MAXIMO, pedirGasolineras, RADIO,
-    type Gasolinera, type Punto, type Respuesta, type Tipo,
+    ahorro, buscar, enMapa, euros, GASOLINA_KEY, leerAjustes, lejos, LITROS, MAXIMO, pedirCamino, pedirGasolineras, RADIO,
+    type Camino, type Gasolinera, type Punto, type Respuesta, type Tipo,
   } from '../lib/gasolineras';
   import { offlineStatus } from '../lib/offline';
   import { conHora, rutaTrayecto } from '../lib/portada';
   import { el, sinCorte } from '../lib/render';
   import { rutaPorId } from '../lib/rutas';
   import { sol } from '../lib/sol';
-  import { DEFAULT_ZONE, enCataluna, zoneById } from '../lib/zones';
+  import { DEFAULT_ZONE, zoneById, type Zone } from '../lib/zones';
+  import { iniciarCiudades } from '../scripts/campo-ciudad';
   import { contextoGuardado } from '../scripts/hoy';
 
-  const TZ = 'Europe/Madrid';
   const REFRESCO_MS = 15 * 60 * 1000;
   const REINTENTO_MS = 60 * 1000;
   const VIEJOS_MS = 3 * 60 * 60 * 1000;
@@ -91,49 +92,69 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones.ts';
     }
   })();
   const { trayecto, zonaLluvia } = contextoGuardado();
-  const ahora = () => conHora(nowInZone(TZ), location.search);
-  const trayectos = caminos.trayectos as unknown as Record<string, Punto[]>;
-  const rutas = caminos.rutas as unknown as Record<string, Punto[]>;
-
-  const caminoTrayecto = trayecto && trayecto.salida !== trayecto.llegada ? caminoEntre(trayectos, trayecto.salida, trayecto.llegada) : null;
+  const rutas = caminosRutas as unknown as Record<string, Camino>;
 
   interface Sitio {
-    camino: readonly Punto[];
+    /** El camino, o los puntos cerca de los que se busca */
+    sitios: readonly (readonly Punto[])[];
     radio: number;
-    /** «de tu camino», «del centro», «de la ruta» */
-    de: string;
-    nombre: string;
+    /** De cada uno: «de tu camino», «del centro», «de la ruta» */
+    de: readonly string[];
+    /** Para «Gasolina 95 …»: «en tu trayecto», «a menos de 5 km de Sevilla» */
+    donde: string;
+    provincias: readonly string[];
+    /** Los horarios, con la hora de allí */
+    tz: string;
   }
-  function sitio(donde: string): Sitio | null {
+  const centro = (z: Zone): readonly Punto[] => [[z.lat, z.lon]];
+  function sitioZona(z: Zone): Sitio {
+    return { sitios: [centro(z)], radio: RADIO.zona, de: ['del centro'], donde: `a menos de ${RADIO.zona} km de ${z.name}`, provincias: [z.prov], tz: z.timezone };
+  }
+  const existe = (donde: string): boolean => {
+    const [clase, id] = donde.split(':');
+    return clase === 'ruta' ? rutaPorId(id) !== undefined && id in rutas : clase === 'trayecto' ? trayecto !== null : zoneById(id) !== undefined;
+  };
+  /** Lanza si hay que pedir el camino y no llega */
+  async function sitio(donde: string): Promise<Sitio> {
     const [clase, id] = donde.split(':');
     if (clase === 'ruta') {
-      const r = rutaPorId(id);
-      return r && rutas[r.id] ? { camino: rutas[r.id], radio: RADIO.ruta, de: 'de la ruta', nombre: `la ruta de ${r.nombre}` } : null;
+      const { p, c } = rutas[id];
+      return { sitios: [c], radio: RADIO.ruta, de: ['de la ruta'], donde: `en la ruta de ${rutaPorId(id)!.nombre}`, provincias: p, tz: DEFAULT_ZONE.timezone };
     }
-    if (clase === 'trayecto') {
-      if (!trayecto) return null;
-      // Sin camino calculado (caminos.json solo tiene los de Barcelona y alrededores), cerca de la salida; fuera de Cataluña, nada
-      return caminoTrayecto
-        ? { camino: caminoTrayecto, radio: RADIO.trayecto, de: 'de tu camino', nombre: 'tu trayecto' }
-        : sitio(`zona:${trayecto.salida}`);
-    }
-    const z = zoneById(id);
-    return z && enCataluna(id) ? { camino: [[z.lat, z.lon]], radio: RADIO.zona, de: 'del centro', nombre: z.name } : null;
+    if (clase !== 'trayecto') return sitioZona(zoneById(id)!);
+    const [a, b] = [zoneById(trayecto!.salida)!, zoneById(trayecto!.llegada)!];
+    if (a === b) return sitioZona(a);
+    const camino = await pedirCamino(a, b);
+    if (camino) return { sitios: [camino.c], radio: RADIO.trayecto, de: ['de tu camino'], donde: 'en tu trayecto', provincias: camino.p, tz: a.timezone };
+    // Lejos: solo se conocen las dos puntas
+    return {
+      sitios: [centro(a), centro(b)],
+      radio: RADIO.zona,
+      de: [`del centro de ${a.name}`, `del centro de ${b.name}`],
+      donde: `a menos de ${RADIO.zona} km de ${a.name} o de ${b.name}`,
+      provincias: [...new Set([a.prov, b.prov])],
+      tz: a.timezone,
+    };
   }
 
   const form = $<HTMLFormElement>('[data-form]');
   const select = $<HTMLSelectElement>('#donde');
-  const guardado = leerAjustes(storage?.getItem(GASOLINA_KEY), (d) => sitio(d) !== null);
+  const ciudades = iniciarCiudades(form);
+  const guardado = leerAjustes(storage?.getItem(GASOLINA_KEY), existe);
   let tipo: Tipo = guardado.tipo;
-  let donde = guardado.donde ?? (sitio('trayecto') ? 'trayecto' : `zona:${(enCataluna(zonaLluvia.id) ? zonaLluvia : DEFAULT_ZONE).id}`);
+  let donde = guardado.donde ?? (trayecto ? 'trayecto' : `zona:${zonaLluvia.id}`);
   let soloAbiertas = true;
 
   let datos: Respuesta | null = null;
+  /** Donde se está buscando (el de `datos`) */
+  let actual: Sitio | null = null;
+  /** Cada cambio de sitio es una petición nueva: la que llegue tarde no pisa a la última */
+  let turno = 0;
   let deCopia = false;
   let pedidoEl = 0;
   let falla = false;
 
-  function fila(g: Gasolinera, de: string, normal: number | null): HTMLElement {
+  function fila(g: Gasolinera, de: readonly string[], normal: number | null): HTMLElement {
     const li = el('li', 'ga-fila');
     const textos = el('div', 'ga-textos');
     const ir = el('a', 'ga-ir', 'Ir con Google Maps');
@@ -143,7 +164,7 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones.ts';
     textos.append(
       el('p', 'ga-marca', g.marca),
       el('p', 'ga-dato', [g.direccion, g.municipio].filter(Boolean).join(', ')),
-      el('p', 'ga-dato', sinCorte(`${g.apertura.texto} · a ${lejos(g.km)} ${de}`)),
+      el('p', 'ga-dato', sinCorte(`${g.apertura.texto} · a ${lejos(g.km)} ${de[g.cual]}`)),
       ir,
     );
     const precio = el('p', 'ga-precio', euros(g.precio));
@@ -154,71 +175,84 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones.ts';
   }
 
   function pintar() {
-    const a = ahora();
-    // Los horarios, con la hora de aquí; el cielo, con la de tu zona
+    // Los horarios, con la hora del sitio; el cielo, con la de tu zona
     const cielo = conHora(nowInZone(zonaLluvia.timezone), location.search);
     document.documentElement.dataset.escena = momento(cielo.slice(11, 16), sol(cielo.slice(0, 10), zonaLluvia));
     const barra = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (barra) barra.content = getComputedStyle(document.documentElement).getPropertyValue('--cielo-arriba').trim();
     const [titular, detalle, hora, resumen, lista] = ['titular', 'detalle', 'hora', 'resumen', 'lista'].map((x) => $(`[data-${x}]`));
-    if (!datos) {
+    if (!datos || !actual) {
       if (!falla) return;
       const sinRed = !navigator.onLine;
       titular.textContent = sinRed ? 'Sin conexión' : 'Sin precios';
-      lista.replaceChildren(el('li', 'int-gris', sinRed ? 'No hay precios guardados. Se cargan solos al volver la cobertura.' : 'No se han podido cargar los precios. Lo volvemos a probar en un minuto.'));
+      for (const x of [detalle, hora, resumen]) x.textContent = '';
+      lista.replaceChildren(el('li', 'int-gris', sinRed ? 'No hay precios guardados de este sitio. Se cargan solos al volver la cobertura.' : 'No se han podido cargar los precios. Lo volvemos a probar en un minuto.'));
       return;
     }
-    const s = sitio(donde)!;
-    const b = buscar(datos.estaciones, s.camino, s.radio, tipo, a, soloAbiertas);
+    const s = actual;
+    const b = buscar(datos.estaciones, s.sitios, s.radio, tipo, conHora(nowInZone(s.tz), location.search), soloAbiertas);
     const mejor = b.lista[0];
     if (mejor) {
       titular.textContent = `${euros(mejor.precio)} en ${mejor.municipio}`;
-      detalle.textContent = sinCorte([`${mejor.marca}, a ${lejos(mejor.km)} ${s.de}. ${mejor.apertura.texto}.`, ahorro(mejor, b.normal)].filter(Boolean).join(' '));
+      detalle.textContent = sinCorte([`${mejor.marca}, a ${lejos(mejor.km)} ${s.de[mejor.cual]}. ${mejor.apertura.texto}.`, ahorro(mejor, b.normal)].filter(Boolean).join(' '));
     } else {
       titular.textContent = b.total ? 'Ninguna abierta' : 'Ninguna cerca';
-      detalle.textContent = b.total ? `Quita «Solo abiertas ahora» para ver ${b.total === 1 ? 'la única' : `las ${b.total}`} que hay.` : `No hay gasolineras con ${tipo} a menos de ${s.radio} km. Prueba con otra zona.`;
+      detalle.textContent = b.total ? `Quita «Solo abiertas ahora» para ver ${b.total === 1 ? 'la única' : `las ${b.total}`} que hay.` : `No hay gasolineras con ${tipo} a menos de ${s.radio} km. Prueba con otro sitio.`;
     }
     const vieja = deCopia || !navigator.onLine;
-    const cuando = offlineStatus(datos.actualizado, Date.now(), TZ).replace(/(las? )0(\d)/, '$1$2').replace('Sin conexión · previsión', 'Precios');
+    const cuando = offlineStatus(datos.actualizado, Date.now(), s.tz).replace(/(las? )0(\d)/, '$1$2').replace('Sin conexión · previsión', 'Precios');
     hora.textContent = vieja ? `Sin conexión · ${cuando.replace('Precios', 'precios')}` : Date.now() - datos.actualizado > VIEJOS_MS ? `${cuando}: el Ministerio no ha respondido desde entonces` : cuando;
     const vistas = Math.min(MAXIMO, b.lista.length);
     resumen.textContent = b.lista.length
-      ? `Gasolina ${tipo} ${s.de === 'del centro' ? `a menos de ${s.radio} km de ${s.nombre}` : `en ${s.nombre}`}: ${vistas < b.lista.length ? `${vistas} de ${b.lista.length}` : vistas}${!soloAbiertas ? '' : b.lista.length === 1 ? ' abierta' : ' abiertas'}.`
+      ? `Gasolina ${tipo} ${s.donde}: ${vistas < b.lista.length ? `${vistas} de ${b.lista.length}` : vistas}${!soloAbiertas ? '' : b.lista.length === 1 ? ' abierta' : ' abiertas'}.`
       : '';
     lista.replaceChildren(...b.lista.slice(0, MAXIMO).map((g) => fila(g, s.de, b.normal)));
   }
 
   async function cargar() {
     pedidoEl = Date.now();
+    const mio = ++turno;
     try {
-      const r = await pedirGasolineras();
-      datos = r;
-      deCopia = r.guardadaEl !== null;
-      falla = false;
+      const s = await sitio(donde);
+      const r = await pedirGasolineras(s.provincias);
+      if (mio !== turno) return;
+      [datos, actual, deCopia, falla] = [r, s, r.deCopia, false];
     } catch (err) {
+      if (mio !== turno) return;
       console.error(err);
       falla = true;
     }
     pintar();
   }
 
-  $('[data-fuera]').hidden = enCataluna(zonaLluvia.id) && (!trayecto || enCataluna(trayecto.salida));
-  if (trayecto && sitio('trayecto')) {
+  /** Otro sitio: lo de antes ya no vale (si no llega lo nuevo, mejor decirlo que enseñar otra ciudad) */
+  function cambiarSitio() {
+    datos = actual = null;
+    falla = false;
+    $('[data-titular]').textContent = 'Buscando…';
+    for (const x of ['detalle', 'hora', 'resumen']) $(`[data-${x}]`).textContent = '';
+    $('[data-lista]').replaceChildren(el('li', 'int-gris', 'Cargando los precios…'));
+    cargar();
+  }
+
+  if (trayecto) {
     const opcion = $<HTMLOptionElement>('[data-trayecto]');
     opcion.hidden = opcion.disabled = false;
-    const soloSalida = !caminoTrayecto && trayecto.salida !== trayecto.llegada;
-    opcion.textContent = soloSalida ? `Tu salida: ${zoneById(trayecto.salida)!.name}` : `Tu trayecto: ${rutaTrayecto(trayecto)}`;
-  }
-  if (trayecto) {
+    opcion.textContent = `Tu trayecto: ${rutaTrayecto(trayecto)}`;
     $('[data-ruta]').textContent = `${rutaTrayecto(trayecto)} · Cambiar trayecto`;
   }
-  select.value = donde;
+  const verCiudad = () => ($('[data-ciudad-campo]').hidden = select.value !== 'zona');
+  ciudades.poner('ciudad', donde.startsWith('zona:') ? donde.slice(5) : (trayecto?.salida ?? zonaLluvia.id));
+  select.value = donde.startsWith('zona:') ? 'zona' : donde;
+  verCiudad();
   form.querySelector<HTMLInputElement>(`input[value="${tipo}"]`)!.checked = true;
   form.querySelector<HTMLInputElement>('input[name=abiertas]')!.checked = true;
   form.addEventListener('submit', (e) => e.preventDefault());
   form.addEventListener('change', () => {
     const f = new FormData(form);
-    donde = String(f.get('donde'));
+    const antes = donde;
+    donde = f.get('donde') === 'zona' ? `zona:${f.get('ciudad')}` : String(f.get('donde'));
+    verCiudad();
     tipo = f.get('tipo') === '98' ? '98' : '95';
     soloAbiertas = f.has('abiertas');
     try {
@@ -226,7 +260,8 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones.ts';
     } catch {
       // lleno: vale para esta visita
     }
-    pintar();
+    if (donde !== antes) cambiarSitio();
+    else pintar();
   });
 
   pintar();

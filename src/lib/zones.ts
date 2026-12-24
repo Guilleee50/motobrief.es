@@ -15,6 +15,8 @@ export interface Zone {
   lon: number;
   timezone: string;
   provincia: string;
+  /** Código de la provincia (INE, dos cifras): los precios de Gasolineras se piden por provincia */
+  prov: string;
   /** Habitantes (Padrón del INE): ordena el buscador */
   hab: number;
   /** Otros nombres por los que se busca: «Alacant», «Donostia» */
@@ -61,9 +63,9 @@ const AREA: (Pick<Zone, 'id' | 'name' | 'lat' | 'lon' | 'hab' | 'gusts'> & { ine
 
 /**
  * Las 17 de Barcelona y alrededores: las únicas con camino entre ellas para Gasolineras
- * (caminos.json), con caché de 15 min y con el paisaje de Collserola. Lo demás funciona en todas (0.44.0).
+ * aunque estén a más de 30 km (public/caminos), con caché de 15 min y con el paisaje de Collserola. Lo demás funciona en todas (0.44.0).
  */
-export const ZONAS_AREA: readonly Zone[] = AREA.map(({ ine, ...z }) => ({ ...z, timezone: MADRID, provincia: PROVINCIAS[ine.slice(0, 2)], arome: true }));
+export const ZONAS_AREA: readonly Zone[] = AREA.map(({ ine, ...z }) => ({ ...z, timezone: MADRID, provincia: PROVINCIAS[ine.slice(0, 2)], prov: ine.slice(0, 2), arome: true }));
 
 export const ZONES: readonly Zone[] = [
   ...ZONAS_AREA,
@@ -74,6 +76,7 @@ export const ZONES: readonly Zone[] = [
     lon,
     timezone: prov === '35' || prov === '38' ? CANARIAS : MADRID,
     provincia: PROVINCIAS[prov],
+    prov,
     hab,
     alias,
     arome: arome === 1,

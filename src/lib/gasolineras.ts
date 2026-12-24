@@ -2,10 +2,12 @@
  * Gasolineras (0.33.0): la más barata en tu trayecto, cerca de una zona o en una ruta del finde.
  *
  * Los precios son los oficiales del Ministerio (los que cada gasolinera está obligada a comunicar).
- * Los descarga y resume el contenedor motobrief-gasolineras (api/gasolineras.ts) y nginx los da en
- * GASOLINERAS_API: el navegador recibe toda Cataluña y busca él, así que dónde buscas no sale de aquí.
+ * Los descarga y resume el contenedor motobrief-gasolineras (api/gasolineras.ts) y nginx los da por
+ * provincias en GASOLINERAS_API/NN (toda España, 0.46.0; hasta la 0.45.0, Cataluña entera). El navegador
+ * pide las que necesita y busca él: el servidor sabe la provincia, no el sitio.
  */
 import { savedAt } from './api.ts';
+import { enArea, kmEntre, ZONES, type Zone } from './zones.ts';
 
 export const GASOLINERAS_API = '/api/gasolineras';
 /** Lo elegido (qué gasolina y dónde), solo en este navegador */
@@ -15,6 +17,10 @@ export const LITROS = 10;
 /** Hasta dónde se busca, en km y en línea recta */
 export const RADIO = { trayecto: 1, zona: 5, ruta: 2 } as const;
 export const MAXIMO = 10;
+/** Entre ciudades a esta distancia (km en línea recta) o menos hay camino en public/caminos; más lejos, se busca cerca de las dos */
+export const MAX_CAMINO_KM = 30;
+/** Se va por mar */
+export const SIN_CARRETERA: readonly string[] = ['ceuta', 'melilla'];
 
 export type Tipo = '95' | '98';
 export const TIPOS: readonly Tipo[] = ['95', '98'];
@@ -40,8 +46,8 @@ const precio = (s: unknown): number | null => {
   return n !== null && n >= 0.7 && n <= 3.5 ? n : null;
 };
 
-const SIGLAS = new Set(['BP', 'Q8', 'GM', 'S/N', 'II', 'IV', 'SL', 'SA', 'CP', 'N', 'C', 'AP', 'B', 'BV', 'GP', 'TV']);
-const PEQUENAS = new Set(['de', 'del', 'la', 'las', 'el', 'els', 'les', 'los', 'i', 'y', 'en', 'a', 'al', 'dels']);
+const SIGLAS = new Set(['BP', 'Q8', 'GM', 'S/N', 'II', 'III', 'IV', 'VI', 'VII', 'SL', 'SA', 'CP', 'N', 'C', 'AP', 'B', 'BV', 'GP', 'TV', 'TF', 'GC', 'CV', 'CM', 'EX', 'PM', 'MU']);
+const PEQUENAS = new Set(['de', 'del', 'la', 'las', 'el', 'els', 'les', 'los', 'i', 'y', 'en', 'a', 'al', 'dels', 'da', 'do']);
 /** "CALLE HOSTAL DEL PI, 3" -> "Calle Hostal del Pi, 3"; lo que ya viene en minúsculas, igual */
 export function bonito(s: string): string {
   // «METGE DE, 12» (Metge, carrer de) y comas repetidas
@@ -63,27 +69,48 @@ export function bonito(s: string): string {
 }
 /** "Hospitalet de Llobregat (L')" -> "L'Hospitalet de Llobregat"; "Bruc (El)" -> "El Bruc" */
 export function municipio(s: string): string {
-  const m = s.trim().match(/^(.+?) \((L'|El|La|Els|Les|Es|Sa|Los|Las)\)$/i);
+  const m = s.trim().match(/^(.+?) \((L'|El|La|Els|Les|Es|Sa|Ses|Los|Las|A|O|As|Os)\)$/i);
   return m ? `${m[2]}${m[2].endsWith("'") ? '' : ' '}${m[1]}` : bonito(s);
 }
 
-/** Una provincia del Ministerio, resumida. Lanza si no tiene buena pinta: mejor los precios de antes */
-export function resumir(raw: unknown): Fila[] {
+/** Una gasolinera del Ministerio, resumida; null si no sirve (sin gasolina, solo para socios, datos imposibles) */
+function resumirUna(e: Record<string, unknown>): Fila | null {
+  // «P»: abierta al público (las restringidas son de cooperativas y empresas)
+  if (e['Tipo Venta'] !== 'P') return null;
+  const [lat, lon] = [numero(e['Latitud']), numero(e['Longitud (WGS84)'])];
+  const [p95, p98] = [precio(e['Precio Gasolina 95 E5']), precio(e['Precio Gasolina 98 E5'])];
+  if (lat === null || lon === null || (p95 === null && p98 === null)) return null;
+  // España y poco más: unas coordenadas a cero o cambiadas no salen
+  if (lat < 27.5 || lat > 44 || lon < -18.3 || lon > 4.5) return null;
+  const texto = (k: string) => String(e[k] ?? '').slice(0, 120);
+  return [bonito(texto('Rótulo')) || 'Gasolinera', bonito(texto('Dirección')), municipio(texto('Municipio')), Number(lat.toFixed(4)), Number(lon.toFixed(4)), texto('Horario').trim(), p95, p98];
+}
+
+/** Lo del Ministerio, resumido y por provincia. Lanza si no tiene buena pinta: mejor los precios de antes */
+export function resumir(raw: unknown): Map<string, Fila[]> {
   const r = raw as { ResultadoConsulta?: unknown; ListaEESSPrecio?: unknown } | null;
   if (!r || r.ResultadoConsulta !== 'OK' || !Array.isArray(r.ListaEESSPrecio)) throw new Error('Respuesta del Ministerio con formato inesperado');
-  const filas: Fila[] = [];
+  const res = new Map<string, Fila[]>();
   for (const e of r.ListaEESSPrecio as Record<string, unknown>[]) {
-    // «P»: abierta al público (las restringidas son de cooperativas y empresas)
-    if (e['Tipo Venta'] !== 'P') continue;
-    const [lat, lon] = [numero(e['Latitud']), numero(e['Longitud (WGS84)'])];
-    const [p95, p98] = [precio(e['Precio Gasolina 95 E5']), precio(e['Precio Gasolina 98 E5'])];
-    if (lat === null || lon === null || (p95 === null && p98 === null)) continue;
-    // Cataluña y poco más: unas coordenadas a cero o cambiadas no salen
-    if (lat < 40 || lat > 43 || lon < 0 || lon > 3.5) continue;
-    const texto = (k: string) => String(e[k] ?? '').slice(0, 120);
-    filas.push([bonito(texto('Rótulo')) || 'Gasolinera', bonito(texto('Dirección')), municipio(texto('Municipio')), Number(lat.toFixed(4)), Number(lon.toFixed(4)), texto('Horario').trim(), p95, p98]);
+    const prov = String(e['IDProvincia'] ?? '');
+    const f = /^\d\d$/.test(prov) ? resumirUna(e) : null;
+    if (!f) continue;
+    const filas = res.get(prov);
+    if (filas) filas.push(f);
+    else res.set(prov, [f]);
   }
-  return filas;
+  return res;
+}
+
+/**
+ * Las de una provincia y, además, las de otra que estén cerca de una de sus ciudades (hasta RADIO.zona): así,
+ * para buscar cerca de una ciudad basta con pedir la suya, aunque esté junto a la raya.
+ */
+export function conVecinas(porProvincia: ReadonlyMap<string, readonly Fila[]>, prov: string): Fila[] {
+  const propias = porProvincia.get(prov) ?? [];
+  const ciudades = ZONES.filter((z) => z.prov === prov);
+  const vecinas = [...porProvincia].filter(([p]) => p !== prov).flatMap(([, filas]) => filas.filter((f) => ciudades.some((z) => Math.abs(f[3] - z.lat) < 0.1 && kmEntre(z, { lat: f[3], lon: f[4] }) <= RADIO.zona + 0.1)));
+  return [...propias, ...vecinas];
 }
 
 // ---- Horario ----
@@ -153,9 +180,17 @@ export function leerAjustes(raw: string | null | undefined, vale: (donde: string
   }
 }
 
-/** El camino entre dos zonas (src/data/caminos.json guarda un solo sentido) */
-export function caminoEntre(trayectos: Record<string, readonly Punto[]>, a: string, b: string): readonly Punto[] | null {
-  return trayectos[`${a}_${b}`] ?? trayectos[`${b}_${a}`] ?? null;
+/** Un camino de public/caminos o de caminos-rutas.json: por dónde pasa y qué provincias tienen gasolineras al lado */
+export interface Camino {
+  p: readonly string[];
+  c: readonly Punto[];
+}
+/** En qué archivo está el camino entre dos ciudades y cómo se llama (se guarda un solo sentido); null: no hay */
+export function dondeCamino(a: Zone, b: Zone): { archivo: string; clave: string } | null {
+  if (a.id === b.id || SIN_CARRETERA.includes(a.id) || SIN_CARRETERA.includes(b.id)) return null;
+  if (!(enArea(a.id) && enArea(b.id)) && kmEntre(a, b) > MAX_CAMINO_KM) return null;
+  const [x, y] = ZONES.indexOf(a) < ZONES.indexOf(b) ? [a, b] : [b, a];
+  return { archivo: `/caminos/${x.prov}.json`, clave: `${x.id}_${y.id}` };
 }
 
 const KM = 111.195;
@@ -182,6 +217,8 @@ export interface Gasolinera {
   lon: number;
   precio: number;
   km: number;
+  /** De qué camino o sitio de los buscados está más cerca (su número) */
+  cual: number;
   apertura: Apertura;
 }
 export interface Busqueda {
@@ -192,14 +229,16 @@ export interface Busqueda {
   total: number;
 }
 
-export function buscar(filas: readonly Fila[], camino: readonly Punto[], radio: number, tipo: Tipo, ahora: string, soloAbiertas: boolean): Busqueda {
+/** `sitios`: un camino, o los puntos cerca de los que se busca (cada uno, un camino de un solo punto) */
+export function buscar(filas: readonly Fila[], sitios: readonly (readonly Punto[])[], radio: number, tipo: Tipo, ahora: string, soloAbiertas: boolean): Busqueda {
   const todas: Gasolinera[] = [];
   for (const [marca, direccion, muni, lat, lon, horario, p95, p98] of filas) {
     const p = tipo === '95' ? p95 : p98;
     if (p === null) continue;
-    const km = distancia([lat, lon], camino);
+    const kms = sitios.map((c) => distancia([lat, lon], c));
+    const km = Math.min(...kms);
     if (km > radio) continue;
-    todas.push({ marca, direccion, municipio: muni, lat, lon, precio: p, km, apertura: apertura(horario, ahora) });
+    todas.push({ marca, direccion, municipio: muni, lat, lon, precio: p, km, cual: kms.indexOf(km), apertura: apertura(horario, ahora) });
   }
   todas.sort((a, b) => a.precio - b.precio || a.km - b.km);
   const normal = todas.length ? todas[Math.floor((todas.length - 1) / 2)].precio : null;
@@ -229,8 +268,31 @@ export function leerRespuesta(raw: unknown): Respuesta {
   if (!r || typeof r.actualizado !== 'number' || !Array.isArray(r.estaciones) || !r.estaciones.length) throw new Error('Respuesta de gasolineras con formato inesperado');
   return r as Respuesta;
 }
-export async function pedirGasolineras(): Promise<Respuesta & { guardadaEl: number | null }> {
-  const res = await fetch(GASOLINERAS_API, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15_000) });
-  if (!res.ok) throw new Error(`La API ha respondido ${res.status}`);
-  return { ...leerRespuesta(await res.json()), guardadaEl: savedAt(res.headers) };
+/** Las de varias provincias juntas, sin repetir las que vienen en dos; la hora, la de los precios más viejos */
+export function juntar(rs: readonly Respuesta[]): Respuesta {
+  const vistas = new Map<string, Fila>();
+  for (const r of rs) for (const f of r.estaciones) vistas.set(`${f[3]},${f[4]},${f[0]}`, f);
+  return { actualizado: Math.min(...rs.map((r) => r.actualizado)), estaciones: [...vistas.values()] };
+}
+async function pedir(url: string): Promise<Response> {
+  const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15_000) });
+  if (!res.ok) throw new Error(`${url} ha respondido ${res.status}`);
+  return res;
+}
+/** `deCopia`: alguna es la guardada por el service worker (sin conexión) */
+export async function pedirGasolineras(provincias: readonly string[]): Promise<Respuesta & { deCopia: boolean }> {
+  const rs = await Promise.all(
+    provincias.map(async (p) => {
+      const res = await pedir(`${GASOLINERAS_API}/${p}`);
+      return { ...leerRespuesta(await res.json()), deCopia: savedAt(res.headers) !== null };
+    }),
+  );
+  return { ...juntar(rs), deCopia: rs.some((r) => r.deCopia) };
+}
+/** El camino entre dos ciudades, o null si no hay */
+export async function pedirCamino(a: Zone, b: Zone): Promise<Camino | null> {
+  const donde = dondeCamino(a, b);
+  if (!donde) return null;
+  const caminos = (await (await pedir(donde.archivo)).json()) as Record<string, Camino>;
+  return caminos[donde.clave] ?? null;
 }

@@ -241,10 +241,10 @@ export function filasPortada(c: {
   const ropa = porZona ? respuestaRopa(diasRopa(porZona, suHora, trayecto, zona.id), frio, manana).texto : '';
   const hayRopa = ropa !== '' && !/sin previsión/i.test(ropa);
   filas.push({ id: 'ropa', texto: hayRopa ? ropa : 'Qué me pongo', detalle: hayRopa ? 'Qué me pongo' : 'Sin datos ahora', ruta: '/que-me-pongo' });
-  // Estas tres, de momento, solo en Cataluña: a los demás se les dice antes de entrar
+  // Ruta del finde y Quedadas, de momento, solo en Cataluña: a los demás se les dice antes de entrar
   const donde = enCataluna(zona.id) ? '' : ', de momento en Cataluña';
-  // Sin respuesta aquí: los precios (140 KB) solo se piden en su página
-  filas.push({ id: 'gasolina', texto: '¿Dónde reposto barato?', detalle: `Gasolineras${donde}`, ruta: '/gasolineras' });
+  // Sin respuesta aquí: los precios (hasta 80 KB por provincia) solo se piden en su página
+  filas.push({ id: 'gasolina', texto: '¿Dónde reposto barato?', detalle: 'Gasolineras', ruta: '/gasolineras' });
   // Sin respuesta aquí: su previsión es otra (7 rutas, 5 días) y solo se pide en su página
   filas.push({ id: 'ruta', texto: '¿Qué día salgo de curvas?', detalle: `Ruta del finde${donde}`, ruta: '/ruta-del-finde' });
   // Sin previsión aquí: la de tu próxima quedada está en su página
