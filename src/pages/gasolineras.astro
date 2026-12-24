@@ -52,7 +52,7 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     <label class="ga-abiertas"><input type="checkbox" name="abiertas" checked />Solo abiertas ahora</label>
   </form>
 
-  <section aria-labelledby="mas-baratas">
+  <section data-mas aria-labelledby="mas-baratas">
     <h2 id="mas-baratas" class="ga-titulo">Las más baratas</h2>
     <p data-resumen class="ga-resumen empty:hidden"></p>
     <ul data-lista class="ga-lista"><li class="int-gris">Cargando los precios…</li></ul>
@@ -201,6 +201,11 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     const boton = $<HTMLButtonElement>('[data-ubicar]');
     boton.disabled = ubicando;
     boton.textContent = ubicando ? 'Buscando dónde estás…' : esCerca && posicion ? 'Actualizar mi ubicación' : 'Cerca de mí';
+    // Lo único que hacer, si falta saber dónde
+    const falta = esCerca && !posicion;
+    boton.classList.toggle('int-boton-oscuro', falta);
+    boton.classList.toggle('int-boton-claro', !falta);
+    $('[data-mas]').hidden = falta;
     const hora = posicion ? nowInZone(actual?.tz ?? DEFAULT_ZONE.timezone, new Date(posicion.el)).slice(11, 16).replace(/^0/, '') : '';
     $('[data-posicion]').textContent =
       aviso ||
