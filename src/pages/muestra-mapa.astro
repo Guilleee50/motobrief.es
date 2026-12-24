@@ -22,13 +22,13 @@ const BLOQUES = [
 </Interior>
 <style is:global>
   .mu { display: grid; gap: 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
-  body.interior .mu .ru-ruta[hidden] { display: flex; }
   .mu .dia { --ru-halo: #fff; --ru-color: #2f7a4b; }
   .mu .noche { --ru-halo: #10140f; --ru-color: #3f9a62; }
   .mu .dia .ru-lamina { --color-tinta: #17212b; }
   .mu .noche .ru-lamina { --color-tinta: #f3f1ea; }
 </style>
 <script>
+  for (const r of document.querySelectorAll('.mu .ru-ruta')) r.removeAttribute('hidden');
   for (const s of document.querySelectorAll<HTMLSourceElement>('.mu source')) {
     if (s.closest('.noche')) s.media = 'all';
     else s.remove();
