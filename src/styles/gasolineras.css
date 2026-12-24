@@ -39,3 +39,16 @@
 @media (min-width: 900px) {
   .ga-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
 }
+
+/* Cerca de mí (0.47.0): el botón y las dos respuestas */
+.ga-cerca { display: grid; gap: 8px; justify-items: start; margin-top: 18px; }
+.ga-posicion { margin: 0; font-size: 16px; line-height: 1.4; color: var(--color-gris); }
+.ga-dos { display: grid; gap: 14px; max-width: 760px; margin: 18px 0 0; padding: 0; list-style: none; }
+.ga-tarjeta { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 18px; border: 1.5px solid var(--contorno); border-radius: 20px; overflow-wrap: anywhere; }
+.ga-tarjeta-titulo { font-size: 17px; font-weight: 600; line-height: 1.25; color: var(--color-gris); }
+.ga-tarjeta-precio { margin-bottom: 4px; font-size: 24px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.ga-tarjeta .int-boton { margin-top: auto; }
+.ga-tarjeta .ga-dato:last-of-type { margin-bottom: 12px; }
+@media (min-width: 700px) {
+  .ga-dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

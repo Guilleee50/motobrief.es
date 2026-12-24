@@ -242,7 +242,7 @@ const INDICE = [
             <strong class="cf-tinta">Precios de Gasolineras</strong>: los oficiales del
             <a class="int-enlace" href="https://geoportalgasolineras.es/" rel="noopener">Ministerio para la Transición Ecológica</a>,
             de toda España, cada 30 minutos. A nuestro servidor solo se le piden los de la provincia (o las provincias) que hacen falta:
-            tu trayecto no le llega, y la gasolinera se busca en tu navegador. Solo si tocas
+            ni tu trayecto ni tu ubicación le llegan, y la gasolinera se busca en tu navegador. Solo si tocas
             «Ir con Google Maps» se abre Google, con la gasolinera que has elegido.
           </li>
         </ul>
@@ -287,7 +287,9 @@ const INDICE = [
               <p class="int-gris">
                 <strong class="cf-tinta">Tu ubicación</strong>, solo si tocas «Usar mi ubicación» y le das permiso al navegador: se compara
                 ahí mismo con la lista de ciudades y se olvida. No se guarda ni se manda al servidor; a él solo se le pide la previsión de
-                la ciudad que sale, igual que si la eliges a mano.
+                la ciudad que sale, igual que si la eliges a mano. En Gasolineras, si tocas «Cerca de mí», la posición se usa en tu móvil
+                para buscar alrededor y solo vive mientras tienes la página abierta: al servidor se le piden los precios de las provincias cercanas
+                y nunca sabe en qué punto estás. Si tocas «Ir con Google Maps», es Google quien te lleva, con sus condiciones.
               </p>
               <p><strong>Cuándo se borra:</strong> con «Quitar mi trayecto» o borrando los datos del sitio.</p>
             </div>

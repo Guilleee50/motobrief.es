@@ -17,7 +17,7 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 - **[Qué me pongo hoy](/que-me-pongo)**: Chaqueta, guantes, pantalón y traje de agua según la temperatura, la lluvia y el viento de tu trayecto, y qué cambia a la vuelta.
 - **[Ruta del finde](/ruta-del-finde)**: Qué día y a qué horas salir por siete zonas de curvas, hoy y los cuatro días siguientes, con lluvia, hielo, viento y puesta de sol, en un mapa.
 - **[Quedadas](/quedadas)**: Comparte una ruta del finde con día y hora en un enlace: cada uno ve la previsión de esa ruta a esas horas y la de su camino hasta allí. Si cambiáis de plan, se cambia y lo ven todos. Los probadores pueden pedir que les avise la víspera, si cambia o se cancela y si empeora el tiempo.
-- **[Gasolineras](/gasolineras)**: La más barata abierta ahora en tu trayecto, cerca de tu zona o en una ruta del finde, con los precios oficiales del Ministerio, en toda España.
+- **[Gasolineras](/gasolineras)**: La más barata abierta ahora cerca de ti, en tu trayecto, en tu ciudad o en una ruta del finde, con los precios oficiales del Ministerio, en toda España.
 - **[Cuenta opcional](/cuenta)**: Los mismos ajustes en todos tus dispositivos, sin contraseña y con tu correo solo si quieres, para no perderla. Quien no quiera cuenta no la necesita para nada.
 - **Avisos en el móvil** (probadores): Antes de cada trayecto, con el tiempo que elijas, si va a llover, sopla fuerte o hace frío.
 - **Resumen del día** (probadores): La previsión de tu zona en una notificación, a la hora que elijas.
