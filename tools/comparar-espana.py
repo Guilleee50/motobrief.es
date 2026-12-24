@@ -18,7 +18,8 @@ Qué se compara, por ciudad:
   que usa la web allí (AROME HD y, si falta, best_match). Mide la previsión a pocas horas vista.
 - Observación: resúmenes diarios de AEMET. AEMET no da datos horarios del pasado, solo las últimas
   12 horas: por horas se mide desde la 0.45.0 (api/acierto.ts).
-- En los alrededores de Barcelona con estación de Meteocat (METEOCAT), la lluvia es la de esa estación.
+- En los alrededores de Barcelona con estación de Meteocat (METEOCAT), la lluvia es la de esa estación
+  (si tiene 300 días o más).
 - Estación: la más cercana a 10 km o menos con 300 días de datos o más. Lluvia, rachas y
   temperatura pueden salir de estaciones distintas. Para rachas y temperatura, además, a no más de
   150 m de altitud de la ciudad (en un cerro sopla más y hace otra temperatura).
@@ -31,6 +32,21 @@ Reglas (las de src/lib/rules.ts y Zone.gusts; si cambian allí, cámbialas aquí
   umbral de la ciudad. Aviso de balde: ese día no llegó a 40.
 - Frío: día (UTC) con mínima de 1 °C o menos; avisado, alguna hora prevista a 3 °C o menos. Aviso
   de balde: la mínima no bajó de 3 °C.
+
+Resultado de 2025-12-01 a 2026-11-30 (medido el 2026-12-24), sumando las ciudades de cada grupo (sin los
+alrededores de Barcelona):
+
+                          con AROME HD (90)           sin AROME HD (33)
+  lluvia                  avisa 96 %, en seco 18 %    avisa 91 %, en seco 26 %
+  rachas >= 40, desde 40  avisa 87 %, de balde 44 %   avisa 71 %, de balde 32 %
+                desde 45  avisa 74 %, de balde 33 %   avisa 57 %, de balde 23 %  <- hoy sin AROME
+                desde 50  avisa 58 %, de balde 24 %   avisa 43 %, de balde 19 %  <- hoy con AROME
+  frío <= 1, desde 3      avisa 92 %, de balde  8 %   casi no hay mañanas frías
+
+- Lluvia: los umbrales de Barcelona sirven. Lo peor, Canarias (La Laguna 59 de 84 días, San Bartolomé 7 de 12).
+- Frío: 3 °C es el buen punto también aquí (con 2, 78 %; con 4, el 21 % de balde).
+- Rachas: se escapan muchos días. Depende mucho de lo expuesta que esté la estación (Las Palmas, 80 de 95
+  avisos de balde; Arrecife, 171 de 301 días avisados).
 
 Un día entero es más fácil de acertar que una hora: estas cifras NO se comparan con las de horas de
 Barcelona (tools/umbrales-probabilidad.py).
@@ -211,7 +227,11 @@ def prevision(z, desde, hasta, datos: Path):
 
 def elige(z, altitud, est, dia, campo, desnivel):
     if z['id'] in METEOCAT:
-        return (METEOCAT[z['id']], None) if campo == 'prec' else None
+        if campo != 'prec':
+            return None
+        if len(dia[METEOCAT[z['id']]]) >= MIN_DIAS:
+            return METEOCAT[z['id']], None
+        # La de Castelldefels no tiene el año entero: la de AEMET más cercana
     cerca = sorted((km(z['lat'], z['lon'], e['lat'], e['lon']), i) for i, e in est.items() if i in dia)
     for d, i in cerca:
         if d > MAX_KM:
@@ -330,7 +350,7 @@ def main():
             ll = res.get(z['id'], {}).get('lluvia')
             if ll:
                 salida['ciudades'][z['id']] = {
-                    'fuente': 'Meteocat' if z['id'] in METEOCAT else 'AEMET', 'km': ll['km'], 'dias': ll['dias'], 'lluvia': ll['reales'],
+                    'fuente': 'Meteocat' if ll['estacion'] in METEOCAT.values() else 'AEMET', 'km': ll['km'], 'dias': ll['dias'], 'lluvia': ll['reales'],
                     'avisados': ll['avisados'], 'avisosLluvia': ll['lluviaAvisos'], 'enSeco': ll['lluviaBalde']}
         (RAIZ / 'src/data/acierto-ciudades.json').write_text(json.dumps(salida, ensure_ascii=False, indent=1) + '\n')
 

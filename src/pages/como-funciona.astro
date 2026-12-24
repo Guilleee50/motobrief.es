@@ -114,9 +114,10 @@ const INDICE = [
         </ul>
         <p class="int-gris">
           Los umbrales no se han elegido a ojo: cada uno se midió con un año de datos de Meteocat
-          antes de ponerlo. <strong class="cf-tinta">Pero solo en Barcelona y alrededores</strong>: en el resto de España usamos los
-          mismos sin haberlos comprobado todavía allí. Los de rachas de donde no llega AROME son una estimación: en
-          Barcelona, el modelo por defecto necesitaba {sinAromeGusts.gustKmh} km/h para avisar los mismos días.
+          de Barcelona y alrededores antes de ponerlo. En el resto de España los hemos comprobado después, con un año de datos de
+          AEMET: los de lluvia y frío también sirven allí. <strong class="cf-tinta">Lo que más falla son las rachas</strong>: avisamos en
+          algo más de la mitad de los días en que pasaron de 40 km/h. Donde no llega AROME, avisamos desde {sinAromeGusts.gustKmh} km/h,
+          porque su modelo se queda más corto.
         </p>
       </section>
 

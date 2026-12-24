@@ -34,7 +34,7 @@ const veces = (n: number) => `${n} ${n === 1 ? 'día' : 'días'}`;
 /** Lo que se dice en la página de cada ciudad */
 export function fraseAcierto(id: string): string {
   const m = medidaDe(id);
-  if (!m) return 'Aquí aún no hemos medido cuánto acierta: no hay una estación meteorológica cerca con la que compararla.';
+  if (!m) return 'Aquí aún no hemos medido cuánto acierta: no hay cerca una estación meteorológica con datos de todo el año.';
   if (m.lluvia < POCOS_DIAS) return `En un año llovió solo ${veces(m.lluvia)}, pocos para saber cuánto acierta. Avisó en ${m.avisados}.`;
   const base = `En un año avisó en ${m.avisados} de los ${veces(m.lluvia)} con lluvia.`;
   return m.enSeco === null ? base : `${base} Y ${m.enSeco === 0 ? 'nunca dijo «Lluvia» sin que lloviera' : `dijo «Lluvia» en ${veces(m.enSeco)} que no llovió`}.`;

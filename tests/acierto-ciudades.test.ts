@@ -11,7 +11,7 @@ test('acierto por ciudad: cada una existe, está a 10 km o menos de su estación
   assert.ok(medidas.length > 100);
   for (const [id, m] of medidas) {
     assert.ok(zoneById(id), id);
-    assert.equal(m.fuente, id in STATIONS ? 'Meteocat' : 'AEMET', id);
+    assert.ok(m.fuente === 'AEMET' || (m.fuente === 'Meteocat' && id in STATIONS), id);
     assert.ok(m.km === null ? m.fuente === 'Meteocat' : m.km <= 10, id);
     assert.ok(m.dias >= 300 && m.dias <= 365, id);
     assert.ok(m.avisados <= m.lluvia && m.lluvia <= m.dias && m.enSeco <= m.avisosLluvia, id);
