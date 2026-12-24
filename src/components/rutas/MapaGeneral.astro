@@ -6,7 +6,7 @@ import Fondo from './Fondo.astro';
 import { GENERAL, linea, marco, type LatLon } from '../../lib/mapa';
 
 const { ancho: W, alto: H, margen } = GENERAL;
-const todos = datos.rutas.flatMap((r) => r.trazado) as unknown as LatLon[];
+const todos = datos.rutas.slice(0, 7).flatMap((r) => r.trazado) as unknown as LatLon[];
 const m = marco(todos, W, H, margen);
 /** Ciudades para situarse; `a`: hacia qué lado va el nombre */
 const CIUDADES = [
@@ -19,7 +19,7 @@ const CIUDADES = [
 ].map((c) => ({ ...c, x: m.x(c.lon), y: m.y(c.lat) }));
 /** Nombre: debajo de la ruta, salvo donde taparía a otra */
 const LADO: Record<string, 'arriba' | 'abajo' | 'derecha'> = { bergueda: 'derecha', collserola: 'arriba', montsec: 'abajo', montseny: 'arriba', montserrat: 'arriba' };
-const rutas = datos.rutas.map((r) => {
+const rutas = datos.rutas.slice(0, 7).map((r) => {
   const xs = r.trazado.map((p) => m.x(p[1]));
   const ys = r.trazado.map((p) => m.y(p[0]));
   const c = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
