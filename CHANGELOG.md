@@ -7,6 +7,13 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.47.0 — 2026-12-24
+
+- **Gasolineras cerca de mí**: toca el botón y te decimos la más barata y la más cercana abiertas ahora desde donde estás, con cuánto te ahorras yendo a la barata. Funciona en cualquier punto de España, no solo en las 157 ciudades.
+- Busca a 10 km y, si hay menos de tres, amplía a 20 y a 30. La distancia es en línea recta y no sabemos hacia dónde vas: míralo en parado.
+- **Tu ubicación no sale de tu móvil**: no se guarda ni se manda. Al servidor solo se le piden los precios de las provincias de alrededor. Lo explicamos en Cómo funciona.
+- Sin cobertura, con los últimos precios guardados de esas provincias.
+
 ## 0.46.0 — 2026-12-24
 
 - **Gasolineras, en toda España**: la más barata abierta ahora cerca de cualquiera de las 157 ciudades, que ahora se eligen con el buscador, y en tu trayecto. Los horarios, con la hora de cada sitio: en Canarias, la de allí.

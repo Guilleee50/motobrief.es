@@ -1,7 +1,7 @@
 ---
-// «Gasolineras» (0.33.0): la más barata en tu trayecto, cerca de una zona o en una ruta del finde, con
+// «Gasolineras» (0.33.0): la más barata en tu trayecto, cerca de ti, de una ciudad o en una ruta del finde, con
 // los precios oficiales. La lógica, en src/lib/gasolineras.ts. Se busca en el navegador: el servidor
-// manda la provincia entera y no sabe en qué parte miras.
+// manda la provincia entera y no sabe en qué parte miras. Tu ubicación (0.47.0, src/lib/cerca.ts) tampoco sale de aquí.
 import '../styles/lluvia.css';
 import '../styles/ida-vuelta.css';
 import '../styles/trayecto.css';
@@ -14,7 +14,7 @@ import CampoCiudad from '../components/CampoCiudad.astro';
 ---
 <Interior ciudad="recarga"
   title="Gasolineras baratas en tu trayecto en moto — diademoto"
-  description="La gasolinera más barata abierta ahora en tu trayecto, cerca de tu zona o en tu ruta de curvas: gasolina 95 y 98 en toda España con los precios oficiales. Gratis y sin cuentas."
+  description="La gasolinera más barata abierta ahora cerca de ti, en tu trayecto o en tu ruta de curvas: gasolina 95 y 98 en toda España con los precios oficiales. Gratis y sin cuentas."
 >
   <Fragment slot="cabecera">
     <p class="int-antetitulo">Gasolineras</p>
@@ -25,6 +25,11 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     <p data-detalle class="ll-consejo empty:hidden" aria-live="polite"></p>
     <noscript><p>Hace falta JavaScript para ver los precios.</p></noscript>
     <p data-hora class="ll-hora-prevision empty:hidden"></p>
+    <div data-cerca hidden class="ga-cerca">
+      <button type="button" data-ubicar class="int-boton int-boton-claro">Cerca de mí</button>
+      <p data-posicion class="ga-posicion empty:hidden" role="status"></p>
+    </div>
+    <ul data-dos hidden class="ga-dos"></ul>
   </section>
 
   <form data-form class="ga-form">
@@ -32,6 +37,7 @@ import CampoCiudad from '../components/CampoCiudad.astro';
       <label class="ga-etiqueta" for="donde">¿Dónde?</label>
       <select id="donde" name="donde">
         <option value="trayecto" data-trayecto hidden disabled>Tu trayecto</option>
+        <option value="cerca" data-cerca-opcion hidden disabled>Cerca de mí</option>
         <option value="zona" selected>Cerca de una ciudad</option>
         <optgroup label="Ruta del finde (Cataluña)">{RUTAS.map((r) => <option value={`ruta:${r.id}`}>{r.nombre}</option>)}</optgroup>
       </select>
@@ -64,7 +70,10 @@ import CampoCiudad from '../components/CampoCiudad.astro';
 </Interior>
 
 <script>
+  import celdas from '../data/gasolineras-celdas.json';
   import caminosRutas from '../data/caminos-rutas.json';
+  import { masCercana } from '../lib/buscador';
+  import { IMPRECISA_M, masCerca, pedirCerca, precision, type Celdas } from '../lib/cerca';
   import { nowInZone } from '../lib/commute';
   import { momento } from '../lib/escena';
   import {
@@ -112,9 +121,9 @@ import CampoCiudad from '../components/CampoCiudad.astro';
   }
   const existe = (donde: string): boolean => {
     const [clase, id] = donde.split(':');
-    return clase === 'ruta' ? rutaPorId(id) !== undefined && id in rutas : clase === 'trayecto' ? trayecto !== null : zoneById(id) !== undefined;
+    return clase === 'cerca' ? 'geolocation' in navigator : clase === 'ruta' ? rutaPorId(id) !== undefined && id in rutas : clase === 'trayecto' ? trayecto !== null : zoneById(id) !== undefined;
   };
-  /** Lanza si hay que pedir el camino y no llega */
+  /** Lanza si hay que pedir el camino y no llega. «Cerca de mí» va aparte (sitioCerca) */
   async function sitio(donde: string): Promise<Sitio> {
     const [clase, id] = donde.split(':');
     if (clase === 'ruta') {
@@ -150,9 +159,57 @@ import CampoCiudad from '../components/CampoCiudad.astro';
   let actual: Sitio | null = null;
   /** Cada cambio de sitio es una petición nueva: la que llegue tarde no pisa a la última */
   let turno = 0;
+  /** Dónde estás: solo aquí, mientras la página está abierta. Nunca se guarda ni se manda */
+  let posicion: { punto: Punto; metros: number; el: number } | null = null;
+  let ubicando = false;
+  let faltan = false;
   let deCopia = false;
   let pedidoEl = 0;
   let falla = false;
+
+  function tarjeta(titulo: string, g: Gasolinera, nota: string): HTMLElement {
+    const li = el('li', 'ga-tarjeta');
+    const ir = el('a', 'int-boton int-boton-oscuro', 'Ir con Google Maps');
+    ir.href = enMapa(g);
+    ir.rel = 'noopener noreferrer';
+    ir.setAttribute('aria-label', `Ir con Google Maps a ${g.marca}, ${g.direccion}`);
+    li.append(
+      el('h2', 'ga-tarjeta-titulo', titulo),
+      el('p', 'ga-tarjeta-precio', sinCorte(`${euros(g.precio)} · a ${lejos(g.km)}`)),
+      el('p', 'ga-marca', g.marca),
+      el('p', 'ga-dato', [g.direccion, g.municipio].filter(Boolean).join(', ')),
+      el('p', 'ga-dato', [`${g.apertura.texto}.`, nota].filter(Boolean).join(' ')),
+      ir,
+    );
+    return li;
+  }
+  /** La más barata y la más cercana, para elegir; si es la misma, una */
+  function pintarDos(lista: readonly Gasolinera[]) {
+    const [barata, cerca] = [lista[0], masCerca(lista)];
+    const dos = $('[data-dos]');
+    dos.hidden = donde !== 'cerca' || !barata;
+    if (dos.hidden || !cerca) return dos.replaceChildren();
+    if (barata === cerca) return dos.replaceChildren(tarjeta('La más barata y la más cercana', barata, ''));
+    const mas = (cerca.precio - barata.precio) * LITROS;
+    dos.replaceChildren(
+      tarjeta('La más barata', barata, mas >= 0.01 ? `En ${LITROS} litros, ${euros(mas, 2)} menos que en la más cercana.` : ''),
+      tarjeta('La más cercana', cerca, ''),
+    );
+  }
+  function pintarPosicion(aviso = '') {
+    const esCerca = donde === 'cerca';
+    const boton = $<HTMLButtonElement>('[data-ubicar]');
+    boton.disabled = ubicando;
+    boton.textContent = ubicando ? 'Buscando dónde estás…' : esCerca && posicion ? 'Actualizar mi ubicación' : 'Cerca de mí';
+    const hora = posicion ? nowInZone(actual?.tz ?? DEFAULT_ZONE.timezone, new Date(posicion.el)).slice(11, 16).replace(/^0/, '') : '';
+    $('[data-posicion]').textContent =
+      aviso ||
+      (!esCerca || ubicando || !posicion
+        ? ''
+        : posicion.metros > IMPRECISA_M
+          ? `Tu móvil solo nos da una ubicación aproximada (a unos ${precision(posicion.metros)}): las distancias pueden fallar.`
+          : `Desde donde estabas a las ${hora}. Si te has movido, actualízala.`);
+  }
 
   function fila(g: Gasolinera, de: readonly string[], normal: number | null): HTMLElement {
     const li = el('li', 'ga-fila');
@@ -182,6 +239,7 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     if (barra) barra.content = getComputedStyle(document.documentElement).getPropertyValue('--cielo-arriba').trim();
     const [titular, detalle, hora, resumen, lista] = ['titular', 'detalle', 'hora', 'resumen', 'lista'].map((x) => $(`[data-${x}]`));
     if (!datos || !actual) {
+      pintarDos([]);
       if (!falla) return;
       const sinRed = !navigator.onLine;
       titular.textContent = sinRed ? 'Sin conexión' : 'Sin precios';
@@ -192,13 +250,18 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     const s = actual;
     const b = buscar(datos.estaciones, s.sitios, s.radio, tipo, conHora(nowInZone(s.tz), location.search), soloAbiertas);
     const mejor = b.lista[0];
+    const esCerca = donde === 'cerca';
+    pintarDos(b.lista);
+    pintarPosicion();
     if (mejor) {
       titular.textContent = `${euros(mejor.precio)} en ${mejor.municipio}`;
-      detalle.textContent = sinCorte([`${mejor.marca}, a ${lejos(mejor.km)} ${s.de[mejor.cual]}. ${mejor.apertura.texto}.`, ahorro(mejor, b.normal)].filter(Boolean).join(' '));
+      // Cerca de mí lo dicen las dos tarjetas
+      detalle.textContent = esCerca ? '' : sinCorte([`${mejor.marca}, a ${lejos(mejor.km)} ${s.de[mejor.cual]}. ${mejor.apertura.texto}.`, ahorro(mejor, b.normal)].filter(Boolean).join(' '));
     } else {
       titular.textContent = b.total ? 'Ninguna abierta' : 'Ninguna cerca';
       detalle.textContent = b.total ? `Quita «Solo abiertas ahora» para ver ${b.total === 1 ? 'la única' : `las ${b.total}`} que hay.` : `No hay gasolineras con ${tipo} a menos de ${s.radio} km. Prueba con otro sitio.`;
     }
+    if (faltan) detalle.textContent = [detalle.textContent, 'Faltan los precios de parte de alrededor: puede haber más.'].filter(Boolean).join(' ');
     const vieja = deCopia || !navigator.onLine;
     const cuando = offlineStatus(datos.actualizado, Date.now(), s.tz).replace(/(las? )0(\d)/, '$1$2').replace('Sin conexión · previsión', 'Precios');
     hora.textContent = vieja ? `Sin conexión · ${cuando.replace('Precios', 'precios')}` : Date.now() - datos.actualizado > VIEJOS_MS ? `${cuando}: el Ministerio no ha respondido desde entonces` : cuando;
@@ -212,11 +275,15 @@ import CampoCiudad from '../components/CampoCiudad.astro';
   async function cargar() {
     pedidoEl = Date.now();
     const mio = ++turno;
+    if (donde === 'cerca') {
+      if (posicion) await cargarCerca(mio, posicion.punto);
+      return;
+    }
     try {
       const s = await sitio(donde);
       const r = await pedirGasolineras(s.provincias);
       if (mio !== turno) return;
-      [datos, actual, deCopia, falla] = [r, s, r.deCopia, false];
+      [datos, actual, deCopia, falla, faltan] = [r, s, r.deCopia, false, false];
     } catch (err) {
       if (mio !== turno) return;
       console.error(err);
@@ -225,10 +292,69 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     pintar();
   }
 
+  async function cargarCerca(mio: number, punto: Punto) {
+    // Los horarios, con la hora de la ciudad más cercana
+    const tz = masCercana({ lat: punto[0], lon: punto[1] }).zone.timezone;
+    try {
+      const c = await pedirCerca(punto, { tipo, ahora: conHora(nowInZone(tz), location.search), soloAbiertas }, celdas as Celdas, pedirGasolineras);
+      if (mio !== turno) return;
+      actual = { sitios: [[punto]], radio: c.radio, de: ['de ti'], donde: `a menos de ${c.radio} km de ti`, provincias: [], tz };
+      datos = c.datos ?? { actualizado: Date.now(), estaciones: [] };
+      [deCopia, falla, faltan] = [c.datos?.deCopia ?? false, false, c.faltan];
+    } catch (err) {
+      if (mio !== turno) return;
+      console.error(err);
+      falla = true;
+    }
+    pintar();
+  }
+
+  /** Solo al tocar el botón o elegir «Cerca de mí»: nunca al abrir la página */
+  function ubicar() {
+    if (ubicando) return;
+    ubicando = true;
+    pintarPosicion();
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        ubicando = false;
+        if (donde !== 'cerca') return pintarPosicion(); // ha elegido otro sitio mientras tanto
+        posicion = { punto: [coords.latitude, coords.longitude], metros: coords.accuracy, el: Date.now() };
+        cambiarSitio();
+      },
+      (err) => {
+        ubicando = false;
+        if (donde === 'cerca' && !posicion) sinPosicion();
+        pintarPosicion(
+          donde !== 'cerca'
+            ? ''
+            : err.code === err.PERMISSION_DENIED
+              ? 'El navegador no nos deja ver tu ubicación. Dale permiso o elige una ciudad.'
+              : 'No hemos podido saber dónde estás. Prueba otra vez o elige una ciudad.',
+        );
+      },
+      // La del GPS y de ahora: en moto, la de hace un rato no vale
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
+    );
+  }
+  /** «Cerca de mí» sin saber aún dónde */
+  function sinPosicion() {
+    turno++;
+    datos = actual = null;
+    falla = faltan = false;
+    pintar();
+    pintarPosicion();
+    $('[data-titular]').textContent = '¿Dónde estás?';
+    $('[data-detalle]').textContent = 'Toca «Cerca de mí» y buscamos la más barata y la más cercana abiertas ahora. Tu ubicación no sale de tu móvil.';
+    for (const x of ['hora', 'resumen']) $(`[data-${x}]`).textContent = '';
+    $('[data-lista]').replaceChildren();
+  }
+
   /** Otro sitio: lo de antes ya no vale (si no llega lo nuevo, mejor decirlo que enseñar otra ciudad) */
   function cambiarSitio() {
     datos = actual = null;
-    falla = false;
+    falla = faltan = false;
+    pintarDos([]);
+    pintarPosicion();
     $('[data-titular]').textContent = 'Buscando…';
     for (const x of ['detalle', 'hora', 'resumen']) $(`[data-${x}]`).textContent = '';
     $('[data-lista]').replaceChildren(el('li', 'int-gris', 'Cargando los precios…'));
@@ -240,6 +366,16 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     opcion.hidden = opcion.disabled = false;
     opcion.textContent = `Tu trayecto: ${rutaTrayecto(trayecto)}`;
     $('[data-ruta]').textContent = `${rutaTrayecto(trayecto)} · Cambiar trayecto`;
+  }
+  if (existe('cerca')) {
+    const opcion = $<HTMLOptionElement>('[data-cerca-opcion]');
+    opcion.hidden = opcion.disabled = false;
+    $('[data-cerca]').hidden = false;
+    $('[data-ubicar]').addEventListener('click', () => {
+      if (donde === 'cerca') return ubicar();
+      select.value = 'cerca';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
   }
   const verCiudad = () => ($('[data-ciudad-campo]').hidden = select.value !== 'zona');
   ciudades.poner('ciudad', donde.startsWith('zona:') ? donde.slice(5) : (trayecto?.salida ?? zonaLluvia.id));
@@ -260,12 +396,19 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     } catch {
       // lleno: vale para esta visita
     }
-    if (donde !== antes) cambiarSitio();
+    if (donde === 'cerca' && donde !== antes) {
+      posicion = null; // la de antes puede ser de otro sitio
+      sinPosicion();
+      ubicar();
+    } else if (donde !== antes) cambiarSitio();
+    // Con otra gasolina, o también las cerradas, puede hacer falta mirar más lejos o menos
+    else if (donde === 'cerca') cargar();
     else pintar();
   });
 
   pintar();
-  cargar();
+  if (donde === 'cerca') sinPosicion();
+  else cargar();
   const repasar = () => {
     if (document.hidden) return;
     if (Date.now() - pedidoEl >= (falla || deCopia ? REINTENTO_MS : REFRESCO_MS)) cargar();
