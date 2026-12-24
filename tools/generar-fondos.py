@@ -47,7 +47,8 @@ def tamano(ancho, alto, margen):
 
 
 tamano(*RUTA)
-ANCHOS = {'motorway': 16, 'trunk': 14, 'primary': 12, 'secondary': 8.5, 'tertiary': 6}
+# Finas: hay muchas y, más anchas, tapan el paisaje y la ruta
+ANCHOS = {'motorway': 9, 'trunk': 8, 'primary': 6.5, 'secondary': 4.5, 'tertiary': 3}
 LUZ = (255, 226, 150, 255)
 SEPARA = 230  # píxeles del lienzo entre dos pueblos
 
@@ -267,7 +268,7 @@ def dibuja(id_, trazados, pbf, D):
             q = [xy(b, a) for a, b in c]
             hw = p.get('highway', '').replace('_link', '')
             if hw in ANCHOS:
-                vias.append((ANCHOS[hw] * (.6 if general else 1) * (.6 if p['highway'].endswith('_link') else 1), q))
+                vias.append((ANCHOS[hw] * (.5 if general else 1) * (.6 if p['highway'].endswith('_link') else 1), q))
             elif p.get('waterway') == 'river' and p.get('tunnel') != 'yes':
                 rios.append((p.get('name', ''), q))
             costa = costa or p.get('natural') == 'coastline'
@@ -444,7 +445,7 @@ def dibuja(id_, trazados, pbf, D):
         som, ds = capa()
         cal, dc = capa()
         for an, q in sorted(vias, key=lambda v: v[0]):
-            for dd, dy, w, v in ((ds, 3, an + 3, 130), (dc, 0, an, 255)):
+            for dd, dy, w, v in ((ds, 2, an + 2, 120), (dc, 0, an, 255)):
                 p2 = [(x + dy * .6, y + dy) for x, y in q]
                 dd.line(p2, fill=v, width=round(w), joint='curve')
                 for x, y in (p2[0], p2[-1]):
