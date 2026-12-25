@@ -55,6 +55,10 @@ import CampoCiudad from '../components/CampoCiudad.astro';
             <p data-noche class="qd-noche empty:hidden"></p>
             <ul data-horas class="qd-horas"></ul>
             <p data-hora-prevision class="ll-hora-prevision empty:hidden"></p>
+            <section class="ru-carretera" aria-labelledby="carretera">
+              <h3 id="carretera" class="ru-subtitulo">La carretera ahora</h3>
+              <div data-carretera><p class="int-gris">Mirando la carretera…</p></div>
+            </section>
           </div>
         </div>
       </section>
@@ -119,8 +123,10 @@ import CampoCiudad from '../components/CampoCiudad.astro';
   </div>
 
   <Fragment slot="fuentes">
-    Es una orientación: mira el punto más alto y el más bajo de la ruta a las horas de la quedada, y no sabe si hay obras, nieve
-    o una carretera cortada. Antes de subir a un puerto, consulta el estado de las carreteras.
+    Es una orientación: mira el punto más alto y el más bajo de la ruta a las horas de la quedada, y los avisos de la carretera que hay
+    ahora. No todos los cortes salen en ellos, y pueden cambiar: antes de subir a un puerto, compruébalo.
+    Cortes, nieve y obras: <a href="https://nap.dgt.es/" rel="noopener">DGT</a> y, en Cataluña,
+    <a href="https://transit.gencat.cat/" rel="noopener">Servei Català de Trànsit</a> (Generalitat de Catalunya), resumidos por diademoto.
     «Orientativo»: a tres o cuatro días vista fallan 6 de cada 10 avisos de lluvia (medido en Cataluña; en las demás rutas, aún no).
     En el Teide, las horas son las de Canarias.
     Previsión de <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
@@ -141,7 +147,9 @@ import CampoCiudad from '../components/CampoCiudad.astro';
   import { installHint } from '../lib/install';
   import { horaEn, pedirRutas, RUTAS, rutaPorId, type PorRuta, type ZonaRuta } from '../lib/rutas';
   import { sol } from '../lib/sol';
+  import { avisosDe, pedirTrafico, type Trafico } from '../lib/trafico';
   import type { Zone } from '../lib/zones';
+  import { pintarCarretera } from '../scripts/carretera';
   import { iniciarCiudades } from '../scripts/campo-ciudad';
   import { CIUDAD_CAMBIADA } from '../scripts/ciudad-cabecera';
   import { cargarPrevision, contextoGuardado } from '../scripts/hoy';
@@ -166,6 +174,9 @@ import CampoCiudad from '../components/CampoCiudad.astro';
   let rutasPedidasEl = 0;
   let rutasFalla = false;
   let quedadaPedidaEl = 0;
+  let trafico: Trafico | null = null;
+  let traficoCargando = true;
+  let traficoPedidoEl = 0;
   let porZona: PorZona | null = null;
   let zonaPedida = '';
   /** 404: ni existe ni se vuelve a preguntar */
@@ -211,11 +222,13 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     delete respuesta.dataset.nota;
     delete mapa.dataset.nota;
 
+    const ruta = rutaPorId(q.ruta);
+    if (ruta) pintarCarretera($('[data-carretera]'), trafico, ruta, traficoCargando);
     if (!porRuta) {
       respuesta.textContent = rutasFalla ? (navigator.onLine ? 'No se ha podido cargar la previsión' : 'Sin conexión') : 'Cargando la previsión…';
       return;
     }
-    const p = previsionQuedada(q, porRuta.get(q.ruta) ?? [], ahora());
+    const p = previsionQuedada(q, porRuta.get(q.ruta) ?? [], ahora(), ruta && avisosDe(trafico, ruta, Date.now()));
     if (p.tipo === 'pasada') return void (respuesta.textContent = 'Esta quedada ya ha pasado');
     if (p.tipo === 'sin-datos') return void (respuesta.textContent = 'Sin previsión todavía');
     if (p.tipo === 'pronto') {
@@ -352,6 +365,17 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     pintarPrevision();
   }
 
+  async function cargarTrafico() {
+    traficoPedidoEl = Date.now();
+    try {
+      trafico = await pedirTrafico();
+    } catch (err) {
+      console.error(err); // lo que había vale hasta que sea viejo (avisosDe)
+    }
+    traficoCargando = false;
+    pintarPrevision();
+  }
+
   async function cargarZona() {
     const zona = (camino.elements.namedItem('zona') as HTMLInputElement).value;
     zonaPedida = zona;
@@ -382,6 +406,7 @@ import CampoCiudad from '../components/CampoCiudad.astro';
     $('[data-nueva]').hidden = !new URLSearchParams(location.search).has('nueva');
     cargarQuedada();
     cargarZona();
+    cargarTrafico();
   }
 
   camino.addEventListener('submit', (e) => e.preventDefault());
@@ -527,6 +552,7 @@ import CampoCiudad from '../components/CampoCiudad.astro';
   const repasar = () => {
     if (document.hidden || noExiste) return;
     if (Date.now() - quedadaPedidaEl >= (deGuardada || !q ? REINTENTO_MS : REFRESCO_QUEDADA_MS)) cargarQuedada();
+    if (Date.now() - traficoPedidoEl >= 5 * 60_000) cargarTrafico();
     if (Date.now() - rutasPedidasEl >= (rutasFalla || rutasGuardadaEl !== null ? REINTENTO_MS : REFRESCO_MS)) cargarRutas();
     else pintar();
   };

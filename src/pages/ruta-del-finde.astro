@@ -61,7 +61,7 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
           {RUTAS.map((r) => (
             <label data-zona={r.id} hidden={r.zona !== 'cataluna'}>
               <input class="sr-only" type="radio" name="ruta" value={r.id} />
-              <span class="ru-zona-nombre">{r.nombre} <span class="ru-zona-km">{r.km} km</span></span>
+              <span class="ru-zona-nombre">{r.nombre} <span class="ru-zona-km">{r.km} km</span><span data-zona-aviso class="ru-zona-aviso"></span></span>
               <span data-zona-dia class="ru-zona-dia"></span>
             </label>
           ))}
@@ -74,13 +74,21 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
     <h2 id="ruta-nombre" data-ruta-nombre class="ru-titulo">La ruta</h2>
     <div class="ru-dos">
       <div>{RUTAS.map((r) => <MapaRuta id={r.id} />)}</div>
-      <ul data-dias class="ru-lista"><li class="int-gris">Cargando la previsión…</li></ul>
+      <div class="ru-bloque">
+        <section class="ru-carretera" aria-labelledby="carretera">
+          <h3 id="carretera" class="ru-subtitulo">La carretera ahora</h3>
+          <div data-carretera><p class="int-gris">Mirando la carretera…</p></div>
+        </section>
+        <ul data-dias class="ru-lista"><li class="int-gris">Cargando la previsión…</li></ul>
+      </div>
     </div>
   </section>
 
   <Fragment slot="fuentes">
-    Es una orientación: mira el punto más alto y el más bajo de cada ruta, de 9 h a la puesta de sol, y no sabe si hay obras,
-    nieve o una carretera cortada. Antes de subir a un puerto, consulta el estado de las carreteras.
+    Es una orientación: mira el punto más alto y el más bajo de cada ruta, de 9 h a la puesta de sol, y los avisos de la
+    carretera que hay ahora. No todos los cortes salen en ellos, y pueden cambiar: antes de subir a un puerto, compruébalo.
+    Cortes, nieve y obras: <a href="https://nap.dgt.es/" rel="noopener">DGT</a> y, en Cataluña,
+    <a href="https://transit.gencat.cat/" rel="noopener">Servei Català de Trànsit</a> (Generalitat de Catalunya), resumidos por diademoto.
     «Orientativo»: a tres o cuatro días vista fallan 6 de cada 10 avisos de lluvia (medido en Cataluña; en las demás rutas, aún no).
     En el Teide, las horas son las de Canarias.
     Previsión de <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
@@ -100,6 +108,8 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
   import { el } from '../lib/render';
   import { diasRuta, horaEn, mejorDia, mejorRuta, pedirRutas, porCercania, RUTA_KEY, rutaPorId, RUTAS, rutasDe, titularRuta, type DiaRuta, type PorRuta, type Ruta, type ZonaRuta } from '../lib/rutas';
   import { sol } from '../lib/sol';
+  import { avisosDe, fraseAviso, hayCorte, hayOjo, pedirTrafico, type Trafico } from '../lib/trafico';
+  import { pintarCarretera } from '../scripts/carretera';
   import { contextoGuardado } from '../scripts/hoy';
 
   const TZ = 'Europe/Madrid';
@@ -130,6 +140,10 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
   let llegoEl = 0;
   let pedidoEl = 0;
   let falla = false;
+  let trafico: Trafico | null = null;
+  let traficoCargando = true;
+  let traficoPedidoEl = 0;
+  const avisos = (r: Ruta) => avisosDe(trafico, r, Date.now());
 
   function filaDia(d: DiaRuta): HTMLElement {
     const li = el('li', 'ru-dia');
@@ -153,7 +167,7 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
   function pintar() {
     const a = ahora();
     const suyas = rutasDe(zona);
-    const elegida = ruta ?? (porRuta ? mejorRuta(suyas, porRuta, a) : suyas[0]);
+    const elegida = ruta ?? (porRuta ? mejorRuta(suyas, porRuta, a, avisos) : suyas[0]);
     const alli = horaEn(elegida, a);
     document.documentElement.dataset.escena = momento(alli.slice(11, 16), sol(alli.slice(0, 10), { ...elegida.bajo, timezone: elegida.timezone }));
     const barra = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
@@ -170,12 +184,18 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
     document.querySelectorAll<HTMLElement>('[data-ruta-mapa]').forEach((m) => (m.hidden = m.dataset.rutaMapa !== elegida.id));
     document.querySelectorAll<SVGElement>('[data-mapa-ruta]').forEach((g) => g.classList.toggle('elegida', g.dataset.mapaRuta === elegida.id));
 
-    const todas = new Map(suyas.map((r) => [r.id, diasRuta(r, porRuta?.get(r.id) ?? [], a)]));
+    const todas = new Map(suyas.map((r) => [r.id, diasRuta(r, porRuta?.get(r.id) ?? [], a, avisos(r))]));
     const dias = todas.get(elegida.id)!;
     const mejor = mejorDia(dias);
     const n = dia ?? Math.max(0, mejor ? dias.indexOf(mejor) : 0);
     radio('dia', String(n)).checked = true;
     form.querySelectorAll('[data-dia-corto]').forEach((s, i) => (s.textContent = dias[i].corto));
+
+    pintarCarretera($('[data-carretera]'), trafico, elegida, traficoCargando);
+    for (const r of suyas) {
+      const x = hayCorte(avisos(r)) ? 'Hay un corte ahora' : hayOjo(avisos(r)) ? 'Ojo a la carretera' : '';
+      $(`[data-zona="${r.id}"] [data-zona-aviso]`).textContent = x;
+    }
 
     if (!porRuta) {
       const sinRed = !navigator.onLine;
@@ -184,7 +204,10 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
       return;
     }
     $('[data-titular]').textContent = titularRuta(dias);
-    $('[data-detalle]').textContent = mejor ? `${mejor.motivo}${mejor.orientativo ? ' Faltan días: míralo otra vez la víspera.' : ''}` : '';
+    // Si el mejor día no es hoy, la carretera no ha contado en la respuesta: se avisa aquí
+    const aviso = mejor === dias[0] ? undefined : (hayCorte(avisos(elegida)) ?? hayOjo(avisos(elegida)));
+    const carretera = aviso ? ` Ahora mismo, ${fraseAviso(aviso)} Compruébalo antes de salir.` : '';
+    $('[data-detalle]').textContent = mejor ? `${mejor.motivo}${mejor.orientativo ? ' Faltan días: míralo otra vez la víspera.' : ''}${carretera}` : carretera.trim();
     const sinRed = guardadaEl !== null || !navigator.onLine;
     $('[data-respuesta-hora]').textContent = sinRed ? offlineStatus(llegoEl, Date.now(), elegida.timezone) : `Previsión de ${theClock(new Intl.DateTimeFormat('es-ES', { timeZone: elegida.timezone, hour: '2-digit', minute: '2-digit' }).format(llegoEl).replace(/^0(\d)/, '$1'))}`;
     for (const r of suyas) {
@@ -213,6 +236,17 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
       console.error(err);
       falla = true;
     }
+    pintar();
+  }
+
+  async function cargarTrafico() {
+    traficoPedidoEl = Date.now();
+    try {
+      trafico = await pedirTrafico();
+    } catch (err) {
+      console.error(err); // lo que había vale hasta que sea viejo (avisosDe)
+    }
+    traficoCargando = false;
     pintar();
   }
 
@@ -253,12 +287,17 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
 
   pintar();
   cargar();
+  cargarTrafico();
   const repasar = () => {
     if (document.hidden) return;
+    if (Date.now() - traficoPedidoEl >= 5 * 60_000) cargarTrafico();
     if (Date.now() - pedidoEl >= (falla || guardadaEl !== null ? REINTENTO_MS : REFRESCO_MS)) cargar();
     else pintar();
   };
   setInterval(repasar, 60_000);
   document.addEventListener('visibilitychange', repasar);
-  addEventListener('online', cargar);
+  addEventListener('online', () => {
+    cargar();
+    cargarTrafico();
+  });
 </script>

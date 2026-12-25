@@ -16,6 +16,7 @@ import { savedAt } from './api.ts';
 import { sol } from './sol.ts';
 import { hourOf } from './time.ts';
 import { range } from './verdict.ts';
+import { fraseAviso, hayCorte, hayOjo, type Aviso } from './trafico.ts';
 import { CANARIAS, kmEntre, MADRID, WINDY, WINDY_SIN_AROME } from './zones.ts';
 
 export interface Punto {
@@ -239,8 +240,16 @@ export function motivo(horas: Horas): string {
   return xs.length ? `${xs.slice(0, 2).join('. ')}.` : 'Seco y sin rachas.';
 }
 
-/** Los DIAS días de una ruta. `ahora`: "YYYY-MM-DDTHH:MM" en la Península */
-export function diasRuta(ruta: Ruta, todas: Horas, ahoraPeninsula: string): DiaRuta[] {
+/** Lo que hace la carretera con la nota de hoy: un corte, «mala»; nieve o un corte dudoso, como mucho «regular» */
+export function conCarretera(nota: Nota, avisos: readonly Aviso[] | null | undefined): { nota: Nota; aviso: Aviso | undefined } {
+  const corte = hayCorte(avisos);
+  if (corte) return { nota: 'mala', aviso: corte };
+  const ojo = hayOjo(avisos);
+  return { nota: ojo && nota === 'buena' ? 'regular' : nota, aviso: ojo };
+}
+
+/** Los DIAS días de una ruta. `ahora`: "YYYY-MM-DDTHH:MM" en la Península; `avisos`, los de la carretera ahora (trafico.ts): solo cuentan para hoy */
+export function diasRuta(ruta: Ruta, todas: Horas, ahoraPeninsula: string, avisos?: readonly Aviso[] | null): DiaRuta[] {
   const ahora = horaEn(ruta, ahoraPeninsula);
   const out: DiaRuta[] = [];
   let dia = ahora.slice(0, 10);
@@ -266,15 +275,16 @@ export function diasRuta(ruta: Ruta, todas: Horas, ahoraPeninsula: string): DiaR
     }
     const bueno = masLargo(horas, (h) => notaHora(h) === 'buena');
     const regular = masLargo(horas, (h) => notaHora(h) !== 'mala');
-    const nota: Nota = dura(bueno) >= MINIMO_H ? 'buena' : dura(regular) >= MINIMO_H ? 'regular' : 'mala';
-    const rato = nota === 'buena' ? bueno : nota === 'regular' ? regular : null;
+    const tiempo: Nota = dura(bueno) >= MINIMO_H ? 'buena' : dura(regular) >= MINIMO_H ? 'regular' : 'mala';
+    const { nota, aviso } = n === 0 ? conCarretera(tiempo, avisos) : { nota: tiempo, aviso: undefined };
+    const rato = nota === 'mala' ? null : tiempo === 'buena' ? bueno : regular;
     const temps = horas.flatMap((h) => [h.tempC, h.tempMax ?? null]).filter((t): t is number => t !== null);
     out.push({
       ...base,
       nota,
       rato,
-      respuesta: rato ? `De ${rato.desde} a ${rato.hasta} h` : 'No es buen día',
-      motivo: motivo(horas),
+      respuesta: rato ? `De ${rato.desde} a ${rato.hasta} h` : aviso?.nivel === 'corte' ? 'Carretera cortada' : 'No es buen día',
+      motivo: [aviso && fraseAviso(aviso), motivo(horas)].filter(Boolean).join(' '),
       temperaturas: temps.length ? `De ${Math.round(Math.min(...temps)) || 0}° a ${Math.round(Math.max(...temps)) || 0}°` : null,
     });
   }
@@ -301,12 +311,14 @@ export function titularRuta(dias: DiaRuta[]): string {
   return `${m.nombre}, ${m.respuesta.charAt(0).toLowerCase()}${m.respuesta.slice(1)}`;
 }
 
-/** La ruta con el mejor día de `rutas` (a igualdad, la primera): para quien aún no ha elegido */
-export function mejorRuta(rutas: readonly Ruta[], porRuta: PorRuta, ahora: string): Ruta {
+/** La ruta con el mejor día de `rutas` (a igualdad, la primera): para quien aún no ha elegido. Las que ahora tienen un corte, solo si lo tienen todas */
+export function mejorRuta(todas: readonly Ruta[], porRuta: PorRuta, ahora: string, avisos: (r: Ruta) => readonly Aviso[] | null = () => null): Ruta {
+  const abiertas = todas.filter((r) => !hayCorte(avisos(r)));
+  const rutas = abiertas.length ? abiertas : todas;
   let mejor = rutas[0];
   let dia: DiaRuta | null = null;
   for (const r of rutas) {
-    const d = mejorDia(diasRuta(r, porRuta.get(r.id) ?? [], ahora));
+    const d = mejorDia(diasRuta(r, porRuta.get(r.id) ?? [], ahora, avisos(r)));
     if (d && gana(d, dia)) [mejor, dia] = [r, d];
   }
   return mejor;
