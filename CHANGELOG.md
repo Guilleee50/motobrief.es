@@ -11,7 +11,7 @@ Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se
 
 - **Tráfico**, herramienta nueva: cortes, accidentes, retenciones, nieve y obras de ahora en tu ida y vuelta, con los avisos de la DGT y, en Cataluña, de Trànsit. Dice por qué carreteras miramos y, si se sabe, si te pilla a la ida o a la vuelta.
 - Con tu trayecto puesto, la portada dice lo más importante. Sin trayecto, mira alrededor de tu ciudad.
-- Lo que lleva más de un mes sale con su fecha, pero no como si fuera de hoy: algunos avisos se quedan viejos.
+- Lo que lleva más de un mes (o un día, si es un accidente) sale con su fecha, pero no como si fuera de hoy: algunos avisos se quedan viejos.
 - Tu trayecto no sale del navegador: pedimos los avisos de la provincia y él escoge los tuyos.
 - No dice minutos de atasco, ni las calles, ni el País Vasco: no hay datos abiertos que sirvan para toda España.
 

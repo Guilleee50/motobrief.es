@@ -122,7 +122,8 @@ const volver = '/trayecto?volver=/trafico';
     const titular = titularTrafico(t, ahora);
     poner('[data-titular]', titular.texto);
     poner('[data-detalle]', sinCorte(titular.detalle));
-    const hora = new Intl.DateTimeFormat('es-ES', { timeZone: salida.timezone, hour: '2-digit', minute: '2-digit' }).format(t.el).replace(/^0(\d)/, '$1');
+    // Sin nadie que avise (País Vasco), no hay hora
+    const hora = t.fuentes.length ? new Intl.DateTimeFormat('es-ES', { timeZone: salida.timezone, hour: '2-digit', minute: '2-digit' }).format(t.el).replace(/^0(\d)/, '$1') : '';
     poner('[data-hora]', t.fuentes.length ? `${navigator.onLine ? '' : 'Sin conexión · '}Avisos de ${theClock(hora)}` : '');
     poner(
       '[data-por]',
@@ -144,19 +145,20 @@ const volver = '/trayecto?volver=/trafico';
       const d = el('details', 'ru-obras');
       d.open = abiertas;
       const soloObras = resto.every((a) => a.nivel === 'obras');
-      d.append(el('summary', '', `${soloObras ? 'Obras' : 'Obras y avisos de hace más de un mes'} (${resto.length})`), lista(resto, ahora));
+      d.append(el('summary', '', `${soloObras ? 'Obras' : 'Obras y avisos antiguos'} (${resto.length})`), lista(resto, ahora));
       partes.push(d);
     }
     if (t.fuentes.length) partes.push(enlaces(t.fuentes));
+    if (t.paisVasco) {
+      const p = el('p', 'ru-aviso-datos', `Los${t.fuentes.length ? ' de la parte' : ''} del País Vasco los da el Gobierno Vasco en `);
+      const a = el('a', 'int-enlace', 'Trafikoa');
+      a.href = 'https://www.trafikoa.euskadi.eus/';
+      a.rel = 'noopener';
+      p.append(a, '.');
+      partes.push(p);
+    }
     caja.replaceChildren(...partes);
-    poner(
-      '[data-nota]',
-      [
-        t.faltan.length ? `Ahora faltan los avisos de ${enumerar(t.faltan.map((f) => NOMBRE_FUENTE[f]))}: puede haber más.` : '',
-        t.paisVasco && t.fuentes.length ? 'De la parte del País Vasco no tenemos avisos.' : '',
-        t.paisVasco && !t.fuentes.length ? 'Los avisos del País Vasco los da el Gobierno Vasco, en trafikoa.eus.' : '',
-      ].filter(Boolean).join(' '),
-    );
+    poner('[data-nota]', t.faltan.length ? `Ahora faltan los avisos de ${enumerar(t.faltan.map((f) => NOMBRE_FUENTE[f]))}: puede haber más.` : '');
   }
 
   async function cargar() {

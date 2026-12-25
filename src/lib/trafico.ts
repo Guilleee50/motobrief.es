@@ -205,11 +205,12 @@ export const nombreViaje = (v: Viaje | null): string => (v ? VIAJE[v] : '');
 /**
  * Lo que lleva así más de un mes: quien va por ahí ya lo sabe, o el aviso se ha quedado viejo (el 2026-12-26 la DGT daba
  * por cortada en un sentido la A-381, una autovía, desde febrero y sin tocarlo). Se enseña con su fecha, sin gritarlo.
+ * Un accidente o una retención, con un día basta: había uno de hacía cuatro semanas.
  */
-const ANTIGUO_MS = 30 * 24 * 60 * 60_000;
-export const esAntiguo = (a: Aviso, ahora: number): boolean => a.desde !== null && ahora - Date.parse(a.desde) > ANTIGUO_MS;
+const DIA_MS = 24 * 60 * 60_000;
+export const esAntiguo = (a: Aviso, ahora: number): boolean => a.desde !== null && ahora - Date.parse(a.desde) > (/accidente|retenciones/i.test(a.texto) ? 1 : 30) * DIA_MS;
 
-/** Lo que importa (primero lo reciente) y lo demás, que va plegado: obras y pegas de hace más de un mes */
+/** Lo que importa (primero lo reciente) y lo demás, que va plegado: obras y pegas antiguas */
 export function reparte(avisos: readonly AvisoTrayecto[], ahora: number): { importantes: AvisoTrayecto[]; resto: AvisoTrayecto[] } {
   const viejo = (a: AvisoTrayecto) => esAntiguo(a, ahora);
   const aparte = (a: AvisoTrayecto) => a.nivel === 'obras' || (a.nivel === 'pega' && viejo(a));
@@ -226,6 +227,9 @@ export function titularTrafico(t: TraficoTrayecto, ahora: number): { texto: stri
   const { importantes, resto } = reparte(t.avisos, ahora);
   const peor = importantes[0];
   if (!peor) {
+    // Falta una parte: «Sin avisos» se entendería como que se sabe de todo el camino
+    const falta = [t.paisVasco && 'el País Vasco', ...t.faltan.map((f) => NOMBRE_FUENTE[f])].filter(Boolean).join(' ni ');
+    if (falta) return { texto: 'Faltan datos', detalle: `Ningún corte, accidente ni nieve en lo que sabemos, pero no tenemos avisos de ${falta}.` };
     if (!resto.length) return { texto: 'Sin avisos', detalle: '' };
     return { texto: resto.every((a) => a.nivel === 'obras') ? 'Solo obras' : 'Nada nuevo', detalle: 'Ningún corte, accidente ni nieve en los avisos de ahora.' };
   }

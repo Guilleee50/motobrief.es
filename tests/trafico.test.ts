@@ -261,7 +261,7 @@ test('una ciudad, el País Vasco y por mar', () => {
   assert.deepEqual([de('madrid', 'madrid').avisos.length, de('madrid', 'madrid').vias], [1, []]);
   assert.equal(de('sevilla', 'sevilla').avisos.length, 0);
   assert.equal(titularTrafico(de('bilbao', 'getxo'), AHORA).texto, 'Sin datos aquí', 'nunca «Sin avisos» donde no los hay');
-  assert.deepEqual([de('santander', 'bilbao').paisVasco, titularTrafico(de('santander', 'bilbao'), AHORA).texto], [true, 'Sin avisos']);
+  assert.deepEqual([de('santander', 'bilbao').paisVasco, titularTrafico(de('santander', 'bilbao'), AHORA).texto], [true, 'Faltan datos'], 'de media ruta no se sabe');
   assert.ok(de('ceuta', 'algeciras').mar);
   assert.equal(r.size, new Set(ZONES.map((z) => z.prov)).size, 'todas las provincias con ciudades');
 });
@@ -276,6 +276,10 @@ test('titular: lo reciente antes que lo de hace meses, que no se da por cortado'
   assert.deepEqual(de(a(viejo), a({ nivel: 'ojo', via: 'A-4', texto: 'Quitanieves trabajando' })), { texto: 'Quitanieves en la A-4', detalle: 'Quitanieves trabajando. Y otro aviso por el camino.' });
   assert.equal(de(a({ nivel: 'obras', texto: 'Obras' })).texto, 'Solo obras');
   assert.equal(de(a({ ...viejo, nivel: 'pega', texto: 'Firme en mal estado' })).texto, 'Nada nuevo');
+  const accidente = { nivel: 'pega' as const, texto: 'Accidente', via: 'A-4' };
+  assert.equal(de(a({ ...accidente, desde: '2026-12-25T20:00:00+01:00' })).texto, 'Accidente en la A-4');
+  assert.equal(de(a({ ...accidente, desde: '2026-11-27T20:00:00+01:00' })).texto, 'Nada nuevo', 'un accidente de hace un mes');
+  assert.equal(titularTrafico({ ...t(), faltan: ['sct'] }, AHORA).texto, 'Faltan datos');
   assert.equal(de().texto, 'Sin avisos');
   assert.deepEqual(reparte([a({ ...viejo, nivel: 'pega' }), a({ desde: null })], AHORA), { importantes: [a({ desde: null })], resto: [a({ ...viejo, nivel: 'pega' })] });
 });
