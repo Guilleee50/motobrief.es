@@ -7,7 +7,7 @@ import { DEFAULT_ZONE, horarioDe, zoneById, type Zone } from '../lib/zones';
 import { disfraz, escena, momento, type Cartel, type Escena } from '../lib/escena';
 import { fechaDeHoy } from '../lib/navidad';
 import { offlineStatus } from '../lib/offline';
-import { conHora, fechaPortada, filasPortada, textoTrayecto, zonasNecesarias, type PorZona } from '../lib/portada';
+import { conHora, fechaPortada, filasPortada, partirMedidas, textoTrayecto, zonasNecesarias, type PorZona } from '../lib/portada';
 import { sol } from '../lib/sol';
 import { elegirCiudad, elegirTrayecto } from '../lib/manda';
 import { paisajeDe } from '../lib/zone-choice';
@@ -115,6 +115,19 @@ export function iniciarPortada(): void {
   function poner(el: HTMLElement, texto: string) {
     if (el.textContent !== texto || el.querySelector('.hueco')) el.textContent = texto;
   }
+  /** Como poner(), con cada número y su unidad en un <span>: en el móvil no se separan (portada.css) */
+  function ponerFila(el: HTMLElement, texto: string) {
+    if (el.textContent === texto && !el.querySelector('.hueco')) return;
+    el.replaceChildren(
+      ...partirMedidas(texto).map(({ texto: t, medida }) => {
+        if (!medida) return t;
+        const s = document.createElement('span');
+        s.className = 'medida';
+        s.textContent = t;
+        return s;
+      }),
+    );
+  }
   function ponerDibujo(img: HTMLImageElement, src: string) {
     if (img.getAttribute('src') !== src) img.src = src;
     img.hidden = false;
@@ -130,12 +143,13 @@ export function iniciarPortada(): void {
     if (!c) {
       img.hidden = true;
       hueco(estado);
-      temperatura.textContent = '';
+      temperatura.hidden = true;
       return;
     }
     ponerDibujo(img, TIEMPO[c.dibujo]);
     poner(estado, c.estado);
-    poner(temperatura, c.temperatura ? `, ${c.temperatura}` : '');
+    temperatura.hidden = !c.temperatura;
+    poner($('[data-cartel-grados]', temperatura), c.temperatura ?? '');
   }
 
   function pintar() {
@@ -181,7 +195,7 @@ export function iniciarPortada(): void {
         hueco($('[data-fila-texto]', el));
         continue;
       }
-      poner($('[data-fila-texto]', el), f.texto);
+      ponerFila($('[data-fila-texto]', el), f.texto);
       poner($('[data-fila-detalle]', el), f.detalle);
       $<HTMLAnchorElement>('a', el).href = f.ruta;
     }

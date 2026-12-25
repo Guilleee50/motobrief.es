@@ -274,6 +274,14 @@ export function filasPortada(c: {
   return filas;
 }
 
+/** Parte un texto para que «72 km/h», «-4 °C» o «12 h» no queden en dos líneas */
+export function partirMedidas(texto: string): { texto: string; medida: boolean }[] {
+  return texto
+    .split(/(-?\d+\s(?:km\/h|°C|h)(?![\p{L}\d]))/u)
+    .map((t, i) => ({ texto: t, medida: i % 2 === 1 }))
+    .filter((t) => t.texto !== '');
+}
+
 /** Para probar otra hora del día en la vista previa: ?hora=HH:MM (mismo día) */
 export function conHora(ahora: string, search: string): string {
   const h = new URLSearchParams(search).get('hora');
