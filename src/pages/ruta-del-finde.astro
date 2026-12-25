@@ -206,7 +206,7 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
     $('[data-titular]').textContent = titularRuta(dias);
     // Si el mejor día no es hoy, la carretera no ha contado en la respuesta: se avisa aquí
     const aviso = mejor === dias[0] ? undefined : (hayCorte(avisos(elegida)) ?? hayOjo(avisos(elegida)));
-    const carretera = aviso ? ` Ahora mismo, ${fraseAviso(aviso).replace(/\.$/, '')}: compruébalo antes de salir.` : '';
+    const carretera = aviso ? ` Ahora mismo, ${fraseAviso(aviso)} Compruébalo antes de salir.` : '';
     $('[data-detalle]').textContent = mejor ? `${mejor.motivo}${mejor.orientativo ? ' Faltan días: míralo otra vez la víspera.' : ''}${carretera}` : carretera.trim();
     const sinRed = guardadaEl !== null || !navigator.onLine;
     $('[data-respuesta-hora]').textContent = sinRed ? offlineStatus(llegoEl, Date.now(), elegida.timezone) : `Previsión de ${theClock(new Intl.DateTimeFormat('es-ES', { timeZone: elegida.timezone, hour: '2-digit', minute: '2-digit' }).format(llegoEl).replace(/^0(\d)/, '$1'))}`;
