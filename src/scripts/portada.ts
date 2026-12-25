@@ -3,7 +3,7 @@
 // (cargando, sin conexión, datos viejos, fuente caída). La lógica está en src/lib/escena.ts y
 // src/lib/portada.ts; los colores de antes de pintar, en public/portada.js.
 import { nowInZone } from '../lib/commute';
-import { DEFAULT_ZONE, horarioDe, type Zone } from '../lib/zones';
+import { DEFAULT_ZONE, horarioDe, zoneById, type Zone } from '../lib/zones';
 import { disfraz, escena, momento, type Cartel, type Escena } from '../lib/escena';
 import { fechaDeHoy } from '../lib/navidad';
 import { offlineStatus } from '../lib/offline';
@@ -22,15 +22,17 @@ function textoQuedada(ahora: string): string | null {
   return m ? `${titulo(m.q, ahora.slice(0, 10))} a las ${hora(m.q.salida)}` : null;
 }
 import { cargarPrevision, contextoGuardado, sensibilidadGuardada } from './hoy';
+import { claveTrayecto, pedirProvincia, titularTrafico, traficoTrayecto, type TraficoProvincia } from '../lib/trafico';
 
 const REFRESCO_MS = 15 * 60 * 1000;
 const REINTENTO_MS = 60 * 1000;
+const TRAFICO_MS = 5 * 60 * 1000;
 const VIEJOS_MS = 60 * 60 * 1000;
 /** En iPad y PC, el pollito asoma una vez, un momento después de cargar */
 const POLLITO_MS = 700;
 
 /** Filas que están siempre: mientras carga, con su hueco (las demás, según el día) */
-const SIEMPRE = ['lluvia', 'ida-y-vuelta', 'ropa', 'gasolina', 'ruta', 'quedadas'];
+const SIEMPRE = ['lluvia', 'ida-y-vuelta', 'trafico', 'ropa', 'gasolina', 'ruta', 'quedadas'];
 
 export function iniciarPortada(): void {
   const html = document.documentElement;
@@ -74,6 +76,25 @@ export function iniciarPortada(): void {
       falla = true;
     }
     pintar();
+  }
+
+  // Con trayecto, su tráfico: aparte, para que la previsión no lo espere
+  let trafico: TraficoProvincia | null = null;
+  let traficoPedidoEl = 0;
+  const puntas = trayecto && [zoneById(trayecto.salida)!, zoneById(trayecto.llegada)!];
+  async function cargarTrafico() {
+    if (!puntas) return;
+    traficoPedidoEl = Date.now();
+    try {
+      trafico = await pedirProvincia(claveTrayecto(puntas[0], puntas[1]).prov);
+      if (porZona || falla) pintar();
+    } catch (err) {
+      console.error(err); // sin él, la fila hace la pregunta
+    }
+  }
+  function textoTrafico(): string | null {
+    const t = puntas && traficoTrayecto(trafico, puntas[0], puntas[1], Date.now());
+    return t ? titularTrafico(t, Date.now()).texto : null;
   }
 
   const ajustarHoja = iniciarHoja();
@@ -148,7 +169,7 @@ export function iniciarPortada(): void {
     pintarCartel('hoy', e?.hoy ?? null, cargando);
     pintarCartel('manana', e?.manana ?? null, cargando);
 
-    const filas = cargando ? [] : filasPortada({ ahora: a, ahoraTrayecto: ahoraTrayecto(), porZona, zona, trayecto, frio, quedada: textoQuedada(ahoraQuedadas()) });
+    const filas = cargando ? [] : filasPortada({ ahora: a, ahoraTrayecto: ahoraTrayecto(), porZona, zona, trayecto, frio, quedada: textoQuedada(ahoraQuedadas()), trafico: textoTrafico() });
     for (const el of $$('[data-fila]')) {
       const f = filas.find((x) => x.id === el.dataset.fila);
       el.hidden = !f && !(cargando && SIEMPRE.includes(el.dataset.fila!));
@@ -252,9 +273,11 @@ export function iniciarPortada(): void {
   pintarZona();
   pintar();
   cargar();
+  cargarTrafico();
   const repasar = () => {
     if (document.hidden) return;
     const espera = falla || guardadaEl !== null || !porZona?.has(zona.id) ? REINTENTO_MS : REFRESCO_MS;
+    if (Date.now() - traficoPedidoEl >= TRAFICO_MS) cargarTrafico();
     if (Date.now() - pedidoEl >= espera) cargar();
     else pintar();
   };

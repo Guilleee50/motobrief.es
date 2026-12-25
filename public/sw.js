@@ -1,6 +1,6 @@
-// Service worker de diademoto: la portada, la lluvia, Ida y vuelta, Qué me pongo, Ruta del finde, Gasolineras, Quedadas y la última previsión, también sin conexión.
+// Service worker de diademoto: la portada, la lluvia, Ida y vuelta, Tráfico, Qué me pongo, Ruta del finde, Gasolineras, Quedadas y la última previsión, también sin conexión.
 //
-// - Páginas de SHELLS (la portada /, la lluvia, Ida y vuelta, Qué me pongo, Ruta del finde, Gasolineras y Quedadas, cada una aparte) y previsión
+// - Páginas de SHELLS (la portada /, la lluvia, Ida y vuelta, Tráfico, Qué me pongo, Ruta del finde, Gasolineras y Quedadas, cada una aparte) y previsión
 //   (/api/lluvia y /api/lluvia/<zona>, cada una aparte): primero la red. Si no hay conexión,
 //   falla o tarda más de NETWORK_TIMEOUT_MS, lo último guardado. Con red, se guarda lo nuevo.
 //   /lluvia enseña la última zona elegida (ver src/lib/zones.ts), así que funciona sin conexión
@@ -22,10 +22,10 @@
 // caché anterior. La 0.22.0 no la cambia: la portada nueva sustituye a la guardada al llegar entera
 const CACHE = 'motobrief-2';
 const SHELL = '/';
-const SHELLS = [SHELL, '/lluvia', '/ida-y-vuelta', '/que-me-pongo', '/ruta-del-finde', '/gasolineras', '/quedadas'];
+const SHELLS = [SHELL, '/lluvia', '/ida-y-vuelta', '/trafico', '/que-me-pongo', '/ruta-del-finde', '/gasolineras', '/quedadas'];
 const API = '/api/lluvia';
-/** La previsión de Barcelona (API) y la de cada zona (API/<zona>), la de Ruta del finde (/api/rutas y /api/rutas/<zona>), los avisos de la carretera (/api/trafico/rutas), los precios de cada provincia (/api/gasolineras/<NN>) y los caminos entre sus ciudades (/caminos/<NN>.json) */
-const API_RE = /^\/api\/(lluvia(\/[a-z-]+)?|rutas(\/[a-z]+)?|trafico\/rutas|gasolineras(\/\d\d)?)$|^\/caminos\/\d\d\.json$/;
+/** La previsión de Barcelona (API) y la de cada zona (API/<zona>), la de Ruta del finde (/api/rutas y /api/rutas/<zona>), los avisos de la carretera (/api/trafico/rutas y /api/trafico/<NN>), los precios de cada provincia (/api/gasolineras/<NN>) y los caminos entre sus ciudades (/caminos/<NN>.json) */
+const API_RE = /^\/api\/(lluvia(\/[a-z-]+)?|rutas(\/[a-z]+)?|trafico\/(rutas|\d\d)|gasolineras(\/\d\d)?)$|^\/caminos\/\d\d\.json$/;
 /** Mapas de Ruta del finde (src/assets/rutas): <ruta>-claro y <ruta>-oscuro, y los generales */
 const MAPA_RE = /^\/_astro\/[a-z-]+-(claro|oscuro)\.[\w-]+\.webp$/;
 const SAVED_HEADER = 'X-Motobrief-Guardada';

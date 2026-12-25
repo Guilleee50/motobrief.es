@@ -1,5 +1,8 @@
 /**
- * Estado de la carretera en las rutas (contenedor motobrief-trafico, desde la 0.50.0).
+ * Estado de la carretera en las rutas (0.50.0) y en los trayectos entre ciudades (0.51.0): contenedor motobrief-trafico.
+ *
+ * De los trayectos, /trafico/NN: todos los pares de ciudades que empiezan en esa provincia, con sus avisos. Así el
+ * servidor nunca sabe cuál es el tuyo: lo escoge el navegador (claveTrayecto en src/lib/trafico.ts).
  *
  * Cada 5 min descarga las incidencias de la DGT (toda España menos Cataluña y el País Vasco; DATEX II, 2,5 MB) y las del
  * Servei Català de Trànsit (Cataluña; GML, 100 KB), se queda con las que tocan una de las rutas de Ruta del finde y las
@@ -15,7 +18,8 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { gzipSync } from 'node:zlib';
-import { fuenteDe, NIVELES, VIEJO_MS, type Aviso, type Fuente, type Nivel, type Trafico } from '../src/lib/trafico.ts';
+import { CERCA_KM, fuenteDe, fuenteProv, NIVELES, VIEJO_MS, type Aviso, type CaminoTrafico, type Fuente, type Nivel, type Sentido, type Trafico, type TraficoProvincia } from '../src/lib/trafico.ts';
+import { ZONES } from '../src/lib/zones.ts';
 import { rutaPorId, type Ruta } from '../src/lib/rutas.ts';
 
 export const DGT = 'https://nap.dgt.es/datex2/v3/dgt/SituationPublication/datex2_v37.xml';
@@ -35,7 +39,7 @@ export interface Trozo {
   puntos: P[];
 }
 export interface Incidencia extends Aviso {
-  /** Uno, o el principio y el final del tramo */
+  /** Uno, o los dos extremos del tramo: en la DGT, primero donde acaba y luego donde empieza, en el sentido de la marcha */
   puntos: P[];
   municipios: string[];
   pks: number[];
@@ -94,6 +98,7 @@ export function leerRegistro(xml: string, ahora: number): Incidencia | null {
   else if (detalles.includes('damagedRoadSurface') || uno('nonWeatherRelatedRoadConditionType')) [nivel, texto] = ['pega', 'Firme en mal estado'];
   else if (detalles.includes('fog')) [nivel, texto] = ['pega', 'Niebla'];
   else if (detalles.includes('accident')) [nivel, texto] = ['pega', 'Accidente'];
+  else if (todos(xml, 'abnormalTrafficType').some((x) => /^(slow|queuing|stationary)/.test(x))) [nivel, texto] = ['pega', 'Retenciones'];
   else if (detalles.includes('roadworks')) [nivel, texto] = ['obras', g('laneClosures') ? 'Obras, con un carril cortado' : 'Obras'];
   else return null; // averías de un momento, carriles especiales, velocidades
   return {
@@ -137,6 +142,7 @@ export function leerSct(xml: string): { total: number; incidencias: Incidencia[]
     else if (/altern/i.test(junto)) [nivel, texto] = ['pega', `Paso alternativo ${porque}`];
     else if (/boira/i.test(junto)) [nivel, texto] = ['pega', 'Niebla'];
     else if (/accident/i.test(`${junto} ${tipo}`)) [nivel, texto] = ['pega', 'Accidente'];
+    else if (/retenci|circulació (intensa|lenta|aturada)/i.test(`${junto} ${tipo}`)) [nivel, texto] = ['pega', 'Retenciones'];
     else if (/despreniment|esllavissada/i.test(junto)) [nivel, texto] = ['pega', 'Desprendimientos'];
     else if (/inund|aigua a la/i.test(junto)) [nivel, texto] = ['pega', 'Agua en la calzada'];
     else if (obras) [nivel, texto] = ['obras', 'Obras'];
@@ -197,32 +203,122 @@ function juntaSentidos(xs: Tramo[]): Tramo[] {
     const enfrente = x.texto.startsWith(UN_SENTIDO) && xs.some((y) => y.texto.startsWith(UN_SENTIDO) && y.sentido === -x.sentido && mismaVia(y.via) === mismaVia(x.via) && y.de < x.a + 0.1 && y.a > x.de - 0.1);
     if (!enfrente) return x;
     return /por obras$/.test(x.texto)
-      ? { ...x, nivel: 'ojo', texto: 'Obras con cortes en los dos sentidos, quizá a ratos' }
-      : { ...x, nivel: 'corte', texto: x.texto.replace(UN_SENTIDO, 'Cortada') };
+      ? { ...x, sentido: 0, nivel: 'ojo', texto: 'Obras con cortes en los dos sentidos, quizá a ratos' }
+      : { ...x, sentido: 0, nivel: 'corte', texto: x.texto.replace(UN_SENTIDO, 'Cortada') };
   });
 }
 
-/** Los de una ruta, juntando los que se repiten en el mismo sitio (la DGT parte una obra en varias), y lo peor primero */
-export function avisosRuta(incidencias: readonly Incidencia[], trozos: readonly Trozo[]): Aviso[] {
-  const suyas = incidencias.filter((i) => trozos.some((t) => enTrozo(i, t))).map((i): Tramo => ({ ...i, de: Math.min(...i.pks), a: Math.max(...i.pks) }));
-  const juntas: (Tramo & { municipios: Set<string> })[] = [];
-  for (const i of juntaSentidos(suyas).sort((x, y) => x.de - y.de)) {
-    const otra = juntas.find((x) => x.nivel === i.nivel && x.texto === i.texto && mismaVia(x.via) === mismaVia(i.via) && (i.de <= x.a + 1 || !i.pks.length));
+type Hacia = Tramo & { rumbo: Sentido };
+/** Junta los que se repiten en el mismo sitio (la DGT parte una obra en varias), y lo peor primero */
+function agrupa(suyas: readonly Hacia[]): (Aviso & { rumbo: Sentido })[] {
+  const juntas: (Hacia & { sitios: Set<string> })[] = [];
+  for (const i of [...suyas].sort((x, y) => x.de - y.de)) {
+    const otra = juntas.find((x) => x.nivel === i.nivel && x.texto === i.texto && x.rumbo === i.rumbo && mismaVia(x.via) === mismaVia(i.via) && (i.de <= x.a + 1 || !i.pks.length));
     if (!otra) {
-      juntas.push({ ...i, municipios: new Set(i.municipios) });
+      juntas.push({ ...i, sitios: new Set(i.municipios) });
       continue;
     }
     otra.a = Math.max(otra.a, i.a);
-    i.municipios.forEach((m) => otra.municipios.add(m));
+    i.municipios.forEach((m) => otra.sitios.add(m));
     if (i.desde && (!otra.desde || Date.parse(i.desde) < Date.parse(otra.desde))) otra.desde = i.desde;
   }
   return juntas
-    .map((x): Aviso => {
+    .map((x) => {
       const [de, a] = [Math.round(x.de), Math.round(x.a)];
       const donde = x.pks.length ? (de === a ? `km ${de}` : `km ${de} a ${a}`) : '';
-      return { nivel: x.nivel, via: x.via.replace(/(\d)[a-z]$/, '$1'), texto: x.texto, lugar: [[...x.municipios].sort().slice(0, 2).join(' y '), donde].filter(Boolean).join(', '), desde: x.desde };
+      return { nivel: x.nivel, via: x.via.replace(/(\d)[a-z]$/, '$1'), texto: x.texto, lugar: [[...x.sitios].sort().slice(0, 2).join(' y '), donde].filter(Boolean).join(', '), desde: x.desde, rumbo: x.rumbo };
     })
     .sort((x, y) => NIVELES.indexOf(x.nivel) - NIVELES.indexOf(y.nivel));
+}
+const conTramo = (i: Incidencia): Tramo => ({ ...i, de: Math.min(...i.pks), a: Math.max(...i.pks) });
+
+/** Los de una ruta. Se puede hacer en los dos sentidos: no se dice en cuál */
+export function avisosRuta(incidencias: readonly Incidencia[], trozos: readonly Trozo[]): Aviso[] {
+  const suyas = incidencias.filter((i) => trozos.some((t) => enTrozo(i, t))).map(conTramo);
+  return agrupa(juntaSentidos(suyas).map((i) => ({ ...i, rumbo: 0 }))).map(({ rumbo: _, ...a }) => a);
+}
+
+// ── ¿Está en el trayecto? ──
+
+/** Hacia dónde afecta, según el sentido del camino. Solo se sabe con los dos extremos: la DGT los da; Trànsit, no */
+export function rumbo(i: Pick<Incidencia, 'sentido' | 'puntos'>, t: Trozo): Sentido {
+  if (!i.sentido || i.puntos.length !== 2) return 0;
+  const [acaba, empieza] = i.puntos.map((p) => encaje(p, t.puntos).en);
+  return Math.abs(acaba - empieza) < 0.05 ? 0 : acaba > empieza ? 1 : -1;
+}
+/** Cortada en un sentido, sabiendo cuál: para quien va hacia allí, cortada (si son obras, quizá a ratos) */
+function enTuSentido(x: Hacia): Hacia {
+  if (!x.rumbo || !x.texto.startsWith(UN_SENTIDO)) return x;
+  return /por obras$/.test(x.texto) ? { ...x, nivel: 'ojo', texto: 'Cortada en tu sentido por obras, quizá a ratos' } : { ...x, nivel: 'corte', texto: x.texto.replace(UN_SENTIDO, 'Cortada en tu sentido') };
+}
+
+/** Las incidencias por carretera: con mil trayectos no se mira cada una contra todas */
+export function porVia(incidencias: readonly Incidencia[]): Map<string, Tramo[]> {
+  const res = new Map<string, Tramo[]>();
+  for (const i of incidencias) {
+    const k = mismaVia(i.via);
+    const xs = res.get(k);
+    if (xs) xs.push(conTramo(i));
+    else res.set(k, [conTramo(i)]);
+  }
+  return res;
+}
+export function avisosTrayecto(vias: ReadonlyMap<string, Tramo[]>, trozos: readonly Trozo[]) {
+  const suyas = new Map<Tramo, Sentido>();
+  for (const t of trozos) for (const i of vias.get(mismaVia(t.via)) ?? []) if (!suyas.has(i) && enTrozo(i, t)) suyas.set(i, rumbo(i, t));
+  // juntaSentidos deja sentido 0 en los cortados en los dos: su rumbo ya no cuenta
+  const lista = [...suyas];
+  return agrupa(juntaSentidos(lista.map(([i]) => i)).map((i, n) => enTuSentido({ ...i, rumbo: i.sentido ? lista[n][1] : 0 })));
+}
+/** Alrededor de una o dos ciudades (sin camino por carretera) */
+function avisosCerca(incidencias: readonly Incidencia[], centros: readonly P[]) {
+  const suyas = incidencias.filter((i) => centros.some((c) => i.puntos.some((p) => km(c, p) <= CERCA_KM))).map(conTramo);
+  return agrupa(juntaSentidos(suyas).map((i) => ({ ...i, rumbo: 0 })));
+}
+
+/** Lo que hay en carreteras-trayectos.json de cada par */
+export type Camino = { mar: 1 } | { km: number; v: string[]; f: Fuente[]; sin?: 1; t: [string, P[]][] };
+
+/** Todo lo de cada provincia: los pares que empiezan en ella y los alrededores de sus ciudades */
+export function resumenTrayectos(datos: Datos, caminos: Record<string, Camino>): Map<string, TraficoProvincia> {
+  const res = new Map<string, TraficoProvincia>();
+  const numeros = new Map<string, Map<string, number>>();
+  const todas = (['dgt', 'sct'] as const).map((f) => ({ f, incidencias: datos[f]?.incidencias ?? [], vias: porVia(datos[f]?.incidencias ?? []) }));
+  const zona = new Map(ZONES.map((z) => [z.id, z]));
+  const mete = (clave: string, c: Omit<CaminoTrafico, 'a'>, buscar: (x: (typeof todas)[number]) => ReturnType<typeof agrupa>) => {
+    const prov = zona.get(clave.split('_')[0])!.prov;
+    if (!res.has(prov)) {
+      res.set(prov, { fuentes: { dgt: datos.dgt?.el ?? null, sct: datos.sct?.el ?? null }, avisos: [], caminos: {} });
+      numeros.set(prov, new Map());
+    }
+    const [r, ns] = [res.get(prov)!, numeros.get(prov)!];
+    const suyos = todas.filter((x) => c.f.includes(x.f)).flatMap((x) => buscar(x).map(({ rumbo: sentido, ...a }) => ({ sentido, a: { ...a, fuente: x.f } })));
+    suyos.sort((x, y) => NIVELES.indexOf(x.a.nivel) - NIVELES.indexOf(y.a.nivel));
+    r.caminos[clave] = {
+      ...c,
+      a: suyos.map(({ sentido, a }) => {
+        const k = JSON.stringify(a);
+        if (!ns.has(k)) ns.set(k, r.avisos.push(a) - 1);
+        return [ns.get(k)!, sentido];
+      }),
+    };
+  };
+  const alrededor = (ids: string[]) => {
+    const zs = ids.map((id) => zona.get(id)!);
+    const f = [...new Set(zs.flatMap((z) => fuenteProv(z.prov) ?? []))];
+    return { f, sin: zs.some((z) => !fuenteProv(z.prov)), centros: zs.map((z): P => [z.lat, z.lon]) };
+  };
+  for (const z of ZONES) {
+    const { f, sin, centros } = alrededor([z.id]);
+    mete(`${z.id}_${z.id}`, { f, ...(sin ? { sin: 1 } : {}) }, (x) => avisosCerca(x.incidencias, centros));
+  }
+  for (const [clave, c] of Object.entries(caminos)) {
+    if ('mar' in c) {
+      const { f, centros } = alrededor(clave.split('_'));
+      mete(clave, { f, mar: 1 }, (x) => avisosCerca(x.incidencias, centros));
+    } else mete(clave, { v: c.v, f: c.f, ...(c.sin ? { sin: 1 } : {}) }, (x) => avisosTrayecto(x.vias, c.t.map(([via, puntos]) => ({ via, puntos }))));
+  }
+  return res;
 }
 
 // ── Descargar ──
@@ -252,8 +348,14 @@ export function resumen(datos: Datos, carreteras: Record<string, Trozo[]>): Traf
 
 if (import.meta.main) {
   const carreteras = JSON.parse(readFileSync(new URL('./carreteras-rutas.json', import.meta.url), 'utf8')) as Record<string, Trozo[]>;
+  const caminos = JSON.parse(readFileSync(new URL('./carreteras-trayectos.json', import.meta.url), 'utf8')) as Record<string, Camino>;
   const datos: Datos = { dgt: null, sct: null };
-  let cuerpo: { json: Buffer; gzip: Buffer } | null = null;
+  /** Lo que se contesta en cada dirección */
+  const cuerpos = new Map<string, { json: Buffer; gzip: Buffer }>();
+  const pon = (url: string, que: unknown) => {
+    const json = Buffer.from(JSON.stringify(que));
+    cuerpos.set(url, { json, gzip: gzipSync(json) });
+  };
   const arranque = Date.now();
   const cuentas: Record<Fuente, string> = { dgt: '', sct: '' };
   let espera: NodeJS.Timeout;
@@ -272,15 +374,17 @@ if (import.meta.main) {
       }),
     );
     if (datos.dgt || datos.sct) {
-      const json = Buffer.from(JSON.stringify(resumen(datos, carreteras)));
-      cuerpo = { json, gzip: gzipSync(json) };
+      pon('/trafico/rutas', resumen(datos, carreteras));
+      for (const [prov, r] of resumenTrayectos(datos, caminos)) pon(`/trafico/${prov}`, r);
     }
     espera = setTimeout(vuelta, CADA_MS);
   };
   const server = createServer((req, res) => {
-    if (req.method === 'GET' && req.url === '/trafico/rutas') {
+    if (req.method === 'GET' && /^\/trafico\/(rutas|\d\d)$/.test(req.url ?? '')) {
+      const cuerpo = cuerpos.get(req.url!);
       if (!cuerpo) {
-        res.writeHead(503);
+        // Al arrancar, aún nada; después, una provincia sin ciudades
+        res.writeHead(cuerpos.size ? 404 : 503);
         return res.end();
       }
       const zip = /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''));

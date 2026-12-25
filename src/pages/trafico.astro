@@ -1,0 +1,200 @@
+---
+// «Tráfico» (0.51.0): cortes, accidentes, nieve y obras en tu ida y vuelta o, sin trayecto, alrededor de tu ciudad.
+// La lógica, en src/lib/trafico.ts. Se piden los avisos de toda la provincia y el navegador escoge los de tu
+// trayecto: el servidor no sabe cuál es. Sin minutos de atasco: no hay datos abiertos de toda España.
+import '../styles/lluvia.css';
+import '../styles/ida-vuelta.css';
+import '../styles/rutas.css';
+import Interior from '../layouts/Interior.astro';
+import Icono from '../components/interfaz/Icono.astro';
+
+const volver = '/trayecto?volver=/trafico';
+---
+<Interior ciudad="trayecto"
+  title="Tráfico en tu trayecto en moto: cortes, accidentes y nieve — diademoto"
+  description="Cortes, accidentes, nieve y obras de ahora en la carretera de tu ida y vuelta, entre ciudades de toda España, con los avisos de la DGT y del Servei Català de Trànsit. Gratis y sin cuentas."
+>
+  <Fragment slot="cabecera">
+    <p class="int-antetitulo" data-antetitulo>Tráfico</p>
+    <h1 id="respuesta" data-titular class="int-titulo"><span class="hueco" aria-hidden="true"></span><span class="sr-only">Tráfico en tu trayecto</span></h1>
+  </Fragment>
+
+  <section class="ll-arriba" aria-labelledby="respuesta">
+    <p data-detalle class="ll-consejo empty:hidden" aria-live="polite"></p>
+    <noscript><p>Hace falta JavaScript para ver los avisos.</p></noscript>
+    <p data-hora class="ll-hora-prevision empty:hidden"></p>
+  </section>
+
+  <section aria-labelledby="avisos" class="ru-carretera">
+    <h2 id="avisos" class="ru-subtitulo" data-donde>En la carretera</h2>
+    <p data-por class="ru-aviso-datos empty:hidden"></p>
+    <div data-carretera><p class="int-gris">Mirando la carretera…</p></div>
+    <p data-nota class="ru-aviso-datos empty:hidden"></p>
+    <a href={volver} class="iv-cambiar"><Icono nombre="trayecto" tam={18} /><span data-ruta>Pon tu trayecto</span></a>
+  </section>
+
+  <a href="/ida-y-vuelta" class="ll-ida iv-lluvia">
+    <span class="int-icono c-ida"><Icono nombre="ida-y-vuelta" tam={24} trazo={2} /></span>
+    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span class="ll-ida-titulo">Ida y vuelta</span>
+      <span class="ll-ida-texto">¿Te mojas al ir o al volver?</span>
+    </span>
+  </a>
+
+  <Fragment slot="fuentes">
+    No todos los cortes salen en estos avisos, pueden cambiar y no incluyen las calles ni los minutos de atasco: que no salga nada no
+    garantiza que la carretera esté libre. Miramos el camino más rápido entre los centros de las dos ciudades; si vas por otro sitio, no lo vemos.
+    Cortes, accidentes, nieve y obras: <a href="https://nap.dgt.es/" rel="noopener">DGT</a> y, en Cataluña,
+    <a href="https://transit.gencat.cat/" rel="noopener">Servei Català de Trànsit</a> (Generalitat de Catalunya), resumidos por diademoto.
+    Caminos, © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>.
+  </Fragment>
+</Interior>
+
+<script>
+  import { nowInZone } from '../lib/commute';
+  import { momento } from '../lib/escena';
+  import { theClock } from '../lib/offline';
+  import { conHora, enumerar, rutaTrayecto } from '../lib/portada';
+  import { el, sinCorte } from '../lib/render';
+  import { sol } from '../lib/sol';
+  import { CERCA_KM, claveTrayecto, fuenteProv, NOMBRE_FUENTE, pedirProvincia, reparte, titularTrafico, traficoTrayecto, type Fuente, type TraficoProvincia } from '../lib/trafico';
+  import { paisajeDe } from '../lib/zone-choice';
+  import { zoneById } from '../lib/zones';
+  import { lista, WEB } from '../scripts/carretera';
+  import { contextoGuardado } from '../scripts/hoy';
+
+  const REFRESCO_MS = 5 * 60 * 1000;
+  const REINTENTO_MS = 60 * 1000;
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const { trayecto, zonaLluvia } = contextoGuardado();
+  const salida = (trayecto && zoneById(trayecto.salida)) || zonaLluvia;
+  const llegada = (trayecto && zoneById(trayecto.llegada)) || salida;
+  const { prov } = claveTrayecto(salida, llegada);
+
+  let datos: TraficoProvincia | null = null;
+  let cargando = true;
+  let falla = false;
+  let pedidoEl = 0;
+
+  function pintarCielo() {
+    const a = conHora(nowInZone(salida.timezone), location.search);
+    document.documentElement.dataset.paisaje = paisajeDe(salida);
+    document.documentElement.dataset.escena = momento(a.slice(11, 16), sol(a.slice(0, 10), salida));
+    const barra = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (barra) barra.content = getComputedStyle(document.documentElement).getPropertyValue('--cielo-arriba').trim();
+  }
+  const poner = (sel: string, texto: string) => {
+    const x = $(sel);
+    if (x.textContent !== texto) x.textContent = texto;
+  };
+  function enlaces(fuentes: readonly Fuente[]) {
+    const p = el('p', 'ru-aviso-datos', 'Compruébalo en la web de ');
+    fuentes.forEach((f, i) => {
+      const a = el('a', 'int-enlace', NOMBRE_FUENTE[f]);
+      a.href = WEB[f];
+      a.rel = 'noopener';
+      p.append(i ? ' y de ' : '', a);
+    });
+    p.append('.');
+    return p;
+  }
+
+  function pintar() {
+    pintarCielo();
+    if (cargando && !datos) return;
+    const ahora = Date.now();
+    const t = traficoTrayecto(datos, salida, llegada, ahora);
+    const caja = $('[data-carretera]');
+    if (!t) {
+      const sinRed = !navigator.onLine;
+      poner('[data-titular]', sinRed ? 'Sin conexión' : 'Sin datos');
+      poner('[data-detalle]', '');
+      poner('[data-hora]', '');
+      poner('[data-por]', '');
+      poner('[data-nota]', '');
+      const suyas = [...new Set([salida, llegada].flatMap((z) => fuenteProv(z.prov) ?? []))];
+      caja.replaceChildren(
+        el('p', 'int-gris', sinRed ? 'No enseñamos avisos viejos como si fueran de ahora. Se cargan solos al volver la cobertura.' : 'Ahora no tenemos avisos recientes. Lo volvemos a probar en un minuto.'),
+        ...(sinRed || !suyas.length ? [] : [enlaces(suyas)]),
+      );
+      return;
+    }
+    const titular = titularTrafico(t, ahora);
+    poner('[data-titular]', titular.texto);
+    poner('[data-detalle]', sinCorte(titular.detalle));
+    // Sin nadie que avise (País Vasco), no hay hora
+    const hora = t.fuentes.length ? new Intl.DateTimeFormat('es-ES', { timeZone: salida.timezone, hour: '2-digit', minute: '2-digit' }).format(t.el).replace(/^0(\d)/, '$1') : '';
+    poner('[data-hora]', t.fuentes.length ? `${navigator.onLine ? '' : 'Sin conexión · '}Avisos de ${theClock(hora)}` : '');
+    poner(
+      '[data-por]',
+      !t.fuentes.length
+        ? ''
+        : t.vias.length
+        ? `Mirando por la ${enumerar(t.vias)}. Si vas por otra carretera, estos avisos no son los tuyos.`
+        : t.mar
+          ? `Se va por mar: miramos a ${CERCA_KM} km o menos de ${salida.name} y de ${llegada.name}.`
+          : salida === llegada
+            ? `A ${CERCA_KM} km o menos del centro de ${salida.name}. ${trayecto ? 'Las calles no salen en estos avisos.' : 'Pon tu trayecto y miramos tu camino.'}`
+            : '',
+    );
+    const { importantes, resto } = reparte(t.avisos, ahora);
+    const abiertas = caja.querySelector('details')?.open ?? false;
+    const partes: HTMLElement[] = [];
+    const quien = enumerar(t.fuentes.map((f) => NOMBRE_FUENTE[f]));
+    if (importantes.length) partes.push(lista(importantes, ahora));
+    else if (t.fuentes.length) partes.push(el('p', 'ru-aviso-texto', `Sin cortes, accidentes ni nieve en los avisos de ${quien}.`));
+    if (resto.length) {
+      const d = el('details', 'ru-obras');
+      d.open = abiertas;
+      const soloObras = resto.every((a) => a.nivel === 'obras');
+      d.append(el('summary', '', `${soloObras ? 'Obras' : 'Obras y avisos antiguos'} (${resto.length})`), lista(resto, ahora));
+      partes.push(d);
+    }
+    if (t.fuentes.length) partes.push(enlaces(t.fuentes));
+    if (t.paisVasco) {
+      const p = el('p', 'ru-aviso-datos', `Los${t.fuentes.length ? ' de la parte' : ''} del País Vasco los da el Gobierno Vasco en `);
+      const a = el('a', 'int-enlace', 'Trafikoa');
+      a.href = 'https://www.trafikoa.euskadi.eus/';
+      a.rel = 'noopener';
+      p.append(a, '.');
+      partes.push(p);
+    }
+    caja.replaceChildren(...partes);
+    poner('[data-nota]', t.faltan.length ? `Ahora faltan los avisos de ${enumerar(t.faltan.map((f) => NOMBRE_FUENTE[f]))}: puede haber más.` : '');
+  }
+
+  async function cargar() {
+    pedidoEl = Date.now();
+    try {
+      datos = await pedirProvincia(prov);
+      falla = false;
+    } catch (err) {
+      console.error(err); // lo que había vale hasta que sea viejo (traficoTrayecto)
+      falla = true;
+    }
+    cargando = false;
+    pintar();
+  }
+
+  if (trayecto) {
+    const ruta = rutaTrayecto(trayecto);
+    // La letra de la cabecera no tiene la flecha
+    $('[data-antetitulo]').textContent = `Tráfico · ${ruta.replace(' → ', ' a ')}`;
+    $('[data-ruta]').textContent = `${ruta} · Cambiar trayecto`;
+    $('[data-donde]').textContent = salida === llegada ? `Alrededor de ${salida.name}` : 'En tu camino';
+  } else {
+    $('[data-antetitulo]').textContent = `Tráfico · ${salida.name}`;
+    $('[data-donde]').textContent = `Alrededor de ${salida.name}`;
+  }
+  pintar();
+  cargar();
+  const repasar = () => {
+    if (document.hidden) return;
+    if (Date.now() - pedidoEl >= (falla ? REINTENTO_MS : REFRESCO_MS)) cargar();
+    else pintar();
+  };
+  setInterval(repasar, 60_000);
+  document.addEventListener('visibilitychange', repasar);
+  addEventListener('online', cargar);
+  addEventListener('offline', pintar);
+</script>

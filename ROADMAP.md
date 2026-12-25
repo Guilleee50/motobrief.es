@@ -15,6 +15,7 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 - **Diseño nuevo**: Un paisaje que cambia con la hora y la lluvia, en todas las páginas. La portada dice de un vistazo si hoy y mañana toca lluvia, en tu zona o en tu trayecto, con las herramientas debajo.
 - **[Ida y vuelta](/ida-y-vuelta)**: ¿Te mojas en el trayecto de ida o en el de vuelta?, entre dos ciudades de toda España.
 - **[Qué me pongo hoy](/que-me-pongo)**: Chaqueta, guantes, pantalón y traje de agua según la temperatura, la lluvia y el viento de tu trayecto, y qué cambia a la vuelta.
+- **[Tráfico](/trafico)**: Cortes, accidentes, nieve y obras de ahora en tu ida y vuelta, entre ciudades de toda España, con los avisos de la DGT y de Trànsit.
 - **[Ruta del finde](/ruta-del-finde)**: Qué día y a qué horas salir por 19 rutas de curvas de toda España, hoy y los cuatro días siguientes, con lluvia, hielo, viento y puesta de sol, en un mapa, y los cortes, la nieve y las obras que hay ahora.
 - **[Quedadas](/quedadas)**: Comparte una ruta del finde con día y hora en un enlace: cada uno ve la previsión de esa ruta a esas horas y la de su camino hasta allí. Si cambiáis de plan, se cambia y lo ven todos. Los probadores pueden pedir que les avise la víspera, si cambia o se cancela y si empeora el tiempo.
 - **[Gasolineras](/gasolineras)**: La más barata abierta ahora cerca de ti (con los minutos por carretera), en tu trayecto, en tu ciudad o en una ruta del finde, con los precios oficiales del Ministerio, en toda España.
@@ -25,7 +26,6 @@ Objetivo: Herramientas gratuitas para decidir si sales hoy en moto, y cómo. Sin
 ## En marcha
 
 - **Nuevo nombre: diademoto**: diademoto.com ya es la web, con un nombre que da para más que la lluvia. motobrief.es sigue funcionando con un aviso para traerte tus ajustes; pronto solo llevará aquí.
-- **Tráfico en tu trayecto**: Cortes, accidentes, nieve y obras en tu ida y vuelta, con los avisos de la DGT y de Trànsit. En las rutas ya está.
 - **Mantenimiento** (probadores): Qué le toca a tu moto y cuándo: ITV, aceite, presión, cadena y tus propias tareas, por kilómetros o por fecha, con avisos en el móvil, los datos de tu moto y guías cortas.
 
 ## Siguiente
