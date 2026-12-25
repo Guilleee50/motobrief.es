@@ -98,3 +98,16 @@ body.interior { --ru-regular: #a86400; --ru-mala: #b3261e; }
   .ru-dos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
   .ru-dos:has(> [hidden]) { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* «La carretera ahora» (0.50.0): scripts/carretera.ts */
+.ru-subtitulo { margin: 0; font-size: 18px; font-weight: 600; }
+.ru-carretera, .ru-carretera > [data-carretera] { display: flex; flex-direction: column; gap: 10px; }
+.ru-avisos { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ru-aviso { padding: 2px 0 2px 12px; border-left: 4px solid var(--color-raya); }
+.ru-aviso[data-nivel='corte'] { border-left: 4px dotted var(--ru-mala); }
+.ru-aviso[data-nivel='ojo'], .ru-aviso[data-nivel='pega'] { border-left: 4px dashed var(--ru-regular); }
+.ru-aviso-texto { font-size: 16px; font-weight: 500; }
+.ru-aviso-datos { font-size: 15px; color: var(--color-gris); }
+.ru-obras summary { min-height: 44px; display: flex; align-items: center; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.ru-zona-aviso { display: block; font-size: 14px; font-weight: 500; color: var(--color-gris); }
+.ru-zona-aviso:empty { display: none; }

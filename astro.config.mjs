@@ -24,8 +24,10 @@ export default defineConfig({
       // En producción lo resuelve nginx con caché.
       proxy: {
         // Gasolineras: arrancar aparte `node api/gasolineras.ts`
-        '/api/gasolineras': { target: 'http://127.0.0.1:8081', rewrite: () => '/gasolineras' },
-        '/api/rutas': { target: OPEN_METEO_ORIGIN, changeOrigin: true, rewrite: () => openMeteoRutasPath() },
+        '/api/gasolineras': { target: 'http://127.0.0.1:8081', rewrite: (p) => p.replace(/^\/api/, '') },
+        // Estado de la carretera: arrancar aparte `PORT=8082 node api/trafico.ts`
+        '/api/trafico': { target: 'http://127.0.0.1:8082', rewrite: (p) => p.replace(/^\/api/, '') },
+        '/api/rutas': { target: OPEN_METEO_ORIGIN, changeOrigin: true, rewrite: (p) => openMeteoRutasPath(p.split('/')[3] || 'cataluna') },
         '/api/lluvia': {
           target: OPEN_METEO_ORIGIN,
           changeOrigin: true,

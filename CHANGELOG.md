@@ -7,6 +7,13 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.50.0 — 2026-12-26
+
+- **La carretera ahora**, en Ruta del finde y en cada quedada: cortes, nieve, hielo y obras en la propia ruta, con los avisos de la DGT y, en Cataluña, de Trànsit.
+- Si la ruta está cortada o piden cadenas, la respuesta de hoy pasa a «Carretera cortada», aunque haga buen tiempo. Con nieve en la calzada, como mucho «Con pegas». Los demás días solo avisamos: puede abrirse antes.
+- Las obras que solo molestan van plegadas. Cuando la DGT da cortes en los dos sentidos por obras, decimos que pueden ser a ratos: sus datos no lo aclaran.
+- Que no salga ningún aviso no garantiza que la carretera esté abierta. Si los datos no llegan o son viejos, lo decimos.
+
 ## 0.49.0 — 2026-12-24
 
 - **Ruta del finde, en toda España**: 12 rutas nuevas además de las 7 de Cataluña, con su mapa de día y de noche. Picos de Europa, Ribeira Sacra, Urbasa, Pirineo aragonés, Sierra de Guadarrama, Gredos, Albarracín, Ronda y Grazalema, Cazorla, montaña de Alicante, Serra de Tramuntana y Teide.

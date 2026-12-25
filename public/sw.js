@@ -24,8 +24,8 @@ const CACHE = 'motobrief-2';
 const SHELL = '/';
 const SHELLS = [SHELL, '/lluvia', '/ida-y-vuelta', '/que-me-pongo', '/ruta-del-finde', '/gasolineras', '/quedadas'];
 const API = '/api/lluvia';
-/** La previsión de Barcelona (API) y la de cada zona (API/<zona>), la de Ruta del finde (/api/rutas y /api/rutas/<zona>), los precios de cada provincia (/api/gasolineras/<NN>) y los caminos entre sus ciudades (/caminos/<NN>.json) */
-const API_RE = /^\/api\/(lluvia(\/[a-z-]+)?|rutas(\/[a-z]+)?|gasolineras(\/\d\d)?)$|^\/caminos\/\d\d\.json$/;
+/** La previsión de Barcelona (API) y la de cada zona (API/<zona>), la de Ruta del finde (/api/rutas y /api/rutas/<zona>), los avisos de la carretera (/api/trafico/rutas), los precios de cada provincia (/api/gasolineras/<NN>) y los caminos entre sus ciudades (/caminos/<NN>.json) */
+const API_RE = /^\/api\/(lluvia(\/[a-z-]+)?|rutas(\/[a-z]+)?|trafico\/rutas|gasolineras(\/\d\d)?)$|^\/caminos\/\d\d\.json$/;
 /** Mapas de Ruta del finde (src/assets/rutas): <ruta>-claro y <ruta>-oscuro, y los generales */
 const MAPA_RE = /^\/_astro\/[a-z-]+-(claro|oscuro)\.[\w-]+\.webp$/;
 const SAVED_HEADER = 'X-Motobrief-Guardada';

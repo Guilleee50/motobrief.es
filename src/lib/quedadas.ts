@@ -13,10 +13,11 @@
  * Sin DOM ni base de datos: lo usan la API y las páginas.
  */
 import { coldTripText, tripHours, tripStatus, tripText, windText } from './commute.ts';
-import { horaEn, notaHora, motivo, rutaPorId, type Horas, type Nota } from './rutas.ts';
+import { conCarretera, horaEn, notaHora, motivo, rutaPorId, type Horas, type Nota } from './rutas.ts';
 import { sol } from './sol.ts';
 import { hourOf } from './time.ts';
 import type { HourStatus } from './rules.ts';
+import { fraseAviso, type Aviso } from './trafico.ts';
 
 export const QUEDADAS_API = '/api/quedadas';
 /** Tus quedadas (las que creas y las que abres), en el navegador y en la cuenta */
@@ -306,9 +307,9 @@ export function horasDe(q: Datos): string[] {
 
 /**
  * La previsión de la ruta a esas horas. `todas`, las horas de la ruta (leerRutas); `ahoraPeninsula`, "YYYY-MM-DDTHH:MM".
- * Las horas de una quedada son las de donde está la ruta
+ * Las horas de una quedada son las de donde está la ruta. `avisos`, los de la carretera ahora: solo cuentan si es hoy
  */
-export function previsionQuedada(q: Datos, todas: Horas, ahoraPeninsula: string): Prevision {
+export function previsionQuedada(q: Datos, todas: Horas, ahoraPeninsula: string, avisos?: readonly Aviso[] | null): Prevision {
   const ahora = horaEn(rutaPorId(q.ruta), ahoraPeninsula);
   const hoy = ahora.slice(0, 10);
   const faltan = diasEntre(hoy, q.dia);
@@ -319,14 +320,15 @@ export function previsionQuedada(q: Datos, todas: Horas, ahoraPeninsula: string)
   const horas = todas.filter((h) => quiero.has(h.time));
   if (horas.length < quiero.size) return { tipo: 'sin-datos' };
   const notas = horas.map(notaHora);
-  const nota: Nota = notas.includes('mala') ? 'mala' : notas.includes('regular') ? 'regular' : 'buena';
+  const tiempo: Nota = notas.includes('mala') ? 'mala' : notas.includes('regular') ? 'regular' : 'buena';
+  const { nota, aviso } = faltan === 0 ? conCarretera(tiempo, avisos) : { nota: tiempo, aviso: undefined };
   const { puesta } = sol(q.dia, { ...ruta.alto, timezone: ruta.timezone });
   const temps = horas.flatMap((h) => [h.tempC, h.tempMax ?? null]).filter((t): t is number => t !== null);
   return {
     tipo: 'ok',
     nota,
     respuesta: RESPUESTA[nota],
-    motivo: motivo(horas),
+    motivo: [aviso && fraseAviso(aviso), motivo(horas)].filter(Boolean).join(' '),
     temperaturas: temps.length ? `De ${Math.round(Math.min(...temps)) || 0}° a ${Math.round(Math.max(...temps)) || 0}°` : null,
     horas: horas.map((h, i) => ({ hora: `${String(hourOf(h.time)).padStart(2, '0')}:00`, nota: notas[i], texto: textoHora(h), tempC: h.tempC })),
     puesta,
