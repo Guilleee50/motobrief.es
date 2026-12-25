@@ -31,8 +31,8 @@ test('herramientas: cada estado con lo suyo', () => {
       assert.equal(h.idea, undefined);
     }
   }
-  assert.deepEqual(abiertas().map((h) => h.id), ['lluvia', 'ida-y-vuelta', 'ropa', 'gasolineras', 'ruta-finde', 'quedadas']);
-  assert.deepEqual(pronto(1), ['Tráfico', 'ZBE']);
+  assert.deepEqual(abiertas().map((h) => h.id), ['lluvia', 'ida-y-vuelta', 'ropa', 'trafico', 'gasolineras', 'ruta-finde', 'quedadas']);
+  assert.deepEqual(pronto(1), ['ZBE']);
 });
 
 test('herramientas: cada «pronto» es una idea de ROADMAP.md', () => {

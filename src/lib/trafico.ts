@@ -1,5 +1,5 @@
 /**
- * Estado de la carretera en las rutas de Ruta del finde y Quedadas (0.50.0): cortes, nieve y obras de la DGT y, en
+ * Tráfico en tu trayecto (0.51.0, al final) y estado de la carretera en las rutas de Ruta del finde y Quedadas (0.50.0): cortes, nieve y obras de la DGT y, en
  * Cataluña, del Servei Català de Trànsit. Los descarga y resume motobrief-trafico (api/trafico.ts); aquí, lo que
  * comparten con él las páginas. Sin DOM.
  *
@@ -12,6 +12,7 @@
  */
 import { savedAt } from './api.ts';
 import type { ZonaRuta } from './rutas.ts';
+import { ZONES, type Zone } from './zones.ts';
 
 export const TRAFICO_API = '/api/trafico/rutas';
 /** Se descarga cada 5 min: con más de esto, algo falla */
@@ -45,6 +46,12 @@ export const NOMBRE_FUENTE: Record<Fuente, string> = { dgt: 'la DGT', sct: 'Trà
 
 const texto = (x: unknown, max: number) => (typeof x === 'string' ? x.slice(0, max) : '');
 
+function leerAviso(raw: unknown): Aviso | null {
+  const a = raw as Partial<Aviso> | null;
+  if (!a || !NIVELES.includes(a.nivel as Nivel)) return null;
+  return { nivel: a.nivel as Nivel, via: texto(a.via, 20), texto: texto(a.texto, 120), lugar: texto(a.lugar, 120), desde: texto(a.desde, 40) || null };
+}
+
 /** La respuesta de TRAFICO_API, sin fiarse de su forma */
 export function leerTrafico(raw: unknown): Trafico {
   const r = raw as Partial<Trafico> | null;
@@ -55,11 +62,7 @@ export function leerTrafico(raw: unknown): Trafico {
     rutas: Object.fromEntries(
       Object.entries(r.rutas).map(([id, xs]) => [
         id,
-        (Array.isArray(xs) ? xs : []).flatMap((a: Partial<Aviso>) =>
-          a && NIVELES.includes(a.nivel as Nivel)
-            ? [{ nivel: a.nivel as Nivel, via: texto(a.via, 20), texto: texto(a.texto, 120), lugar: texto(a.lugar, 120), desde: texto(a.desde, 40) || null }]
-            : [],
-        ),
+        (Array.isArray(xs) ? xs : []).flatMap((a) => leerAviso(a) ?? []),
       ]),
     ),
   };
@@ -96,4 +99,142 @@ export function desdeCuando(a: Aviso, ahora: number): string {
   if (dia(t) === dia(ahora)) return 'desde hoy';
   if (dia(t) === dia(ahora - 86_400_000)) return 'desde ayer';
   return ahora - t > 300 * 86_400_000 ? `desde ${f({ month: 'long', year: 'numeric' })(t)}` : `desde el ${f({ day: 'numeric', month: 'long' })(t)}`;
+}
+
+// ---- Tráfico en tu trayecto (0.51.0) ----
+//
+// motobrief-trafico cruza los avisos con las carreteras de todos los pares de ciudades a 100 km o menos (el camino
+// de OpenStreetMap, api/carreteras-trayectos.json) y los da por provincias: el navegador pide la de tu trayecto, y el
+// servidor sabe la provincia, no el trayecto. Sin camino (una sola ciudad, o se va por mar), lo de CERCA_KM alrededor.
+
+export const CERCA_KM = 5;
+/** Quién avisa en una provincia; null: el País Vasco, sin datos (= tools/generar-trayectos.py) */
+export const fuenteProv = (prov: string): Fuente | null => (['08', '17', '25', '43'].includes(prov) ? 'sct' : ['01', '20', '48'].includes(prov) ? null : 'dgt');
+
+/** 1: solo en el sentido de `clave` («a_b», de a hacia b); -1: solo al revés; 0: en los dos o no se sabe */
+export type Sentido = 1 | -1 | 0;
+/** Lo de un par de ciudades, como viaja */
+export interface CaminoTrafico {
+  /** Por dónde se va, en el sentido de la clave; sin ello, se ha mirado alrededor de las ciudades */
+  v?: string[];
+  /** Quién avisa por donde pasa */
+  f: Fuente[];
+  /** Una parte va por el País Vasco */
+  sin?: 1;
+  /** Se va por mar */
+  mar?: 1;
+  /** Número del aviso en `avisos` y su sentido; lo peor primero */
+  a: [number, Sentido][];
+}
+export interface TraficoProvincia {
+  fuentes: Record<Fuente, number | null>;
+  avisos: (Aviso & { fuente: Fuente })[];
+  /** «a_b», o «a_a» alrededor de una ciudad */
+  caminos: Record<string, CaminoTrafico>;
+}
+
+/** Se guarda un solo sentido, en el orden de ZONES y en la provincia de la primera */
+export function claveTrayecto(salida: Zone, llegada: Zone): { prov: string; clave: string; alReves: boolean } {
+  const alReves = ZONES.indexOf(salida) > ZONES.indexOf(llegada);
+  const [a, b] = alReves ? [llegada, salida] : [salida, llegada];
+  return { prov: a.prov, clave: `${a.id}_${b.id}`, alReves };
+}
+
+export function leerProvincia(raw: unknown): TraficoProvincia {
+  const r = raw as TraficoProvincia | null;
+  if (!r || typeof r !== 'object' || !r.fuentes || !Array.isArray(r.avisos) || !r.caminos || typeof r.caminos !== 'object') throw new Error('Respuesta de tráfico con formato inesperado');
+  const cuando = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+  const avisos = r.avisos.map((a) => ({ ...(leerAviso(a) ?? { nivel: 'obras' as const, via: '', texto: '', lugar: '', desde: null }), fuente: a?.fuente === 'sct' ? ('sct' as const) : ('dgt' as const) }));
+  return { fuentes: { dgt: cuando(r.fuentes.dgt), sct: cuando(r.fuentes.sct) }, avisos, caminos: r.caminos };
+}
+
+export async function pedirProvincia(prov: string): Promise<TraficoProvincia> {
+  const res = await fetch(`/api/trafico/${prov}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) throw new Error(`Tráfico ha respondido ${res.status}`);
+  return leerProvincia(await res.json());
+}
+
+export type Viaje = 'ida' | 'vuelta';
+export interface AvisoTrayecto extends Aviso {
+  /** Solo te pilla en uno; null: en los dos o no se sabe */
+  viaje: Viaje | null;
+}
+export interface TraficoTrayecto {
+  avisos: AvisoTrayecto[];
+  /** Por dónde se ha mirado, en el sentido de la ida; vacío: alrededor de las ciudades */
+  vias: string[];
+  /** De quién son los datos y de cuándo son los más viejos */
+  fuentes: Fuente[];
+  el: number;
+  /** Faltan los de ahora de estas: lo que hay no es todo */
+  faltan: Fuente[];
+  paisVasco: boolean;
+  mar: boolean;
+}
+
+/** Lo de un trayecto (o de una ciudad: salida = llegada); null si no hay nada de ahora */
+export function traficoTrayecto(t: TraficoProvincia | null, salida: Zone, llegada: Zone, ahora: number): TraficoTrayecto | null {
+  const { clave, alReves } = claveTrayecto(salida, llegada);
+  const c = t?.caminos[clave];
+  if (!t || !c || !Array.isArray(c.a)) return null;
+  const reciente = (f: Fuente) => t.fuentes[f] !== null && ahora - t.fuentes[f] <= VIEJO_MS;
+  const suyas = c.f.filter((f) => f === 'dgt' || f === 'sct');
+  const fuentes = suyas.filter(reciente);
+  if (suyas.length && !fuentes.length) return null;
+  const avisos = c.a.flatMap(([n, sentido]): AvisoTrayecto[] => {
+    const a = t.avisos[n];
+    if (!a?.texto || !reciente(a.fuente)) return [];
+    const { fuente: _, ...resto } = a;
+    return [{ ...resto, viaje: sentido === 0 ? null : (sentido === 1) === !alReves ? 'ida' : 'vuelta' }];
+  });
+  const vias = (c.v ?? []).map((v) => texto(v, 20));
+  return {
+    avisos,
+    vias: alReves ? vias.reverse() : vias,
+    fuentes,
+    el: Math.min(...fuentes.map((f) => t.fuentes[f]!)),
+    faltan: suyas.filter((f) => !reciente(f)),
+    paisVasco: c.sin === 1,
+    mar: c.mar === 1,
+  };
+}
+
+const VIAJE: Record<Viaje, string> = { ida: 'A la ida', vuelta: 'A la vuelta' };
+export const nombreViaje = (v: Viaje | null): string => (v ? VIAJE[v] : '');
+
+/**
+ * Lo que lleva así más de un mes: quien va por ahí ya lo sabe, o el aviso se ha quedado viejo (el 2026-12-26 la DGT daba
+ * por cortada en un sentido la A-381, una autovía, desde febrero y sin tocarlo). Se enseña con su fecha, sin gritarlo.
+ */
+const ANTIGUO_MS = 30 * 24 * 60 * 60_000;
+export const esAntiguo = (a: Aviso, ahora: number): boolean => a.desde !== null && ahora - Date.parse(a.desde) > ANTIGUO_MS;
+
+/** Lo que importa (primero lo reciente) y lo demás, que va plegado: obras y pegas de hace más de un mes */
+export function reparte(avisos: readonly AvisoTrayecto[], ahora: number): { importantes: AvisoTrayecto[]; resto: AvisoTrayecto[] } {
+  const viejo = (a: AvisoTrayecto) => esAntiguo(a, ahora);
+  const aparte = (a: AvisoTrayecto) => a.nivel === 'obras' || (a.nivel === 'pega' && viejo(a));
+  const si = avisos.filter((a) => !aparte(a));
+  return { importantes: [...si.filter((a) => !viejo(a)), ...si.filter(viejo)], resto: avisos.filter(aparte) };
+}
+
+const CORTO: [RegExp, string][] = [
+  [/nieve en/i, 'Nieve'], [/^Hielo/, 'Hielo'], [/^Quitanieves/, 'Quitanieves'], [/^Accidente/, 'Accidente'], [/^Retenciones/, 'Retenciones'], [/^Niebla/, 'Niebla'], [/^Desprend/, 'Desprendimientos'], [/^Agua/, 'Agua'], [/obras/, 'Obras'],
+];
+/** Lo primero que hay que saber: el titular de la página y la fila de la portada. Nunca «abierta» ni «sin tráfico» */
+export function titularTrafico(t: TraficoTrayecto, ahora: number): { texto: string; detalle: string } {
+  if (!t.fuentes.length) return { texto: 'Sin datos aquí', detalle: 'Del País Vasco no tenemos avisos.' };
+  const { importantes, resto } = reparte(t.avisos, ahora);
+  const peor = importantes[0];
+  if (!peor) {
+    if (!resto.length) return { texto: 'Sin avisos', detalle: '' };
+    return { texto: resto.every((a) => a.nivel === 'obras') ? 'Solo obras' : 'Nada nuevo', detalle: 'Ningún corte, accidente ni nieve en los avisos de ahora.' };
+  }
+  const antiguo = esAntiguo(peor, ahora);
+  const que = peor.nivel === 'corte' && !antiguo ? (/^Cadenas/.test(peor.texto) ? 'Cadenas en' : 'Cortada') : `${(!antiguo && CORTO.find(([re]) => re.test(peor.texto))?.[1]) || 'Ojo'} en`;
+  const frase = peor.viaje ? `${nombreViaje(peor.viaje)}, ${peor.texto.charAt(0).toLowerCase()}${peor.texto.slice(1)}` : peor.texto;
+  const mas = importantes.length - 1;
+  return {
+    texto: `${que} la ${peor.via}`,
+    detalle: [`${[peor.lugar ? `${frase} (${peor.lugar})` : frase, antiguo && desdeCuando(peor, ahora)].filter(Boolean).join(', ')}.`, mas ? `Y ${mas === 1 ? 'otro aviso' : `otros ${mas} avisos`} por el camino.` : ''].filter(Boolean).join(' '),
+  };
 }

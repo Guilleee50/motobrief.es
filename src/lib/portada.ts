@@ -185,7 +185,7 @@ export function fechaPortada(ahora: string): string {
 
 /** Una fila de la portada: la respuesta de hoy y, debajo, de qué es */
 export interface Fila {
-  id: 'lluvia' | 'viento' | 'frio' | 'ida-y-vuelta' | 'ropa' | 'ruta' | 'gasolina' | 'quedadas';
+  id: 'lluvia' | 'viento' | 'frio' | 'ida-y-vuelta' | 'trafico' | 'ropa' | 'ruta' | 'gasolina' | 'quedadas';
   texto: string;
   detalle: string;
   ruta: string;
@@ -193,7 +193,7 @@ export interface Fila {
 
 /**
  * Las filas de la portada, solo con lo que hay: la lluvia (con trayecto, la de tus trayectos), el
- * viento y el frío si hay algo que avisar en la zona, Ida y vuelta, Qué me pongo, Gasolineras, Ruta del finde y Quedadas. Nada de
+ * viento y el frío si hay algo que avisar en la zona, Ida y vuelta, Tráfico, Qué me pongo, Gasolineras, Ruta del finde y Quedadas. Nada de
  * herramientas que aún no existen: están en la hoja de ruta. `porZona` null: no hay previsión.
  */
 export function filasPortada(c: {
@@ -208,8 +208,10 @@ export function filasPortada(c: {
   frio?: Sensibilidad;
   /** Tu próxima quedada, si hay (quedadas.ts): «Montseny, sábado 27 a las 9:30». La fila lleva igualmente a /quedadas, con todas las tuyas */
   quedada?: string | null;
+  /** Con trayecto, el titular de Tráfico (trafico.ts) si ha llegado: «Cortada la A-381» */
+  trafico?: string | null;
 }): Fila[] {
-  const { ahora, porZona, zona, trayecto, frio = 'normal', quedada = null } = c;
+  const { ahora, porZona, zona, trayecto, frio = 'normal', quedada = null, trafico = null } = c;
   const filas: Fila[] = [];
   const suHora = trayecto ? (c.ahoraTrayecto ?? ahora) : ahora;
   const manana = esNoche(suHora, trayecto);
@@ -237,6 +239,9 @@ export function filasPortada(c: {
   else if (e.tipo === 'necesita-trayecto') {
     filas.push({ id: 'ida-y-vuelta', texto: 'Pon tu trayecto', detalle: 'Ida y vuelta', ruta: `/trayecto?volver=${encodeURIComponent(ruta)}` });
   } else filas.push({ id: 'ida-y-vuelta', texto: 'Ida y vuelta', detalle: 'Sin datos ahora', ruta });
+
+  // Es otra petición y puede tardar o no llegar: mientras, la pregunta
+  filas.push({ id: 'trafico', texto: trafico ?? '¿Hay algo cortado?', detalle: trafico ? 'Tráfico en tu trayecto' : 'Tráfico', ruta: '/trafico' });
 
   const ropa = porZona ? respuestaRopa(diasRopa(porZona, suHora, trayecto, zona.id), frio, manana).texto : '';
   const hayRopa = ropa !== '' && !/sin previsión/i.test(ropa);

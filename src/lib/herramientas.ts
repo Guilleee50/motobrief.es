@@ -80,10 +80,9 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     nombre: 'Tráfico',
     grupo: 1,
     icono: 'trafico',
-    estado: 'pronto',
-    descripcion: 'Cortes y accidentes en tu ida y vuelta.',
-    ruta: null,
-    idea: 'Tráfico en tu trayecto',
+    estado: 'lista',
+    descripcion: 'Cortes, accidentes, nieve y obras en la carretera de tu ida y vuelta.',
+    ruta: '/trafico',
   },
   {
     id: 'zbe',

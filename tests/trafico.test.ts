@@ -3,10 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import carreteras from '../api/carreteras-rutas.json' with { type: 'json' };
 import datos from '../src/data/rutas.json' with { type: 'json' };
-import { avisosRuta, descargar, enTrozo, leerDgt, leerRegistro, leerSct, mismaVia, resumen, type Trozo } from '../api/trafico.ts';
+import caminos from '../api/carreteras-trayectos.json' with { type: 'json' };
+import { avisosRuta, avisosTrayecto, descargar, enTrozo, leerDgt, leerRegistro, leerSct, mismaVia, porVia, resumen, resumenTrayectos, rumbo, type Camino, type Datos, type Trozo } from '../api/trafico.ts';
 import { previsionQuedada } from '../src/lib/quedadas.ts';
 import { diasRuta, mejorRuta, RUTAS, rutaPorId, type Horas } from '../src/lib/rutas.ts';
-import { avisosDe, desdeCuando, leerTrafico, TRAFICO_API, VIEJO_MS, type Aviso, type Trafico } from '../src/lib/trafico.ts';
+import { cabeTrayecto } from '../src/lib/commute.ts';
+import { avisosDe, claveTrayecto, desdeCuando, leerProvincia, leerTrafico, reparte, titularTrafico, TRAFICO_API, traficoTrayecto, VIEJO_MS, type Aviso, type AvisoTrayecto, type Trafico, type TraficoTrayecto } from '../src/lib/trafico.ts';
+import { zoneById, ZONES } from '../src/lib/zones.ts';
 
 const AHORA = Date.parse('2026-12-25T23:40:00+01:00');
 interface Op { via?: string; gestion?: string; causa?: string; sentido?: string; carril?: string; vehiculo?: string; extra?: string; gravedad?: string; desde?: string; hasta?: string; puntos?: [number, number, number][]; calzada?: string }
@@ -179,10 +182,106 @@ test('desde cuándo', () => {
 
 test('nginx y resumen: una respuesta para todos y nada de quien visita', () => {
   const nginx = readFileSync('deploy/nginx.conf', 'utf8');
-  const b = nginx.match(/location = \/api\/trafico\/rutas \{([\s\S]*?)\n    \}/);
+  const b = nginx.match(/location ~ \^\/api\/\(trafico\/\(\?:rutas\|\[0-9\]\[0-9\]\)\)\$ \{([\s\S]*?)\n    \}/);
   assert.ok(b);
-  for (const x of ['limit_except GET { deny all; }', 'proxy_pass http://$trafico/trafico/rutas;', 'proxy_pass_request_headers off;', 'proxy_pass_request_body off;', 'proxy_cache_key $uri;']) assert.ok(b[1].includes(x), x);
+  for (const x of ['limit_except GET { deny all; }', 'proxy_pass http://$trafico/$1;', 'proxy_pass_request_headers off;', 'proxy_pass_request_body off;', 'proxy_cache_key $uri;']) assert.ok(b[1].includes(x), x);
   assert.equal(TRAFICO_API, '/api/trafico/rutas');
   const r = resumen({ dgt: null, sct: null }, carreteras as unknown as Record<string, Trozo[]>);
   assert.deepEqual([r.fuentes, Object.keys(r.rutas).length], [{ dgt: null, sct: null }, RUTAS.length]);
+});
+
+// ---- Tráfico en tu trayecto (0.51.0) ----
+
+const CAMINOS = caminos as unknown as Record<string, Camino>;
+/** De oeste a este por la A-1, unos 8,4 km. En la DGT, primero donde acaba el tramo y luego donde empieza */
+const ESTE: Trozo = { via: 'A-1', puntos: [[40, -4], [40, -3.95], [40, -3.9]] };
+const [O, E]: [number, number, number][] = [[40, -3.98, 10], [40, -3.92, 15]];
+const enA1 = (o: Op) => leerRegistro(registro({ via: 'A-1', puntos: [E, O], sentido: 'positive', ...o }), AHORA)!;
+
+test('sentido: los que van hacia allí, los que vienen y lo que no se sabe', () => {
+  assert.equal(rumbo(enA1({}), ESTE), 1);
+  assert.equal(rumbo(enA1({ sentido: 'negative', puntos: [O, E] }), ESTE), -1);
+  assert.equal(rumbo(enA1({ sentido: 'both' }), ESTE), 0);
+  assert.equal(rumbo(enA1({ puntos: [O] }), ESTE), 0, 'con un punto no se sabe');
+  const de = (...is: ReturnType<typeof enA1>[]) => avisosTrayecto(porVia(is), [ESTE]).map((a) => `${a.rumbo} ${a.nivel}: ${a.texto}`);
+  const rocas = '<sit:environmentalObstructionType>rockfalls</sit:environmentalObstructionType>';
+  const corte = { gestion: 'carriagewayClosures', causa: rocas };
+  assert.deepEqual(de(enA1(corte)), ['1 corte: Cortada en tu sentido por desprendimientos']);
+  assert.deepEqual(de(enA1({ gestion: 'carriagewayClosures' })), ['1 ojo: Cortada en tu sentido por obras, quizá a ratos']);
+  assert.deepEqual(de(enA1({ ...corte, puntos: [O] })), ['0 pega: Cortada en un sentido por desprendimientos'], 'sin saber cuál, no se dice «en tu sentido»');
+  assert.deepEqual(de(enA1(corte), enA1({ ...corte, sentido: 'negative', puntos: [O, E] })), ['0 corte: Cortada por desprendimientos'], 'uno en cada sentido');
+  assert.deepEqual(de(enA1({}), enA1({ sentido: 'negative', puntos: [O, E] })).sort(), ['-1 obras: Obras', '1 obras: Obras'], 'cada sentido, lo suyo');
+  assert.deepEqual(avisosTrayecto(porVia([enA1({ via: 'A-2' })]), [ESTE]), [], 'otra carretera');
+});
+
+test('retenciones y accidentes: también, sin minutos', () => {
+  assert.equal(leido({ causa: '<sit:abnormalTrafficType>slowTraffic</sit:abnormalTrafficType>' }), 'pega: Retenciones');
+  assert.equal(leerSct(sct({ descripcio: 'Retenció', causa: '', descripcio_tipus: 'Retenció' })).incidencias[0].texto, 'Retenciones');
+});
+
+test('carreteras-trayectos.json: todos los pares que admite Tu trayecto, y nada más', () => {
+  const pares = ZONES.flatMap((a, i) => ZONES.slice(i + 1).filter((b) => cabeTrayecto(a.id, b.id)).map((b) => `${a.id}_${b.id}`));
+  assert.deepEqual(Object.keys(CAMINOS).sort(), pares.sort());
+  for (const [k, c] of Object.entries(CAMINOS)) {
+    if ('mar' in c) continue;
+    assert.ok(c.f.length || c.sin, `${k}: sin nadie que avise`);
+    assert.ok(c.km > 0 && c.t.every(([via, ps]) => via && ps.length >= 2), k);
+  }
+  const f = (k: string) => (CAMINOS[k] as { f: string[]; sin?: number });
+  assert.deepEqual([f('barcelona_sabadell').f, f('bilbao_santander').f, f('bilbao_santander').sin, f('bilbao_getxo').f], [['sct'], ['dgt'], 1, []]);
+  assert.ok('mar' in CAMINOS.algeciras_ceuta);
+});
+
+const datosCon = (dgt: ReturnType<typeof enA1>[]): Datos => ({ dgt: { el: AHORA, incidencias: dgt }, sct: { el: AHORA, incidencias: [] } });
+const Z = (id: string) => zoneById(id)!;
+
+test('de la provincia a tu trayecto: la ida y la vuelta, según de dónde sales', () => {
+  const [clave, c] = Object.entries(CAMINOS).find(([k, x]) => k === 'leganes_toledo' || (!('mar' in x) && x.v.includes('A-42') && k.includes('toledo')))!;
+  const t = (c as { t: [string, [number, number][]][] }).t.find(([v]) => v === 'A-42')![1];
+  const [p, q] = [t[1], t[t.length - 2]];
+  const r = leerRegistro(registro({ via: 'A-42', sentido: 'positive', causa: '<sit:accidentType>accident</sit:accidentType>', puntos: [[q[0], q[1], 30], [p[0], p[1], 20]] }), AHORA)!;
+  const [a, b] = clave.split('_').map(Z);
+  const prov = resumenTrayectos(datosCon([r]), CAMINOS).get(claveTrayecto(a, b).prov)!;
+  const d = leerProvincia(JSON.parse(JSON.stringify(prov)));
+  const ida = traficoTrayecto(d, a, b, AHORA)!;
+  const vuelta = traficoTrayecto(d, b, a, AHORA)!;
+  assert.deepEqual([ida.avisos[0].viaje, vuelta.avisos[0].viaje], ['ida', 'vuelta']);
+  assert.deepEqual([...vuelta.vias].reverse(), ida.vias);
+  assert.deepEqual([titularTrafico(ida, AHORA).texto, titularTrafico(ida, AHORA).detalle.startsWith('A la ida, accidente (')], ['Accidente en la A-42', true]);
+  // Datos viejos: ni avisos ni «Sin avisos»
+  assert.equal(traficoTrayecto(d, a, b, AHORA + VIEJO_MS + 1), null);
+  assert.equal(traficoTrayecto(null, a, b, AHORA), null);
+});
+
+test('una ciudad, el País Vasco y por mar', () => {
+  const m = Z('madrid');
+  const cerca = enA1({ puntos: [[m.lat + 0.02, m.lon, 5]] });
+  const r = resumenTrayectos(datosCon([cerca]), CAMINOS);
+  const de = (a: string, b: string) => traficoTrayecto(r.get(claveTrayecto(Z(a), Z(b)).prov)!, Z(a), Z(b), AHORA)!;
+  assert.deepEqual([de('madrid', 'madrid').avisos.length, de('madrid', 'madrid').vias], [1, []]);
+  assert.equal(de('sevilla', 'sevilla').avisos.length, 0);
+  assert.equal(titularTrafico(de('bilbao', 'getxo'), AHORA).texto, 'Sin datos aquí', 'nunca «Sin avisos» donde no los hay');
+  assert.deepEqual([de('santander', 'bilbao').paisVasco, titularTrafico(de('santander', 'bilbao'), AHORA).texto], [true, 'Sin avisos']);
+  assert.ok(de('ceuta', 'algeciras').mar);
+  assert.equal(r.size, new Set(ZONES.map((z) => z.prov)).size, 'todas las provincias con ciudades');
+});
+
+test('titular: lo reciente antes que lo de hace meses, que no se da por cortado', () => {
+  const a = (x: Partial<AvisoTrayecto>): AvisoTrayecto => ({ nivel: 'corte', via: 'A-381', texto: 'Cortada por desprendimientos', lugar: '', desde: '2026-12-24T10:00:00+01:00', viaje: null, ...x });
+  const t = (...avisos: AvisoTrayecto[]): TraficoTrayecto => ({ avisos, vias: [], fuentes: ['dgt'], el: AHORA, faltan: [], paisVasco: false, mar: false });
+  const viejo = { desde: '2026-02-13T08:30:17+01:00' };
+  const de = (...x: AvisoTrayecto[]) => titularTrafico(t(...x), AHORA);
+  assert.deepEqual(de(a({})), { texto: 'Cortada la A-381', detalle: 'Cortada por desprendimientos.' });
+  assert.deepEqual(de(a({ ...viejo, viaje: 'vuelta' })), { texto: 'Ojo en la A-381', detalle: 'A la vuelta, cortada por desprendimientos, desde febrero de 2026.' });
+  assert.deepEqual(de(a(viejo), a({ nivel: 'ojo', via: 'A-4', texto: 'Quitanieves trabajando' })), { texto: 'Quitanieves en la A-4', detalle: 'Quitanieves trabajando. Y otro aviso por el camino.' });
+  assert.equal(de(a({ nivel: 'obras', texto: 'Obras' })).texto, 'Solo obras');
+  assert.equal(de(a({ ...viejo, nivel: 'pega', texto: 'Firme en mal estado' })).texto, 'Nada nuevo');
+  assert.equal(de().texto, 'Sin avisos');
+  assert.deepEqual(reparte([a({ ...viejo, nivel: 'pega' }), a({ desde: null })], AHORA), { importantes: [a({ desde: null })], resto: [a({ ...viejo, nivel: 'pega' })] });
+});
+
+test('trafico: no se fía de la forma de la respuesta', () => {
+  assert.throws(() => leerProvincia({ fuentes: {}, avisos: 3, caminos: {} }));
+  const d = leerProvincia({ fuentes: { dgt: AHORA, sct: null }, avisos: [{ nivel: 'raro', texto: 5 }], caminos: { madrid_madrid: { f: ['dgt', 'otra'], a: [[0, 0], [9, 0]] } } });
+  assert.deepEqual(traficoTrayecto(d, Z('madrid'), Z('madrid'), AHORA)!.avisos, []);
 });

@@ -1,23 +1,24 @@
-/** Pinta «La carretera ahora» en Ruta del finde y en cada quedada (0.50.0). La lógica, en lib/trafico.ts */
+/** Pinta los avisos de la carretera: la lista, también para Tráfico (0.51.0), y «La carretera ahora» en Ruta del finde y en cada quedada (0.50.0). La lógica, en lib/trafico.ts */
 import { theClock } from '../lib/offline';
 import { el } from '../lib/render';
 import type { Ruta } from '../lib/rutas';
-import { avisosDe, desdeCuando, fuenteDe, NOMBRE_FUENTE, type Aviso, type Fuente, type Trafico } from '../lib/trafico';
+import { avisosDe, desdeCuando, fuenteDe, NOMBRE_FUENTE, nombreViaje, type Aviso, type Viaje, type Fuente, type Trafico } from '../lib/trafico';
 
-const WEB: Record<Fuente, string> = {
+export const WEB: Record<Fuente, string> = {
   dgt: 'https://etraffic.dgt.es/etrafficWEB/',
   sct: 'https://cit.transit.gencat.cat/cit/AppJava/views/incidents.xhtml',
 };
 
-function fila(a: Aviso, ahora: number): HTMLLIElement {
+type ConViaje = Aviso & { viaje?: Viaje | null };
+function fila(a: ConViaje, ahora: number): HTMLLIElement {
   const li = el('li', 'ru-aviso');
   li.dataset.nivel = a.nivel;
   li.append(el('p', 'ru-aviso-texto', [a.via, a.texto].filter(Boolean).join(': ')));
-  const datos = [a.lugar, desdeCuando(a, ahora)].filter(Boolean).join(' · ');
+  const datos = [nombreViaje(a.viaje ?? null), a.lugar, desdeCuando(a, ahora)].filter(Boolean).join(' · ');
   if (datos) li.append(el('p', 'ru-aviso-datos', datos));
   return li;
 }
-function lista(avisos: Aviso[], ahora: number) {
+export function lista(avisos: readonly ConViaje[], ahora: number) {
   const ul = el('ul', 'ru-avisos');
   ul.append(...avisos.map((a) => fila(a, ahora)));
   return ul;
