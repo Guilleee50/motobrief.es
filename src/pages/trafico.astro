@@ -127,7 +127,9 @@ const volver = '/trayecto?volver=/trafico';
     poner('[data-hora]', t.fuentes.length ? `${navigator.onLine ? '' : 'Sin conexión · '}Avisos de ${theClock(hora)}` : '');
     poner(
       '[data-por]',
-      t.vias.length
+      !t.fuentes.length
+        ? ''
+        : t.vias.length
         ? `Mirando por la ${enumerar(t.vias)}. Si vas por otra carretera, estos avisos no son los tuyos.`
         : t.mar
           ? `Se va por mar: miramos a ${CERCA_KM} km o menos de ${salida.name} y de ${llegada.name}.`

@@ -228,8 +228,8 @@ export function titularTrafico(t: TraficoTrayecto, ahora: number): { texto: stri
   const peor = importantes[0];
   if (!peor) {
     // Falta una parte: «Sin avisos» se entendería como que se sabe de todo el camino
-    const falta = [t.paisVasco && 'el País Vasco', ...t.faltan.map((f) => NOMBRE_FUENTE[f])].filter(Boolean).join(' ni ');
-    if (falta) return { texto: 'Faltan datos', detalle: `Ningún corte, accidente ni nieve en lo que sabemos, pero no tenemos avisos de ${falta}.` };
+    const falta = [t.paisVasco && 'del País Vasco', ...t.faltan.map((f) => `de ${NOMBRE_FUENTE[f]}`)].filter(Boolean).join(' ni ');
+    if (falta) return { texto: 'Faltan datos', detalle: `Ningún corte, accidente ni nieve en lo que sabemos, pero no tenemos avisos ${falta}.` };
     if (!resto.length) return { texto: 'Sin avisos', detalle: '' };
     return { texto: resto.every((a) => a.nivel === 'obras') ? 'Solo obras' : 'Nada nuevo', detalle: 'Ningún corte, accidente ni nieve en los avisos de ahora.' };
   }

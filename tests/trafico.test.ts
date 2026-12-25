@@ -262,6 +262,7 @@ test('una ciudad, el País Vasco y por mar', () => {
   assert.equal(de('sevilla', 'sevilla').avisos.length, 0);
   assert.equal(titularTrafico(de('bilbao', 'getxo'), AHORA).texto, 'Sin datos aquí', 'nunca «Sin avisos» donde no los hay');
   assert.deepEqual([de('santander', 'bilbao').paisVasco, titularTrafico(de('santander', 'bilbao'), AHORA).texto], [true, 'Faltan datos'], 'de media ruta no se sabe');
+  assert.match(titularTrafico(de('santander', 'bilbao'), AHORA).detalle, /no tenemos avisos del País Vasco\.$/);
   assert.ok(de('ceuta', 'algeciras').mar);
   assert.equal(r.size, new Set(ZONES.map((z) => z.prov)).size, 'todas las provincias con ciudades');
 });
