@@ -13,7 +13,7 @@
  * Sin DOM ni base de datos: lo usan la API y las páginas.
  */
 import { coldTripText, tripHours, tripStatus, tripText, windText } from './commute.ts';
-import { notaHora, motivo, RUTAS, rutaPorId, type Horas, type Nota } from './rutas.ts';
+import { horaEn, notaHora, motivo, rutaPorId, type Horas, type Nota } from './rutas.ts';
 import { sol } from './sol.ts';
 import { hourOf } from './time.ts';
 import type { HourStatus } from './rules.ts';
@@ -304,8 +304,12 @@ export function horasDe(q: Datos): string[] {
   return tripHours(q.dia, q.salida, minutos(q.vuelta) - minutos(q.salida)).map((t) => t.slice(11, 16));
 }
 
-/** La previsión de la ruta a esas horas. `todas`, las horas de la ruta (leerRutas); `ahora`, "YYYY-MM-DDTHH:MM" en Madrid */
-export function previsionQuedada(q: Datos, todas: Horas, ahora: string): Prevision {
+/**
+ * La previsión de la ruta a esas horas. `todas`, las horas de la ruta (leerRutas); `ahoraPeninsula`, "YYYY-MM-DDTHH:MM".
+ * Las horas de una quedada son las de donde está la ruta
+ */
+export function previsionQuedada(q: Datos, todas: Horas, ahoraPeninsula: string): Prevision {
+  const ahora = horaEn(rutaPorId(q.ruta), ahoraPeninsula);
   const hoy = ahora.slice(0, 10);
   const faltan = diasEntre(hoy, q.dia);
   if (faltan < 0 || (faltan === 0 && q.vuelta <= ahora.slice(11, 16))) return { tipo: 'pasada' };
@@ -316,7 +320,7 @@ export function previsionQuedada(q: Datos, todas: Horas, ahora: string): Previsi
   if (horas.length < quiero.size) return { tipo: 'sin-datos' };
   const notas = horas.map(notaHora);
   const nota: Nota = notas.includes('mala') ? 'mala' : notas.includes('regular') ? 'regular' : 'buena';
-  const { puesta } = sol(q.dia, { ...ruta.alto, timezone: TZ });
+  const { puesta } = sol(q.dia, { ...ruta.alto, timezone: ruta.timezone });
   const temps = horas.flatMap((h) => [h.tempC, h.tempMax ?? null]).filter((t): t is number => t !== null);
   return {
     tipo: 'ok',
@@ -354,5 +358,3 @@ export function caminoQuedada(q: Datos, porHora: Map<string, HourStatus>, minuto
   const extra = [windText(s), coldTripText(s)].filter((x): x is string => Boolean(x));
   return { tipo: 'ok', ...tripText(s), extra, desde: hora(desde) };
 }
-
-export const nombresRutas = () => RUTAS.map((r) => ({ id: r.id, nombre: r.nombre, km: r.km }));

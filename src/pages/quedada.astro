@@ -13,7 +13,7 @@ import MapaRuta from '../components/rutas/MapaRuta.astro';
 import FormQuedada from '../components/quedadas/FormQuedada.astro';
 import { RUTAS } from '../lib/rutas';
 import { HORA_VISPERA, LLEGAR_OPCIONES } from '../lib/quedadas';
-import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones';
+import CampoCiudad from '../components/CampoCiudad.astro';
 ---
 <Interior title="Quedada — diademoto" description="Una quedada en moto con la previsión de la ruta a esas horas." noindex>
   <Fragment slot="cabecera">
@@ -63,12 +63,7 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones';
         <h2 id="camino" class="qd-titulo">Tu camino hasta la salida</h2>
         <form data-camino-form class="tr-form">
           <div class="tr-campos tr-dos">
-            <label class="tr-etiqueta">Sales de
-              <span class="tr-lista">
-                <select name="zona" class="tr-campo">{zonesForPicker(ZONAS_CATALUNA).map((z) => <option value={z.id}>{z.name}</option>)}</select>
-                <Icono nombre="abajo" tam={18} trazo={2.4} />
-              </span>
-            </label>
+            <CampoCiudad name="zona" etiqueta="Sales de" />
             <label class="tr-etiqueta">Tardas en llegar
               <span class="tr-lista">
                 <select name="minutos" class="tr-campo">{LLEGAR_OPCIONES.map((m) => <option value={m} selected={m === 60}>{m < 60 ? `${m} min` : m === 60 ? '1 h' : '1 h 30 min'}</option>)}</select>
@@ -126,7 +121,8 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones';
   <Fragment slot="fuentes">
     Es una orientación: mira el punto más alto y el más bajo de la ruta a las horas de la quedada, y no sabe si hay obras, nieve
     o una carretera cortada. Antes de subir a un puerto, consulta el estado de las carreteras.
-    «Orientativo»: a tres o cuatro días vista fallan 6 de cada 10 avisos de lluvia.
+    «Orientativo»: a tres o cuatro días vista fallan 6 de cada 10 avisos de lluvia (medido en Cataluña; en las demás rutas, aún no).
+    En el Teide, las horas son las de Canarias.
     Previsión de <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
     (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>).
     Trazados, © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>.
@@ -143,9 +139,10 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones';
   import { activarAvisame, cambiar, claveDe, compartir, ErrorApi, hoy, leerForm, mias, olvidar, porQue, prepararForm, quitarAvisame, recordar, ver, verAvisame } from '../lib/quedadas-web';
   import { keyBytes, pushSupport } from '../lib/avisos';
   import { installHint } from '../lib/install';
-  import { pedirRutas, RUTAS, rutaPorId, type PorRuta } from '../lib/rutas';
+  import { horaEn, pedirRutas, RUTAS, rutaPorId, type PorRuta, type ZonaRuta } from '../lib/rutas';
   import { sol } from '../lib/sol';
-  import { DEFAULT_ZONE, enCataluna, type Zone } from '../lib/zones';
+  import type { Zone } from '../lib/zones';
+  import { iniciarCiudades } from '../scripts/campo-ciudad';
   import { CIUDAD_CAMBIADA } from '../scripts/ciudad-cabecera';
   import { cargarPrevision, contextoGuardado } from '../scripts/hoy';
   import type { PorZona } from '../lib/portada';
@@ -155,7 +152,6 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones';
   const REFRESCO_MS = 15 * 60 * 1000;
   const REINTENTO_MS = 60 * 1000;
   const $ = <T extends HTMLElement>(sel: string, en: ParentNode = document) => en.querySelector<T>(sel)!;
-  const reloj = new Intl.DateTimeFormat('es-ES', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
   const ahora = () => conHora(nowInZone(TZ), location.search);
 
   const codigo = /^\/q\/([A-Z0-9]+)\/?$/.exec(location.pathname)?.[1] ?? '';
@@ -163,6 +159,8 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones';
   /** La quedada que se ve es la guardada: la API no ha contestado */
   let deGuardada = false;
   let porRuta: PorRuta | null = null;
+  /** De qué zona es porRuta (o la que se está pidiendo) */
+  let rutasZona: ZonaRuta | null = null;
   let rutasEl = 0;
   let rutasGuardadaEl: number | null = null;
   let rutasPedidasEl = 0;
@@ -180,14 +178,13 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones';
   const camino = $<HTMLFormElement>('[data-camino-form]');
   const formCambiar = document.getElementById('cambiar') as HTMLFormElement;
   const { trayecto, zonaLluvia } = contextoGuardado();
-  (camino.elements.namedItem('zona') as HTMLSelectElement).value = [trayecto?.salida, zonaLluvia.id].find(enCataluna) ?? DEFAULT_ZONE.id;
-  // Cambiada arriba: «Sales de» va con ella, si se puede salir de ahí
+  const ciudades = iniciarCiudades(camino);
+  ciudades.poner('zona', trayecto?.salida ?? zonaLluvia.id);
+  // Cambiada arriba: «Sales de» va con ella
   document.addEventListener(CIUDAD_CAMBIADA, (e) => {
     const { id } = (e as CustomEvent<Zone>).detail;
-    if (!enCataluna(id)) return;
-    const zona = camino.elements.namedItem('zona') as HTMLSelectElement;
-    zona.value = id;
-    zona.dispatchEvent(new Event('change', { bubbles: true }));
+    ciudades.poner('zona', id);
+    cargarZona();
   });
 
   function aviso(titulo: string, texto = '') {
@@ -197,9 +194,9 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones';
   }
 
   function cielo() {
-    const a = ahora();
     const ruta = rutaPorId(q?.ruta) ?? RUTAS[0];
-    document.documentElement.dataset.escena = momento(a.slice(11, 16), sol(a.slice(0, 10), { ...ruta.bajo, timezone: TZ }));
+    const a = horaEn(ruta, ahora());
+    document.documentElement.dataset.escena = momento(a.slice(11, 16), sol(a.slice(0, 10), { ...ruta.bajo, timezone: ruta.timezone }));
     const barra = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (barra) barra.content = getComputedStyle(document.documentElement).getPropertyValue('--cielo-arriba').trim();
   }
@@ -240,13 +237,14 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones';
         return li;
       }),
     );
+    const tz = rutaPorId(q.ruta)?.timezone ?? TZ;
     const sinRed = rutasGuardadaEl !== null || !navigator.onLine;
-    poner('[data-hora-prevision]', sinRed ? offlineStatus(rutasEl, Date.now(), TZ) : `Previsión de ${theClock(reloj.format(rutasEl).replace(/^0(\d)/, '$1'))}`);
+    poner('[data-hora-prevision]', sinRed ? offlineStatus(rutasEl, Date.now(), tz) : `Previsión de ${theClock(new Intl.DateTimeFormat('es-ES', { timeZone: tz, hour: '2-digit', minute: '2-digit' }).format(rutasEl).replace(/^0(\d)/, '$1'))}`);
   }
 
   function pintarCamino() {
     if (!q) return;
-    const zona = (camino.elements.namedItem('zona') as HTMLSelectElement).value;
+    const zona = (camino.elements.namedItem('zona') as HTMLInputElement).value;
     const minutos = Number((camino.elements.namedItem('minutos') as HTMLSelectElement).value);
     const texto = $('[data-camino]');
     const horas = porZona?.get(zona);
@@ -264,6 +262,7 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones';
   function pintar() {
     cielo();
     if (!q) return;
+    if (rutaPorId(q.ruta)?.zona !== rutasZona) cargarRutas();
     const h = hoy();
     const t = titulo(q, h);
     $('[data-cargando]').hidden = true;
@@ -286,7 +285,7 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones';
     $('[data-cancelar]').textContent = q.cancelada ? 'Recuperar quedada' : 'Cancelar quedada';
     $('[data-url]').textContent = `${location.host}/q/${q.codigo}`;
     // «Avísame» hasta la hora de salida (después ya no se envía nada)
-    const salida = `${q.dia}T${q.salida}` > ahora();
+    const salida = `${q.dia}T${q.salida}` > horaEn(rutaPorId(q.ruta), ahora());
     $('[data-avisame]').hidden = !salida || probador !== true;
     $('[data-avisame-invitacion]').hidden = !salida || probador !== false;
     pintarPrevision();
@@ -331,12 +330,22 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones';
   }
 
   async function cargarRutas() {
+    const zona = rutaPorId(q?.ruta)?.zona;
+    if (!zona) return; // aún no se sabe la ruta: pintar() la pide al llegar
     rutasPedidasEl = Date.now();
+    if (zona !== rutasZona) {
+      rutasZona = zona;
+      porRuta = null;
+      rutasFalla = false;
+    }
     try {
-      ({ porRuta, guardadaEl: rutasGuardadaEl } = await pedirRutas());
+      const r = await pedirRutas(zona);
+      if (zona !== rutasZona) return;
+      ({ porRuta, guardadaEl: rutasGuardadaEl } = r);
       rutasEl = rutasGuardadaEl ?? Date.now();
       rutasFalla = false;
     } catch (err) {
+      if (zona !== rutasZona) return;
       console.error(err);
       rutasFalla = true;
     }
@@ -344,7 +353,7 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones';
   }
 
   async function cargarZona() {
-    const zona = (camino.elements.namedItem('zona') as HTMLSelectElement).value;
+    const zona = (camino.elements.namedItem('zona') as HTMLInputElement).value;
     zonaPedida = zona;
     porZona = null;
     pintarCamino();
@@ -372,7 +381,6 @@ import { ZONAS_CATALUNA, zonesForPicker } from '../lib/zones';
     }
     $('[data-nueva]').hidden = !new URLSearchParams(location.search).has('nueva');
     cargarQuedada();
-    cargarRutas();
     cargarZona();
   }
 

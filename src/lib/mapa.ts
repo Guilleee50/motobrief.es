@@ -27,11 +27,26 @@ export function marco(ps: readonly LatLon[], ancho: number, alto: number, margen
 }
 
 const n1 = (x: number) => String(Math.round(x * 10) / 10);
-export function linea(m: Marco, ps: readonly LatLon[]): string {
+/** El trazado en SVG. Sin los puntos a menos de una unidad del anterior: no se ven y van en el HTML */
+export function linea(m: Marco, todos: readonly LatLon[]): string {
+  let u: LatLon | null = null;
+  const ps = todos.filter((p, i) => {
+    if (u && i < todos.length - 1 && Math.hypot(m.x(p[1]) - m.x(u[1]), m.y(p[0]) - m.y(u[0])) < 1) return false;
+    u = p;
+    return true;
+  });
   return ps.map((p, i) => `${i ? 'L' : 'M'}${n1(m.x(p[1]))} ${n1(m.y(p[0]))}`).join('');
 }
-/** Tamaño (unidades del SVG) y márgenes de los dos mapas */
-export const GENERAL = { ancho: 360, alto: 330, margen: [30, 30, 26, 24] } as const;
+/**
+ * Tamaño (unidades del SVG) y márgenes de los mapas. Los generales, uno por zona (los que no son de Cataluña,
+ * también en tools/generar-fondos.py); Islas no tiene: son dos rutas a 2.000 km una de la otra
+ */
+export const GENERALES = {
+  cataluna: { fondo: 'general', ancho: 360, alto: 330, margen: [30, 30, 26, 24] },
+  norte: { fondo: 'general-norte', ancho: 360, alto: 170, margen: [30, 40, 30, 40] },
+  centro: { fondo: 'general-centro', ancho: 360, alto: 200, margen: [30, 44, 30, 44] },
+  sur: { fondo: 'general-sur', ancho: 360, alto: 250, margen: [30, 40, 30, 44] },
+} as const;
 export const RUTA = { ancho: 360, alto: 340, margen: [32, 42, 30, 42] } as const;
 
 /** Lo que abarca un marco: oeste, sur, este y norte, en grados */

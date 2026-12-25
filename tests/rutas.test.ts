@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import datos from '../src/data/rutas.json' with { type: 'json' };
-import { diasRuta, leerRutas, mejorDia, mejorRuta, notaHora, openMeteoRutasPath, peorDe, PUNTOS, RUTAS, titularRuta, type Horas } from '../src/lib/rutas.ts';
+import { diasRuta, horaEn, leerRutas, mejorDia, mejorRuta, notaHora, openMeteoRutasPath, peorDe, porCercania, puntosDe, RUTAS, rutaPorId, rutasDe, titularRuta, ZONAS_RUTAS, type Horas } from '../src/lib/rutas.ts';
+import { GENERALES, linea, marco } from '../src/lib/mapa.ts';
+import { zoneById } from '../src/lib/zones.ts';
 import type { HourStatus } from '../src/lib/rules.ts';
 
 const hora = (time: string, x: Partial<HourStatus> = {}): HourStatus => ({
@@ -18,13 +20,38 @@ const R = RUTAS[0];
 const AHORA = '2026-12-22T08:10';
 
 test('RUTAS coincide con los datos generados (tools/generar-rutas.py)', () => {
-  assert.deepEqual(RUTAS, datos.rutas.map(({ id, nombre, km, alto, bajo }) => ({ id, nombre, km, alto, bajo })));
+  assert.deepEqual(RUTAS.map(({ id, nombre, km, alto, bajo }) => ({ id, nombre, km, alto, bajo })), datos.rutas.map(({ id, nombre, km, alto, bajo }) => ({ id, nombre, km, alto, bajo })));
 });
 
-test('consulta: los 14 puntos con su altura y un día de más', () => {
-  const q = new URL(openMeteoRutasPath(), 'https://x').searchParams;
-  for (const k of ['latitude', 'longitude', 'elevation']) assert.equal(q.get(k)!.split(',').length, 14);
-  assert.equal(q.get('forecast_days'), '6');
+test('consulta de cada zona: dos puntos por ruta con su altura, su hora y un día de más', () => {
+  assert.equal(ZONAS_RUTAS.flatMap((z) => rutasDe(z.id)).length, RUTAS.length);
+  for (const z of ZONAS_RUTAS) {
+    const q = new URL(openMeteoRutasPath(z.id), 'https://x').searchParams;
+    for (const k of ['latitude', 'longitude', 'elevation']) assert.equal(q.get(k)!.split(',').length, 2 * rutasDe(z.id).length);
+    assert.equal(q.get('forecast_days'), '6');
+    assert.equal(q.get('timezone'), z.id === 'islas' ? 'Europe/Madrid,Europe/Madrid,Atlantic/Canary,Atlantic/Canary' : 'Europe/Madrid');
+  }
+  assert.equal(puntosDe('cataluna').length, 14);
+});
+
+test('de más cerca a más lejos de tu ciudad', () => {
+  const primera = (id: string) => porCercania(RUTAS, zoneById(id)!)[0].id;
+  assert.deepEqual(['madrid', 'sevilla', 'arona', 'palma', 'oviedo', 'zaragoza', 'girona'].map(primera), ['guadarrama', 'grazalema', 'teide', 'tramuntana', 'picos', 'aragon', 'montseny']);
+});
+
+test('el Teide va con la hora de Canarias', () => {
+  const teide = rutaPorId('teide')!;
+  assert.equal(horaEn(teide, '2026-12-22T00:30'), '2026-12-21T23:30');
+  assert.equal(horaEn(R, '2026-12-22T00:30'), '2026-12-22T00:30');
+  const [d] = diasRuta(teide, semana(), '2026-12-22T11:10');
+  assert.equal(d.respuesta, 'De 10 a 18 h', 'son las 10:10 allí y el sol se pone pasadas las 18');
+});
+
+test('fuera de Cataluña, rachas desde 45 km/h (40 donde no llega AROME HD)', () => {
+  const times = Array.from({ length: 4 }, (_, i) => `2026-12-22T${10 + i}:00`);
+  const cruda = (kmh: number) => ({ hourly: { time: times, precipitation: times.map(() => 0), precipitation_probability: times.map(() => 0), wind_gusts_10m: times.map(() => kmh), temperature_2m: times.map(() => 15) } });
+  const viento = (zona: 'cataluna' | 'norte' | 'sur', ruta: string, kmh: number) => leerRutas(rutasDe(zona).flatMap(() => [cruda(kmh), cruda(kmh)]), zona).get(ruta)![0].wind;
+  assert.deepEqual([viento('cataluna', 'montseny', 47), viento('norte', 'picos', 47), viento('sur', 'cazorla', 42), viento('sur', 'grazalema', 42)], ['calm', 'gusts', 'calm', 'gusts']);
 });
 
 test('cuenta lo peor de los dos puntos', () => {
@@ -103,15 +130,28 @@ test('copia vieja: sin horas no se inventa nada', () => {
 
 test('la mejor ruta de todas, y la respuesta con otra forma se rechaza', () => {
   const lluvia = semana(() => ({ level: 'rain', rainMm: 1 }));
-  assert.equal(mejorRuta(new Map(RUTAS.map((r) => [r.id, r.id === 'prades' ? semana() : lluvia])), AHORA).id, 'prades');
-  assert.equal(PUNTOS.length, 14);
-  assert.throws(() => leerRutas({}));
-  assert.throws(() => leerRutas([1]));
+  assert.equal(mejorRuta(rutasDe('cataluna'), new Map(RUTAS.map((r) => [r.id, r.id === 'prades' ? semana() : lluvia])), AHORA).id, 'prades');
+  assert.throws(() => leerRutas({}, 'cataluna'));
+  assert.throws(() => leerRutas([1], 'norte'));
 });
 
 test('cada mapa tiene su dibujo de día y de noche, y ninguno pesa demasiado', () => {
   const dir = new URL('../src/assets/rutas/', import.meta.url);
-  const esperados = ['general', ...RUTAS.map((r) => r.id)].flatMap((id) => [`${id}-claro.webp`, `${id}-oscuro.webp`]);
+  const esperados = [...Object.values(GENERALES).map((g) => g.fondo), ...RUTAS.map((r) => r.id)].flatMap((id) => [`${id}-claro.webp`, `${id}-oscuro.webp`]);
   assert.deepEqual(readdirSync(dir).sort(), esperados.sort());
   for (const f of esperados) assert.ok(statSync(new URL(f, dir)).size < 150_000, `${f} pesa demasiado`);
+});
+
+test('trazados: sin los puntos que no se ven, y con el último', () => {
+  const m = marco([[0, 0], [1, 1]], 100, 100, [0, 0, 0, 0]);
+  assert.equal(linea(m, [[0, 0], [0.001, 0.001], [0.5, 0.5], [0.999, 0.999], [1, 1]]), 'M0 100L50 50L99.9 0.1L100 0');
+});
+
+test('los generales de lib/mapa.ts, iguales que en tools/generar-fondos.py', () => {
+  const py = readFileSync(new URL('../tools/generar-fondos.py', import.meta.url), 'utf8');
+  for (const [zona, g] of Object.entries(GENERALES)) {
+    if (zona === 'cataluna') continue;
+    const suyas = rutasDe(zona as keyof typeof GENERALES).map((r) => `'${r.id}'`).join(', ');
+    assert.ok(py.includes(`'${g.fondo}': (${g.ancho}, ${g.alto}, (${g.margen.join(', ')}), [${suyas}])`), zona);
+  }
 });

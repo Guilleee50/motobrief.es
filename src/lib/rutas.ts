@@ -1,20 +1,22 @@
 /**
- * «Ruta del finde» (0.32.0): qué día y a qué horas es mejor salir por cada zona de curvas, hoy y los
+ * «Ruta del finde» (0.32.0; toda España, 0.49.0): qué día y a qué horas es mejor salir por cada zona de curvas, hoy y los
  * 4 días siguientes. Sin DOM: lo pinta src/scripts/rutas.ts.
  *
  * - De cada ruta se mira el punto más alto y el más bajo (RUTAS) y, en cada hora, cuenta lo peor de
  *   los dos: arriba el hielo y el viento cambian mucho.
  * - Solo horas de día: desde las 9 hasta la puesta de sol (sol.ts).
  * - Hasta 4 días vista, y desde 3, «orientativo»: medido con tools/comparar-dias.py. Acierta cuál de
- *   dos días seguidos será el seco el 78 % de las veces a 1 día, el 69 % a 4 y el 59 % a 6.
+ *   dos días seguidos será el seco el 78 % de las veces a 1 día, el 69 % a 4 y el 59 % a 6. Solo está medido en Cataluña.
+ * - Rachas (Ruta.gusts): fuera de Cataluña, los umbrales de las ciudades del resto de España (zones.ts).
  */
 import { nextDay } from './commute.ts';
-import { assess, coldSpells, spells, windSpells, type HourStatus } from './rules.ts';
+import { assess, coldSpells, spells, windSpells, type GustThresholds, type HourStatus } from './rules.ts';
 import { fromOpenMeteo } from './sources/open-meteo.ts';
 import { savedAt } from './api.ts';
 import { sol } from './sol.ts';
 import { hourOf } from './time.ts';
 import { range } from './verdict.ts';
+import { CANARIAS, kmEntre, MADRID, WINDY, WINDY_SIN_AROME } from './zones.ts';
 
 export interface Punto {
   lat: number;
@@ -28,44 +30,84 @@ export interface Ruta {
   km: number;
   alto: Punto;
   bajo: Punto;
+  zona: ZonaRuta;
+  /** En Canarias, una hora menos: la previsión, el sol y las horas de una quedada van con la de allí */
+  timezone: string;
+  gusts?: GustThresholds;
 }
+export type ZonaRuta = 'cataluna' | 'norte' | 'centro' | 'sur' | 'islas';
 
 /** Los mismos datos que src/data/rutas.json (lo comprueba un test), sin los trazados: van en el HTML */
+const RESTO = { timezone: MADRID, gusts: WINDY };
+const SIN_AROME = { timezone: MADRID, gusts: WINDY_SIN_AROME };
 export const RUTAS: readonly Ruta[] = [
-  { id: 'montseny', nombre: 'Montseny', km: 95, alto: { lat: 41.793, lon: 2.449, alt: 1309 }, bajo: { lat: 41.681, lon: 2.487, alt: 147 } },
-  { id: 'garraf', nombre: 'Garraf', km: 83, alto: { lat: 41.327, lon: 1.947, alt: 414 }, bajo: { lat: 41.257, lon: 1.913, alt: 0 } },
-  { id: 'collserola', nombre: 'Collserola', km: 27, alto: { lat: 41.422, lon: 2.119, alt: 509 }, bajo: { lat: 41.43, lon: 2.151, alt: 114 } },
-  { id: 'montserrat', nombre: 'Montserrat', km: 40, alto: { lat: 41.593, lon: 1.835, alt: 783 }, bajo: { lat: 41.596, lon: 1.854, alt: 128 } },
-  { id: 'bergueda', nombre: 'Berguedà', km: 69, alto: { lat: 42.301, lon: 1.998, alt: 1933 }, bajo: { lat: 42.145, lon: 1.863, alt: 621 } },
-  { id: 'montsec', nombre: 'Montsec', km: 116, alto: { lat: 42.055, lon: 1.09, alt: 1099 }, bajo: { lat: 41.793, lon: 0.808, alt: 217 } },
-  { id: 'prades', nombre: 'Prades', km: 45, alto: { lat: 41.332, lon: 0.993, alt: 1040 }, bajo: { lat: 41.395, lon: 1.101, alt: 424 } },
+  { id: 'montseny', nombre: 'Montseny', km: 95, alto: { lat: 41.793, lon: 2.449, alt: 1309 }, bajo: { lat: 41.681, lon: 2.487, alt: 147 }, zona: 'cataluna', timezone: MADRID },
+  { id: 'garraf', nombre: 'Garraf', km: 83, alto: { lat: 41.327, lon: 1.947, alt: 414 }, bajo: { lat: 41.257, lon: 1.913, alt: 0 }, zona: 'cataluna', timezone: MADRID },
+  { id: 'collserola', nombre: 'Collserola', km: 27, alto: { lat: 41.422, lon: 2.119, alt: 509 }, bajo: { lat: 41.43, lon: 2.151, alt: 114 }, zona: 'cataluna', timezone: MADRID },
+  { id: 'montserrat', nombre: 'Montserrat', km: 40, alto: { lat: 41.593, lon: 1.835, alt: 783 }, bajo: { lat: 41.596, lon: 1.854, alt: 128 }, zona: 'cataluna', timezone: MADRID },
+  { id: 'bergueda', nombre: 'Berguedà', km: 69, alto: { lat: 42.301, lon: 1.998, alt: 1933 }, bajo: { lat: 42.145, lon: 1.863, alt: 621 }, zona: 'cataluna', timezone: MADRID },
+  { id: 'montsec', nombre: 'Montsec', km: 116, alto: { lat: 42.055, lon: 1.09, alt: 1099 }, bajo: { lat: 41.793, lon: 0.808, alt: 217 }, zona: 'cataluna', timezone: MADRID },
+  { id: 'prades', nombre: 'Prades', km: 45, alto: { lat: 41.332, lon: 0.993, alt: 1040 }, bajo: { lat: 41.395, lon: 1.101, alt: 424 }, zona: 'cataluna', timezone: MADRID },
+  { id: 'picos', nombre: 'Picos de Europa', km: 119, alto: { lat: 43.067, lon: -4.767, alt: 1597 }, bajo: { lat: 43.351, lon: -5.129, alt: 64 }, zona: 'norte', ...RESTO },
+  { id: 'ribeira', nombre: 'Ribeira Sacra', km: 93, alto: { lat: 42.349, lon: -7.565, alt: 928 }, bajo: { lat: 42.346, lon: -7.859, alt: 132 }, zona: 'norte', ...RESTO },
+  { id: 'urbasa', nombre: 'Urbasa', km: 97, alto: { lat: 42.859, lon: -2.012, alt: 1026 }, bajo: { lat: 42.67, lon: -2.032, alt: 425 }, zona: 'norte', ...RESTO },
+  { id: 'aragon', nombre: 'Pirineo aragonés', km: 95, alto: { lat: 42.802, lon: -0.416, alt: 1769 }, bajo: { lat: 42.415, lon: 0.139, alt: 543 }, zona: 'norte', ...RESTO },
+  { id: 'guadarrama', nombre: 'Sierra de Guadarrama', km: 88, alto: { lat: 40.788, lon: -4.003, alt: 1859 }, bajo: { lat: 40.739, lon: -3.824, alt: 896 }, zona: 'centro', ...RESTO },
+  { id: 'gredos', nombre: 'Gredos', km: 111, alto: { lat: 40.356, lon: -5.115, alt: 1586 }, bajo: { lat: 40.244, lon: -5.024, alt: 519 }, zona: 'centro', ...RESTO },
+  { id: 'albarracin', nombre: 'Albarracín', km: 114, alto: { lat: 40.487, lon: -1.576, alt: 1712 }, bajo: { lat: 40.346, lon: -1.119, alt: 875 }, zona: 'centro', ...RESTO },
+  { id: 'grazalema', nombre: 'Ronda y Grazalema', km: 83, alto: { lat: 36.784, lon: -5.378, alt: 1198 }, bajo: { lat: 36.81, lon: -5.332, alt: 346 }, zona: 'sur', ...SIN_AROME },
+  { id: 'cazorla', nombre: 'Cazorla', km: 77, alto: { lat: 37.94, lon: -2.939, alt: 1236 }, bajo: { lat: 38.171, lon: -2.785, alt: 625 }, zona: 'sur', ...RESTO },
+  { id: 'alicante', nombre: 'Montaña de Alicante', km: 102, alto: { lat: 38.698, lon: -0.301, alt: 972 }, bajo: { lat: 38.837, lon: -0.114, alt: 73 }, zona: 'sur', ...RESTO },
+  { id: 'tramuntana', nombre: 'Serra de Tramuntana', km: 118, alto: { lat: 39.788, lon: 2.779, alt: 879 }, bajo: { lat: 39.77, lon: 2.716, alt: 25 }, zona: 'islas', ...RESTO },
+  { id: 'teide', nombre: 'Teide', km: 59, alto: { lat: 28.259, lon: -16.609, alt: 2374 }, bajo: { lat: 28.391, lon: -16.523, alt: 361 }, zona: 'islas', ...SIN_AROME, timezone: CANARIAS },
 ];
+
+/** Partes de España: cada una pide su previsión aparte (las de Cataluña, en la dirección de siempre) */
+export const ZONAS_RUTAS = [
+  { id: 'cataluna', nombre: 'Cataluña' },
+  { id: 'norte', nombre: 'Norte' },
+  { id: 'centro', nombre: 'Centro' },
+  { id: 'sur', nombre: 'Sur y Levante' },
+  { id: 'islas', nombre: 'Islas' },
+] as const;
 
 export const RUTA_KEY = 'dm-ruta';
 export const RUTAS_API = '/api/rutas';
 export const DIAS = 5;
 /** Desde estos días vista, «orientativo» */
 export const LEJANO_DESDE = 3;
-const TZ = 'Europe/Madrid';
 /** Hora a la que se empieza a mirar, y lo mínimo que tiene que durar un buen rato */
 export const DESDE_H = 9;
 export const MINIMO_H = 3;
 
 export const rutaPorId = (id: string | null | undefined) => RUTAS.find((r) => r.id === id);
 
-/** Los puntos en el orden de la consulta: alto y bajo de cada ruta */
-export const PUNTOS = RUTAS.flatMap((r) => [r.alto, r.bajo]);
+export const rutasDe = (zona: ZonaRuta): Ruta[] => RUTAS.filter((r) => r.zona === zona);
+export const rutasApi = (zona: ZonaRuta): string => (zona === 'cataluna' ? RUTAS_API : `${RUTAS_API}/${zona}`);
+/** De más cerca a más lejos (en línea recta, hasta su punto más alto) */
+export const porCercania = (rutas: readonly Ruta[], desde: { lat: number; lon: number }): Ruta[] =>
+  [...rutas].sort((a, b) => kmEntre(a.alto, desde) - kmEntre(b.alto, desde));
 
-/** Consulta a Open-Meteo de todas las rutas (ruta + parámetros). La repite deploy/nginx.conf */
-export function openMeteoRutasPath(): string {
-  const junta = (k: keyof Punto) => PUNTOS.map((p) => p[k]).join(',');
+/** «YYYY-MM-DDTHH:MM» de la Península, en la hora de la ruta: en Canarias, una menos todo el año */
+export function horaEn(ruta: Pick<Ruta, 'timezone'> | undefined, ahora: string): string {
+  return ruta?.timezone === CANARIAS ? new Date(Date.parse(`${ahora}:00Z`) - 3_600_000).toISOString().slice(0, 16) : ahora;
+}
+
+/** Los puntos de una zona en el orden de la consulta: alto y bajo de cada ruta */
+export const puntosDe = (zona: ZonaRuta): Punto[] => rutasDe(zona).flatMap((r) => [r.alto, r.bajo]);
+
+/** Consulta a Open-Meteo de las rutas de una zona (ruta + parámetros). La repite deploy/nginx.conf */
+export function openMeteoRutasPath(zona: ZonaRuta): string {
+  const junta = (k: keyof Punto) => puntosDe(zona).map((p) => p[k]).join(',');
+  const horarios = rutasDe(zona).flatMap((r) => [r.timezone, r.timezone]);
   const params = new URLSearchParams({
     latitude: junta('lat'),
     longitude: junta('lon'),
     elevation: junta('alt'),
     hourly: 'precipitation,precipitation_probability,wind_gusts_10m,temperature_2m',
     models: 'best_match,meteofrance_arome_france_hd',
-    timezone: TZ,
+    // Con varias, Open-Meteo quiere una por punto
+    timezone: new Set(horarios).size === 1 ? horarios[0] : horarios.join(','),
     past_days: '1',
     // Uno más de los que se enseñan: con la copia en caché al pasar la medianoche, el último sigue entero
     forecast_days: String(DIAS + 1),
@@ -107,17 +149,18 @@ export function peorDe(a: HourStatus[], b: HourStatus[]): Horas {
   });
 }
 
-/** La respuesta de RUTAS_API: una previsión por punto, en el orden de PUNTOS */
-export function leerRutas(raw: unknown): PorRuta {
-  if (!Array.isArray(raw) || raw.length !== PUNTOS.length) throw new Error('Respuesta de rutas con formato inesperado');
-  const horas = raw.map((r) => assess(fromOpenMeteo(r, 'ruta').hours));
-  return new Map(RUTAS.map((r, i) => [r.id, peorDe(horas[2 * i], horas[2 * i + 1])]));
+/** La respuesta de rutasApi(zona): una previsión por punto, en el orden de puntosDe(zona) */
+export function leerRutas(raw: unknown, zona: ZonaRuta): PorRuta {
+  const rutas = rutasDe(zona);
+  if (!Array.isArray(raw) || raw.length !== 2 * rutas.length) throw new Error('Respuesta de rutas con formato inesperado');
+  const horas = raw.map((r, i) => assess(fromOpenMeteo(r, 'ruta').hours, rutas[i >> 1].gusts));
+  return new Map(rutas.map((r, i) => [r.id, peorDe(horas[2 * i], horas[2 * i + 1])]));
 }
 
-export async function pedirRutas(): Promise<{ porRuta: PorRuta; guardadaEl: number | null }> {
-  const res = await fetch(RUTAS_API, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
+export async function pedirRutas(zona: ZonaRuta): Promise<{ porRuta: PorRuta; guardadaEl: number | null }> {
+  const res = await fetch(rutasApi(zona), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
   if (!res.ok) throw new Error(`La API ha respondido ${res.status}`);
-  return { porRuta: leerRutas(await res.json()), guardadaEl: savedAt(res.headers) };
+  return { porRuta: leerRutas(await res.json(), zona), guardadaEl: savedAt(res.headers) };
 }
 
 /** Lluvia, rachas fuertes o hielo: mala. Puede llover, suelo mojado o rachas: regular */
@@ -196,12 +239,13 @@ export function motivo(horas: Horas): string {
   return xs.length ? `${xs.slice(0, 2).join('. ')}.` : 'Seco y sin rachas.';
 }
 
-/** Los DIAS días de una ruta. `ahora`: "YYYY-MM-DDTHH:MM" */
-export function diasRuta(ruta: Ruta, todas: Horas, ahora: string): DiaRuta[] {
+/** Los DIAS días de una ruta. `ahora`: "YYYY-MM-DDTHH:MM" en la Península */
+export function diasRuta(ruta: Ruta, todas: Horas, ahoraPeninsula: string): DiaRuta[] {
+  const ahora = horaEn(ruta, ahoraPeninsula);
   const out: DiaRuta[] = [];
   let dia = ahora.slice(0, 10);
   for (let n = 0; n < DIAS; n++, dia = nextDay(dia)) {
-    const { puesta } = sol(dia, { ...ruta.alto, timezone: TZ });
+    const { puesta } = sol(dia, { ...ruta.alto, timezone: ruta.timezone });
     const desde = n === 0 ? Math.max(DESDE_H, Number(ahora.slice(11, 13))) : DESDE_H;
     const fin = Number(puesta.slice(0, 2)); // la hora en que se pone el sol ya no cuenta
     const horas = todas.filter((h) => h.time.startsWith(dia) && hourOf(h.time) >= desde && hourOf(h.time) < fin);
@@ -257,11 +301,11 @@ export function titularRuta(dias: DiaRuta[]): string {
   return `${m.nombre}, ${m.respuesta.charAt(0).toLowerCase()}${m.respuesta.slice(1)}`;
 }
 
-/** La ruta con el mejor día de todas (a igualdad, la primera de la lista): para quien aún no ha elegido */
-export function mejorRuta(porRuta: PorRuta, ahora: string): Ruta {
-  let mejor = RUTAS[0];
+/** La ruta con el mejor día de `rutas` (a igualdad, la primera): para quien aún no ha elegido */
+export function mejorRuta(rutas: readonly Ruta[], porRuta: PorRuta, ahora: string): Ruta {
+  let mejor = rutas[0];
   let dia: DiaRuta | null = null;
-  for (const r of RUTAS) {
+  for (const r of rutas) {
     const d = mejorDia(diasRuta(r, porRuta.get(r.id) ?? [], ahora));
     if (d && gana(d, dia)) [mejor, dia] = [r, d];
   }

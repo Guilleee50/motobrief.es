@@ -1,35 +1,63 @@
 ---
-// Todas las rutas sobre el mapa dibujado. Cada una se puede tocar (scripts de la página); con teclado y lector
-// de pantalla se elige en la lista de al lado, así que el dibujo va oculto para ellos.
+// Las rutas de una zona sobre su mapa dibujado. Cada una se puede tocar (scripts de la página); con teclado y
+// lector de pantalla se elige en la lista de al lado, así que el dibujo va oculto para ellos.
 import datos from '../../data/rutas.json';
 import Fondo from './Fondo.astro';
-import { GENERAL, linea, marco, type LatLon } from '../../lib/mapa';
+import { GENERALES, linea, marco, type LatLon } from '../../lib/mapa';
+import { rutasDe } from '../../lib/rutas';
 
-const { ancho: W, alto: H, margen } = GENERAL;
-const todos = datos.rutas.flatMap((r) => r.trazado) as unknown as LatLon[];
-const m = marco(todos, W, H, margen);
+interface Props {
+  zona: keyof typeof GENERALES;
+}
+const { zona } = Astro.props;
+const { fondo, ancho: W, alto: H, margen } = GENERALES[zona];
+const suyas = rutasDe(zona).map((r) => datos.rutas.find((x) => x.id === r.id)!);
+const m = marco(suyas.flatMap((r) => r.trazado) as unknown as LatLon[], W, H, margen);
 /** Ciudades para situarse; `a`: hacia qué lado va el nombre */
-const CIUDADES = [
-  { nombre: 'Barcelona', lat: 41.387, lon: 2.17, a: 'start' },
-  { nombre: 'Manresa', lat: 41.728, lon: 1.826, a: 'start' },
-  { nombre: 'Igualada', lat: 41.58, lon: 1.617, a: 'end' },
-  { nombre: 'Tàrrega', lat: 41.647, lon: 1.139, a: 'start' },
-  { nombre: 'Solsona', lat: 41.994, lon: 1.517, a: 'start' },
-  { nombre: 'Valls', lat: 41.286, lon: 1.25, a: 'start' },
-].map((c) => ({ ...c, x: m.x(c.lon), y: m.y(c.lat) }));
+const CIUDADES = {
+  cataluna: [
+    { nombre: 'Barcelona', lat: 41.387, lon: 2.17, a: 'start' },
+    { nombre: 'Manresa', lat: 41.728, lon: 1.826, a: 'start' },
+    { nombre: 'Igualada', lat: 41.58, lon: 1.617, a: 'end' },
+    { nombre: 'Tàrrega', lat: 41.647, lon: 1.139, a: 'start' },
+    { nombre: 'Solsona', lat: 41.994, lon: 1.517, a: 'start' },
+    { nombre: 'Valls', lat: 41.286, lon: 1.25, a: 'start' },
+  ],
+  norte: [
+    { nombre: 'Oviedo', lat: 43.362, lon: -5.845, a: 'end' },
+    { nombre: 'Bilbao', lat: 43.263, lon: -2.935, a: 'end' },
+    { nombre: 'Burgos', lat: 42.344, lon: -3.697, a: 'end' },
+    { nombre: 'Zaragoza', lat: 41.649, lon: -0.889, a: 'end' },
+  ],
+  centro: [
+    { nombre: 'Madrid', lat: 40.417, lon: -3.703, a: 'start' },
+    { nombre: 'Salamanca', lat: 40.965, lon: -5.664, a: 'start' },
+    { nombre: 'Cuenca', lat: 40.07, lon: -2.137, a: 'end' },
+    { nombre: 'Toledo', lat: 39.863, lon: -4.027, a: 'end' },
+  ],
+  sur: [
+    { nombre: 'Sevilla', lat: 37.389, lon: -5.984, a: 'start' },
+    { nombre: 'Granada', lat: 37.177, lon: -3.599, a: 'start' },
+    { nombre: 'Almería', lat: 36.838, lon: -2.46, a: 'end' },
+    { nombre: 'Murcia', lat: 37.992, lon: -1.131, a: 'end' },
+    { nombre: 'València', lat: 39.47, lon: -0.376, a: 'end' },
+  ],
+}[zona].map((c) => ({ ...c, x: m.x(c.lon), y: m.y(c.lat) }));
 /** Nombre: debajo de la ruta, salvo donde taparía a otra */
-const LADO: Record<string, 'arriba' | 'abajo' | 'derecha'> = { bergueda: 'derecha', collserola: 'arriba', montsec: 'abajo', montseny: 'arriba', montserrat: 'arriba' };
-const rutas = datos.rutas.map((r) => {
+const LADO: Record<string, 'arriba' | 'abajo' | 'derecha'> = { bergueda: 'derecha', collserola: 'arriba', montseny: 'arriba', montserrat: 'arriba', guadarrama: 'derecha', aragon: 'arriba' };
+const rutas = suyas.map((r) => {
   const xs = r.trazado.map((p) => m.x(p[1]));
   const ys = r.trazado.map((p) => m.y(p[0]));
   const c = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
   const lado = LADO[r.id] ?? 'abajo';
-  const t = lado === 'derecha' ? { x: c.x1 + 5, y: (c.y0 + c.y1) / 2 + 4, a: 'start' } : { x: (c.x0 + c.x1) / 2, y: lado === 'arriba' ? c.y0 - 6 : c.y1 + 14, a: 'middle' };
+  // Que un nombre largo no se salga del mapa
+  const medio = Math.min(W - r.nombre.length * 3.6 - 4, Math.max(r.nombre.length * 3.6 + 4, (c.x0 + c.x1) / 2));
+  const t = lado === 'derecha' ? { x: c.x1 + 5, y: (c.y0 + c.y1) / 2 + 4, a: 'start' } : { x: medio, y: lado === 'arriba' ? c.y0 - 6 : c.y1 + 14, a: 'middle' };
   return { ...r, c, t, d: linea(m, r.trazado as unknown as LatLon[]) };
 });
 ---
-<div class="ru-lamina">
-<Fondo id="general" />
+<div class="ru-lamina" data-general={zona} hidden={zona !== 'cataluna'}>
+<Fondo id={fondo} />
 <svg class="ru-mapa" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
   {CIUDADES.map((c) => (
     <circle class="ru-ciudad" cx={c.x} cy={c.y} r="2.5" />

@@ -15,7 +15,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { cuando, diasEntre, HORA_VISPERA, horario, previsionQuedada, sumarDias, textoCambio, type Datos, type Quedada } from '../src/lib/quedadas.ts';
-import { rutaPorId, type Nota, type PorRuta } from '../src/lib/rutas.ts';
+import { horaEn, rutaPorId, type Nota, type PorRuta, type ZonaRuta } from '../src/lib/rutas.ts';
 
 export { HORA_VISPERA };
 
@@ -197,8 +197,8 @@ export type Resultado = 'ok' | 'gone' | 'error';
 
 export interface DepsQuedadas {
   db: DatabaseSync;
-  /** La previsión de las rutas (leerRutas de /api/rutas); puede fallar */
-  cargarRutas: () => Promise<PorRuta>;
+  /** La previsión de las rutas de una zona (leerRutas); puede fallar */
+  cargarRutas: (zona: ZonaRuta) => Promise<PorRuta>;
   enviar: (sub: Sub, payload: unknown, ttlSegundos: number) => Promise<Resultado>;
   /** Cuando una suscripción ya no vale (borra todo lo de ese endpoint) */
   olvidarEndpoint: (endpoint: string) => void;
@@ -207,23 +207,23 @@ export interface DepsQuedadas {
 
 const aMinutos = (diaHora: string) => Date.parse(`${diaHora}:00Z`) / 60_000;
 
-/** `ahora`: "YYYY-MM-DDTHH:MM" en Madrid */
-export async function avisarQuedadas(d: DepsQuedadas, ahora: string): Promise<void> {
-  const hoy = ahora.slice(0, 10);
-  const hh = ahora.slice(11, 16);
-  const deNoche = hh >= NOCHE_DESDE || hh < NOCHE_HASTA;
-  let rutas: PorRuta | null | undefined;
+/** `ahoraPeninsula`: "YYYY-MM-DDTHH:MM". Cada quedada va con la hora de su ruta */
+export async function avisarQuedadas(d: DepsQuedadas, ahoraPeninsula: string): Promise<void> {
+  const porZona = new Map<ZonaRuta, PorRuta | null>();
   const prevision = async (q: Quedada): Promise<Ok | null> => {
-    if (rutas === undefined) {
+    const zona = rutaPorId(q.ruta)?.zona;
+    if (!zona) return null;
+    if (!porZona.has(zona)) {
       try {
-        rutas = await d.cargarRutas();
+        porZona.set(zona, await d.cargarRutas(zona));
       } catch (err) {
         d.log(`quedadas: sin previsión de las rutas (${(err as Error).message})`);
-        rutas = null;
+        porZona.set(zona, null);
       }
     }
+    const rutas = porZona.get(zona);
     if (!rutas) return null;
-    const p = previsionQuedada(q, rutas.get(q.ruta) ?? [], ahora);
+    const p = previsionQuedada(q, rutas.get(q.ruta) ?? [], ahoraPeninsula);
     return p.tipo === 'ok' ? p : null;
   };
 
@@ -231,6 +231,10 @@ export async function avisarQuedadas(d: DepsQuedadas, ahora: string): Promise<vo
   for (const f of listarAvisosQuedadas(d.db)) {
     if (muertos.has(f.endpoint)) continue;
     const { q } = f;
+    const ahora = horaEn(rutaPorId(q.ruta), ahoraPeninsula);
+    const hoy = ahora.slice(0, 10);
+    const hh = ahora.slice(11, 16);
+    const deNoche = hh >= NOCHE_DESDE || hh < NOCHE_HASTA;
     const corto = `quedada ${q.codigo.slice(0, 3)}… …${f.endpoint.slice(-8)}`;
     const salida = `${q.dia}T${q.salida}`;
     const ttl = Math.max(60, (aMinutos(salida) - aMinutos(ahora)) * 60);

@@ -16,7 +16,7 @@ import { spells, type HourStatus } from './rules.ts';
 import { dayOf } from './time.ts';
 import { diasRopa, respuestaRopa, type Sensibilidad } from './ropa.ts';
 import { aCommute, type Trayecto } from './trayecto.ts';
-import { enCataluna, zoneById, type Zone } from './zones.ts';
+import { zoneById, type Zone } from './zones.ts';
 
 export interface Respuesta {
   texto: string;
@@ -241,14 +241,12 @@ export function filasPortada(c: {
   const ropa = porZona ? respuestaRopa(diasRopa(porZona, suHora, trayecto, zona.id), frio, manana).texto : '';
   const hayRopa = ropa !== '' && !/sin previsión/i.test(ropa);
   filas.push({ id: 'ropa', texto: hayRopa ? ropa : 'Qué me pongo', detalle: hayRopa ? 'Qué me pongo' : 'Sin datos ahora', ruta: '/que-me-pongo' });
-  // Ruta del finde y Quedadas, de momento, solo en Cataluña: a los demás se les dice antes de entrar
-  const donde = enCataluna(zona.id) ? '' : ', de momento en Cataluña';
   // Sin respuesta aquí: los precios (hasta 80 KB por provincia) solo se piden en su página
   filas.push({ id: 'gasolina', texto: '¿Dónde reposto barato?', detalle: 'Gasolineras', ruta: '/gasolineras' });
-  // Sin respuesta aquí: su previsión es otra (7 rutas, 5 días) y solo se pide en su página
-  filas.push({ id: 'ruta', texto: '¿Qué día salgo de curvas?', detalle: `Ruta del finde${donde}`, ruta: '/ruta-del-finde' });
+  // Sin respuesta aquí: su previsión es otra (las rutas de una zona, 5 días) y solo se pide en su página
+  filas.push({ id: 'ruta', texto: '¿Qué día salgo de curvas?', detalle: 'Ruta del finde', ruta: '/ruta-del-finde' });
   // Sin previsión aquí: la de tu próxima quedada está en su página
-  filas.push({ id: 'quedadas', texto: quedada ?? '¿Salís en grupo?', detalle: quedada ? 'Tu próxima quedada' : `Quedadas${donde}`, ruta: '/quedadas' });
+  filas.push({ id: 'quedadas', texto: quedada ?? '¿Salís en grupo?', detalle: quedada ? 'Tu próxima quedada' : 'Quedadas', ruta: '/quedadas' });
   return filas;
 }
 

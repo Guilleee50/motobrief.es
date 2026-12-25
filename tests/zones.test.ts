@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { chooseZone } from '../src/lib/zone-choice.ts';
 import { assess, THRESHOLDS, windLevel } from '../src/lib/rules.ts';
-import { DEFAULT_ZONE, enArea, enCataluna, ZONAS_AREA, ZONAS_CATALUNA, ZONES, zoneApiPath, zoneById, zonePath, zonesForPicker } from '../src/lib/zones.ts';
+import { DEFAULT_ZONE, enArea, ZONAS_AREA, ZONES, zoneApiPath, zoneById, zonePath, zonesForPicker } from '../src/lib/zones.ts';
 
 test('zonas: ids válidos y únicos, nombres únicos, coordenadas de España', () => {
   assert.equal(DEFAULT_ZONE.id, 'barcelona');
@@ -35,8 +35,7 @@ test('zonas: toda España, con las capitales, Canarias con su hora y las 4 provi
   const canarias = ZONES.filter((z) => z.timezone === 'Atlantic/Canary');
   assert.deepEqual([...new Set(canarias.map((z) => z.provincia))].sort(), ['Las Palmas', 'Santa Cruz de Tenerife']);
   assert.equal(canarias.length, ZONES.filter((z) => ['Las Palmas', 'Santa Cruz de Tenerife'].includes(z.provincia)).length);
-  assert.equal(ZONAS_CATALUNA.length, 27);
-  assert.ok(enCataluna('girona') && !enCataluna('zaragoza') && !enArea('girona') && !enArea(null));
+  assert.ok(!enArea('girona') && !enArea(null));
 });
 
 test('zonas: su página no pisa ninguna otra página de la web', () => {

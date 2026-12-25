@@ -35,10 +35,10 @@ export interface Zone {
   gusts?: GustThresholds;
 }
 
-const MADRID = 'Europe/Madrid';
-const CANARIAS = 'Atlantic/Canary';
-const WINDY: GustThresholds = { gustKmh: 45, strongGustKmh: 60 };
-const WINDY_SIN_AROME: GustThresholds = { gustKmh: 40, strongGustKmh: 55 };
+export const MADRID = 'Europe/Madrid';
+export const CANARIAS = 'Atlantic/Canary';
+export const WINDY: GustThresholds = { gustKmh: 45, strongGustKmh: 60 };
+export const WINDY_SIN_AROME: GustThresholds = { gustKmh: 40, strongGustKmh: 55 };
 
 /** Barcelona y alrededores, con las coordenadas, los `id` y los umbrales de siempre. `ine`: código del municipio */
 const AREA: (Pick<Zone, 'id' | 'name' | 'lat' | 'lon' | 'hab' | 'gusts'> & { ine: string })[] = [
@@ -86,10 +86,6 @@ export const ZONES: readonly Zone[] = [
 
 export const DEFAULT_ZONE = ZONES[0];
 
-const CATALUNA = ['Barcelona', 'Girona', 'Lleida', 'Tarragona'];
-/** Donde llegan los precios de Gasolineras y desde donde se va a las rutas del finde */
-export const ZONAS_CATALUNA: readonly Zone[] = ZONES.filter((z) => CATALUNA.includes(z.provincia));
-
 const POR_ID = new Map(ZONES.map((z) => [z.id, z]));
 export function zoneById(id: string | null | undefined): Zone | undefined {
   return POR_ID.get(id ?? '');
@@ -107,7 +103,6 @@ export function kmEntre(a: Lugar, b: Lugar): number {
 }
 
 export const enArea = (id: string | null | undefined): boolean => ZONAS_AREA.some((z) => z.id === id);
-export const enCataluna = (id: string | null | undefined): boolean => ZONAS_CATALUNA.some((z) => z.id === id);
 
 /** Página de la zona. /lluvia es la de «tu zona» (la guardada) y no se comparte: cada uno vería la suya */
 export function zonePath(zone: Zone): string {

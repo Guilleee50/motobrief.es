@@ -3,7 +3,7 @@
 // límites del día (de hoy a MAX_DIAS_ANTES) los pone el script de cada página: dependen de hoy.
 // Estilos de los campos: trayecto.css (tr-*).
 import Icono from '../interfaz/Icono.astro';
-import { nombresRutas } from '../../lib/quedadas';
+import { rutasDe, ZONAS_RUTAS } from '../../lib/rutas';
 
 interface Props {
   id: string;
@@ -14,7 +14,7 @@ const { id, boton } = Astro.props;
 <form id={id} class="tr-form qd-form" novalidate>
   <label class="tr-etiqueta">Ruta
     <span class="tr-lista">
-      <select name="ruta" class="tr-campo">{nombresRutas().map((r) => <option value={r.id}>{r.nombre} · {r.km} km</option>)}</select>
+      <select name="ruta" class="tr-campo">{ZONAS_RUTAS.map((z) => <optgroup label={z.nombre}>{rutasDe(z.id).map((r) => <option value={r.id}>{r.nombre} · {r.km} km</option>)}</optgroup>)}</select>
       <Icono nombre="abajo" tam={18} trazo={2.4} />
     </span>
   </label>

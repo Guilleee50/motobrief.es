@@ -7,6 +7,14 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.49.0 — 2026-12-24
+
+- **Ruta del finde, en toda España**: 12 rutas nuevas además de las 7 de Cataluña, con su mapa de día y de noche. Picos de Europa, Ribeira Sacra, Urbasa, Pirineo aragonés, Sierra de Guadarrama, Gredos, Albarracín, Ronda y Grazalema, Cazorla, montaña de Alicante, Serra de Tramuntana y Teide.
+- Al entrar salen las de la zona más cercana a tu ciudad, y arriba se cambia de zona. En el Teide, con la hora de Canarias.
+- **Quedadas** en las 19 rutas, y «Sales de» desde cualquiera de las 157 ciudades. **Gasolineras** también busca en las rutas nuevas.
+- Fuera de Cataluña avisamos de las rachas desde 45 km/h (40 en Ronda y Grazalema y en el Teide), como en las ciudades de allí.
+- Cuánto acierta la previsión a varios días solo lo hemos medido en Cataluña. Y no sabemos si un puerto está cerrado por nieve: míralo antes de subir.
+
 ## 0.48.0 — 2026-12-24
 
 - **Cerca de mí, por carretera**: en Gasolineras, los kilómetros y los minutos son los de verdad y no en línea recta. «La más cercana» es a la que antes llegas: en montaña, la de tu valle y no la del otro lado.

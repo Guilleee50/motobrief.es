@@ -21,6 +21,9 @@
   cursor: pointer;
 }
 .ru-dias label:has(:checked) { border-color: var(--boton-texto); background: var(--boton-texto); color: var(--hoja); }
+.ru-partes { display: flex; flex-wrap: wrap; gap: 6px; }
+.ru-partes label { display: flex; align-items: center; min-height: 46px; padding: 0 14px; border: 1.5px solid var(--color-raya); border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; }
+.ru-partes label:has(:checked) { border-color: var(--boton-texto); background: var(--boton-texto); color: var(--hoja); }
 .ru-opciones label:has(:focus-visible) { outline: 3px solid #ff7a1a; outline-offset: 2px; }
 
 .ru-dos { display: grid; gap: 20px; }
@@ -29,19 +32,19 @@
 .ru-lamina { position: relative; border-radius: 20px; background: var(--suave); overflow: hidden; }
 .ru-fondo { display: block; width: 100%; height: auto; }
 .ru-lamina .ru-mapa { position: absolute; inset: 0; height: 100%; }
-.ru-halo { fill: none; stroke: var(--ru-halo); stroke-width: 8; stroke-linejoin: round; }
-.ru-linea { fill: none; stroke: var(--ru-color, var(--linea-40)); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.ru-halo { fill: none; stroke: var(--ru-halo); stroke-width: 4.6; stroke-linejoin: round; }
+.ru-linea { fill: none; stroke: var(--ru-color, var(--linea-40)); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .ru-nombre { fill: var(--color-tinta); font-size: 13px; font-weight: 600; paint-order: stroke; stroke: var(--ru-halo); stroke-width: 4px; stroke-linejoin: round; }
 .ru-ciudad { fill: var(--color-tinta); }
 .ru-ciudad-nombre { fill: var(--color-tinta); font-size: 11px; font-weight: 500; paint-order: stroke; stroke: var(--ru-halo); stroke-width: 3px; stroke-linejoin: round; }
 .ru-toque { fill: transparent; }
 .ru-zona { cursor: pointer; }
-.ru-zona .ru-linea { stroke-width: 3; }
-.ru-zona .ru-halo { stroke-width: 6; }
-.ru-zona.elegida .ru-linea { stroke-width: 5; }
-.ru-zona.elegida .ru-halo { stroke-width: 9; }
+.ru-zona .ru-linea { stroke-width: 1.7; }
+.ru-zona .ru-halo { stroke-width: 3.4; }
+.ru-zona.elegida .ru-linea { stroke-width: 2.6; }
+.ru-zona.elegida .ru-halo { stroke-width: 4.8; }
 .ru-zona.elegida .ru-nombre { font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
-.ru-punto { fill: var(--hoja); stroke: var(--color-tinta); stroke-width: 2; }
+.ru-punto { fill: var(--hoja); stroke: var(--color-tinta); stroke-width: 1.5; }
 .ru-cima { fill: var(--frio); stroke: var(--suave); stroke-width: 1.5; }
 .ru-altura { fill: var(--frio); }
 .ru-ruta { display: flex; flex-direction: column; gap: 14px; margin: 0; }
@@ -51,8 +54,8 @@
 
 body.interior { --ru-halo: #fff; }
 [data-nota="buena"] { --ru-color: var(--seco); }
-[data-nota="regular"] { --ru-color: var(--ru-regular); --ru-trazo: 7 5; }
-[data-nota="mala"] { --ru-color: var(--ru-mala); --ru-trazo: 0.5 5; }
+[data-nota="regular"] { --ru-color: var(--ru-regular); --ru-trazo: 5 4; }
+[data-nota="mala"] { --ru-color: var(--ru-mala); --ru-trazo: 0.5 3.6; }
 body.interior { --ru-regular: #a86400; --ru-mala: #b3261e; }
 @media (prefers-color-scheme: dark) {
   body.interior { --ru-halo: #10140f; --ru-regular: #e0a03c; --ru-mala: #f0766c; }
@@ -67,6 +70,7 @@ body.interior { --ru-regular: #a86400; --ru-mala: #b3261e; }
 .ru-nota { font-size: 14px; color: var(--color-gris); }
 
 .ru-zonas { display: flex; flex-direction: column; }
+.ru-zonas label[hidden] { display: none; }
 .ru-zonas label {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -92,4 +96,5 @@ body.interior { --ru-regular: #a86400; --ru-mala: #b3261e; }
 .ru-dia-datos { font-size: 15px; color: var(--color-gris); }
 @media (min-width: 700px) {
   .ru-dos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .ru-dos:has(> [hidden]) { grid-template-columns: minmax(0, 1fr); }
 }

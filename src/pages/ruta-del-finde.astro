@@ -1,19 +1,21 @@
 ---
-// «Ruta del finde» (0.32.0): qué día y a qué horas salir por cada zona de curvas, hoy y 4 días más.
+// «Ruta del finde» (0.32.0; toda España, 0.49.0): qué día y a qué horas salir por cada zona de curvas, hoy y 4 días más.
 // La lógica, en src/lib/rutas.ts; los mapas, en components/rutas.
 import '../styles/lluvia.css';
 import '../styles/rutas.css';
 import Interior from '../layouts/Interior.astro';
 import MapaGeneral from '../components/rutas/MapaGeneral.astro';
 import MapaRuta from '../components/rutas/MapaRuta.astro';
-import { DIAS, RUTAS } from '../lib/rutas.ts';
+import { DIAS, RUTAS, ZONAS_RUTAS } from '../lib/rutas.ts';
+import { GENERALES } from '../lib/mapa';
 import { TIEMPO } from '../scripts/dibujos';
 
+const CON_MAPA = Object.keys(GENERALES) as (keyof typeof GENERALES)[];
 const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor no']] as const;
 ---
 <Interior
   title="Ruta del finde en moto: qué día y a qué horas — diademoto"
-  description="Qué día y a qué horas salir en moto por el Montseny, Garraf, Collserola, Montserrat, el Berguedà, el Montsec y Prades: lluvia, hielo, viento y puesta de sol, con mapa. Gratis y sin cuentas."
+  description="Qué día y a qué horas salir en moto por 19 rutas de curvas de toda España, de Picos de Europa al Teide: lluvia, hielo, viento y puesta de sol, con mapa. Gratis y sin cuentas."
 >
   <img slot="dibujo" data-dibujo class="int-dibujo" src={TIEMPO.dia} alt="" width="480" height="480" hidden />
   <Fragment slot="cabecera">
@@ -28,7 +30,13 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
   </section>
 
   <form data-form class="ru-bloque">
-    <h2 class="ru-titulo">Compara las zonas</h2>
+    <h2 class="ru-titulo">Compara las rutas</h2>
+    <fieldset class="ru-opciones">
+      <legend>¿Por dónde?</legend>
+      <div class="ru-partes">
+        {ZONAS_RUTAS.map((z) => <label><input class="sr-only" type="radio" name="parte" value={z.id} checked={z.id === 'cataluna'} /><span>{z.nombre}</span></label>)}
+      </div>
+    </fieldset>
     <fieldset class="ru-opciones">
       <legend>¿Qué día?</legend>
       <div class="ru-dias">
@@ -38,8 +46,8 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
       </div>
     </fieldset>
     <div class="ru-dos">
-      <div class="ru-bloque">
-        <MapaGeneral />
+      <div data-con-mapa class="ru-bloque">
+        {CON_MAPA.map((z) => <MapaGeneral zona={z} />)}
         <p class="ru-leyenda">
           {NOTAS.map(([nota, texto]) => (
             <span data-nota={nota}><svg viewBox="0 0 26 6" aria-hidden="true"><path class="ru-linea" d="M2 3H24" /></svg>{texto}</span>
@@ -48,10 +56,10 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
         <p class="ru-nota">Mapa ilustrado: la nieve, los árboles y las casas son decorativos, no la previsión.</p>
       </div>
       <fieldset class="ru-opciones">
-        <legend>Elige zona</legend>
-        <div class="ru-zonas">
+        <legend>Elige ruta</legend>
+        <div data-rutas class="ru-zonas">
           {RUTAS.map((r) => (
-            <label data-zona={r.id}>
+            <label data-zona={r.id} hidden={r.zona !== 'cataluna'}>
               <input class="sr-only" type="radio" name="ruta" value={r.id} />
               <span class="ru-zona-nombre">{r.nombre} <span class="ru-zona-km">{r.km} km</span></span>
               <span data-zona-dia class="ru-zona-dia"></span>
@@ -73,11 +81,14 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
   <Fragment slot="fuentes">
     Es una orientación: mira el punto más alto y el más bajo de cada ruta, de 9 h a la puesta de sol, y no sabe si hay obras,
     nieve o una carretera cortada. Antes de subir a un puerto, consulta el estado de las carreteras.
-    «Orientativo»: a tres o cuatro días vista fallan 6 de cada 10 avisos de lluvia.
+    «Orientativo»: a tres o cuatro días vista fallan 6 de cada 10 avisos de lluvia (medido en Cataluña; en las demás rutas, aún no).
+    En el Teide, las horas son las de Canarias.
     Previsión de <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>
     (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>).
     Trazados y carreteras, © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>; alturas, EU-DEM (Copernicus);
-    relieve de los mapas, <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" rel="noopener">Terrain Tiles</a>.
+    relieve de los mapas, <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" rel="noopener">Terrain Tiles</a>;
+    bosques y campos, © proyecto ESA WorldCover 2021, con datos Copernicus Sentinel modificados
+    (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>).
   </Fragment>
 </Interior>
 
@@ -87,8 +98,9 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
   import { offlineStatus, theClock } from '../lib/offline';
   import { conHora } from '../lib/portada';
   import { el } from '../lib/render';
-  import { diasRuta, mejorDia, mejorRuta, pedirRutas, RUTA_KEY, rutaPorId, RUTAS, titularRuta, type DiaRuta, type PorRuta, type Ruta } from '../lib/rutas';
+  import { diasRuta, horaEn, mejorDia, mejorRuta, pedirRutas, porCercania, RUTA_KEY, rutaPorId, RUTAS, rutasDe, titularRuta, type DiaRuta, type PorRuta, type Ruta, type ZonaRuta } from '../lib/rutas';
   import { sol } from '../lib/sol';
+  import { contextoGuardado } from '../scripts/hoy';
 
   const TZ = 'Europe/Madrid';
   const REFRESCO_MS = 15 * 60 * 1000;
@@ -101,7 +113,6 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
       return null; // bloqueado: lo elegido vale para esta visita
     }
   })();
-  const reloj = new Intl.DateTimeFormat('es-ES', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
   const ahora = () => conHora(nowInZone(TZ), location.search);
   const form = $<HTMLFormElement>('[data-form]');
   const radio = (nombre: string, valor: string) => $<HTMLInputElement>(`input[name="${nombre}"][value="${valor}"]`, form);
@@ -109,6 +120,11 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
   let ruta: Ruta | undefined = rutaPorId(storage?.getItem(RUTA_KEY));
   /** El día que se compara (0: hoy). Hasta que se toca, el mejor de la ruta elegida */
   let dia: number | null = null;
+  /** Tu ciudad, o la salida de tu trayecto: decide la zona que sale al entrar y el orden de la lista */
+  const { zonaLluvia } = contextoGuardado();
+  const cerca = porCercania(RUTAS, zonaLluvia);
+  let zona: ZonaRuta = (ruta ?? cerca[0]).zona;
+  $('[data-rutas]').append(...cerca.map((r) => $(`[data-zona="${r.id}"]`)));
   let porRuta: PorRuta | null = null;
   let guardadaEl: number | null = null;
   let llegoEl = 0;
@@ -136,19 +152,25 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
 
   function pintar() {
     const a = ahora();
-    document.documentElement.dataset.escena = momento(a.slice(11, 16), sol(a.slice(0, 10), { ...RUTAS[0].bajo, timezone: TZ }));
+    const suyas = rutasDe(zona);
+    const elegida = ruta ?? (porRuta ? mejorRuta(suyas, porRuta, a) : suyas[0]);
+    const alli = horaEn(elegida, a);
+    document.documentElement.dataset.escena = momento(alli.slice(11, 16), sol(alli.slice(0, 10), { ...elegida.bajo, timezone: elegida.timezone }));
     const barra = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (barra) barra.content = getComputedStyle(document.documentElement).getPropertyValue('--cielo-arriba').trim();
+    radio('parte', zona).checked = true;
+    for (const r of RUTAS) $(`[data-zona="${r.id}"]`).hidden = r.zona !== zona;
+    document.querySelectorAll<HTMLElement>('[data-general]').forEach((m) => (m.hidden = m.dataset.general !== zona));
+    $('[data-con-mapa]').hidden = !document.querySelector(`[data-general="${zona}"]`);
     if (!porRuta && !falla) return;
 
-    const elegida = ruta ?? (porRuta ? mejorRuta(porRuta, a) : RUTAS[0]);
     radio('ruta', elegida.id).checked = true;
     $('[data-ruta-nombre]').textContent = `${elegida.nombre}, ${elegida.km} km`;
     $('[data-antetitulo]').textContent = ` · ${elegida.nombre}`;
     document.querySelectorAll<HTMLElement>('[data-ruta-mapa]').forEach((m) => (m.hidden = m.dataset.rutaMapa !== elegida.id));
     document.querySelectorAll<SVGElement>('[data-mapa-ruta]').forEach((g) => g.classList.toggle('elegida', g.dataset.mapaRuta === elegida.id));
 
-    const todas = new Map(RUTAS.map((r) => [r.id, diasRuta(r, porRuta?.get(r.id) ?? [], a)]));
+    const todas = new Map(suyas.map((r) => [r.id, diasRuta(r, porRuta?.get(r.id) ?? [], a)]));
     const dias = todas.get(elegida.id)!;
     const mejor = mejorDia(dias);
     const n = dia ?? Math.max(0, mejor ? dias.indexOf(mejor) : 0);
@@ -164,10 +186,11 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
     $('[data-titular]').textContent = titularRuta(dias);
     $('[data-detalle]').textContent = mejor ? `${mejor.motivo}${mejor.orientativo ? ' Faltan días: míralo otra vez la víspera.' : ''}` : '';
     const sinRed = guardadaEl !== null || !navigator.onLine;
-    $('[data-respuesta-hora]').textContent = sinRed ? offlineStatus(llegoEl, Date.now(), TZ) : `Previsión de ${theClock(reloj.format(llegoEl).replace(/^0(\d)/, '$1'))}`;
-    for (const r of RUTAS) {
+    $('[data-respuesta-hora]').textContent = sinRed ? offlineStatus(llegoEl, Date.now(), elegida.timezone) : `Previsión de ${theClock(new Intl.DateTimeFormat('es-ES', { timeZone: elegida.timezone, hour: '2-digit', minute: '2-digit' }).format(llegoEl).replace(/^0(\d)/, '$1'))}`;
+    for (const r of suyas) {
       const d = todas.get(r.id)![n];
-      nota($<HTMLElement>(`[data-mapa-ruta="${r.id}"]`), d);
+      const enMapa = document.querySelector<SVGElement>(`[data-mapa-ruta="${r.id}"]`);
+      if (enMapa) nota(enMapa, d);
       const fila = $(`[data-zona="${r.id}"]`);
       nota(fila, d);
       $('[data-zona-dia]', fila).textContent = d.respuesta;
@@ -178,15 +201,34 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
 
   async function cargar() {
     pedidoEl = Date.now();
+    const pedida = zona;
     try {
-      ({ porRuta, guardadaEl } = await pedirRutas());
+      const r = await pedirRutas(pedida);
+      if (pedida !== zona) return; // ha cambiado de zona mientras llegaba
+      ({ porRuta, guardadaEl } = r);
       llegoEl = guardadaEl ?? Date.now();
       falla = false;
     } catch (err) {
+      if (pedida !== zona) return;
       console.error(err);
       falla = true;
     }
     pintar();
+  }
+
+  /** Otra parte de España: hasta que elijas ruta, la que mejor día tenga */
+  function cambiarZona(z: ZonaRuta) {
+    zona = z;
+    ruta = undefined;
+    dia = null;
+    porRuta = null;
+    falla = false;
+    for (const s of ['[data-titular]', '[data-detalle]', '[data-respuesta-hora]', '[data-antetitulo]']) $(s).textContent = s === '[data-titular]' ? 'Cargando…' : '';
+    $('[data-ruta-nombre]').textContent = 'La ruta';
+    document.querySelectorAll<HTMLElement>('[data-ruta-mapa]').forEach((m) => (m.hidden = true));
+    $('[data-dias]').replaceChildren(el('li', 'int-gris', 'Cargando la previsión…'));
+    pintar();
+    cargar();
   }
 
   function elegir(id: string) {
@@ -203,6 +245,7 @@ const NOTAS = [['buena', 'Buen día'], ['regular', 'Con pegas'], ['mala', 'Mejor
   form.addEventListener('change', (e) => {
     const i = e.target as HTMLInputElement;
     if (i.name === 'ruta') return elegir(i.value);
+    if (i.name === 'parte') return cambiarZona(i.value as ZonaRuta);
     dia = Number(i.value);
     pintar();
   });
