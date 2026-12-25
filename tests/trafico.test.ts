@@ -239,7 +239,7 @@ test('de la provincia a tu trayecto: la ida y la vuelta, según de dónde sales'
   const [clave, c] = Object.entries(CAMINOS).find(([k, x]) => k === 'leganes_toledo' || (!('mar' in x) && x.v.includes('A-42') && k.includes('toledo')))!;
   const t = (c as { t: [string, [number, number][]][] }).t.find(([v]) => v === 'A-42')![1];
   const [p, q] = [t[1], t[t.length - 2]];
-  const r = leerRegistro(registro({ via: 'A-42', sentido: 'positive', causa: '<sit:accidentType>accident</sit:accidentType>', puntos: [[q[0], q[1], 30], [p[0], p[1], 20]] }), AHORA)!;
+  const r = leerRegistro(registro({ via: 'A-42', sentido: 'positive', desde: '2026-12-25T22:00:00+01:00', causa: '<sit:accidentType>accident</sit:accidentType>', puntos: [[q[0], q[1], 30], [p[0], p[1], 20]] }), AHORA)!;
   const [a, b] = clave.split('_').map(Z);
   const prov = resumenTrayectos(datosCon([r]), CAMINOS).get(claveTrayecto(a, b).prov)!;
   const d = leerProvincia(JSON.parse(JSON.stringify(prov)));
