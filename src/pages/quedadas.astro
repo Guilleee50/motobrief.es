@@ -64,7 +64,9 @@ import MiniRutas from '../components/quedadas/MiniRutas.astro';
   import { cambiadaSinVer, cuando, falta, hora, lineaPrevision, previsionQuedada, TZ, type Mia } from '../lib/quedadas';
   import { horaEn, pedirRutas, porCercania, rutaPorId, RUTAS, type PorRuta } from '../lib/rutas';
   import { avisosDe, pedirTrafico, type Trafico } from '../lib/trafico';
+  import { CIUDAD_CAMBIADA } from '../scripts/ciudad-cabecera';
   import { contextoGuardado } from '../scripts/hoy';
+  import type { Zone } from '../lib/zones';
   import { conHora } from '../lib/portada';
   import { compartir, crear, ErrorApi, hoy, leerForm, mias, olvidar, porQue, prepararForm, recordar, ver } from '../lib/quedadas-web';
 
@@ -181,7 +183,16 @@ import MiniRutas from '../components/quedadas/MiniRutas.astro';
     pintarMias();
   }
 
-  (form.elements.namedItem('ruta') as HTMLSelectElement).value = porCercania(RUTAS, contextoGuardado().zonaLluvia)[0].id;
+  const campoRuta = form.elements.namedItem('ruta') as HTMLSelectElement;
+  campoRuta.value = porCercania(RUTAS, contextoGuardado().zonaLluvia)[0].id;
+  // Cambiada arriba: la más cercana, si no se ha elegido ya una a mano
+  let rutaTocada = false;
+  campoRuta.addEventListener('change', (e) => (rutaTocada ||= e.isTrusted));
+  document.addEventListener(CIUDAD_CAMBIADA, (e) => {
+    if (rutaTocada) return;
+    campoRuta.value = porCercania(RUTAS, (e as CustomEvent<Zone>).detail)[0].id;
+    campoRuta.dispatchEvent(new Event('change', { bubbles: true }));
+  });
   prepararForm(form);
   pintarMias();
   actualizar();

@@ -30,7 +30,7 @@ interface Props {
   /** La ciudad de la página (Lluvia) */
   zona?: Zone;
   /** El botón de ciudad de arriba y qué hace al cambiarla (src/scripts/ciudad-cabecera.ts); false, sin botón */
-  ciudad?: 'suave' | 'recarga' | 'pagina' | 'trayecto' | false;
+  ciudad?: 'suave' | 'recarga' | 'pagina' | false;
 }
 const { title, description, actual, ancha = false, noindex = false, zona, ciudad = 'suave' } = Astro.props;
 

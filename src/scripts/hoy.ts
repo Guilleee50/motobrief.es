@@ -5,11 +5,16 @@ import { fetchForecast } from '../lib/api';
 import { assess } from '../lib/rules';
 import { DEFAULT_ZONE, zoneById, type Zone } from '../lib/zones';
 import { paisajeDe, SOL_KEY, solDe, zonaPropia } from '../lib/zone-choice';
+import { mandaCiudad } from '../lib/manda';
 import { guardarTrayecto, leerTrayecto, type Trayecto } from '../lib/trayecto';
 import type { PorZona } from '../lib/portada';
 import { leerSensibilidad, SENSIBILIDAD_KEY, type Sensibilidad } from '../lib/ropa';
 
-export function contextoGuardado(): { trayecto: Trayecto | null; zonaLluvia: Zone; /** Si la ha elegido (o tiene trayecto); si no, es Barcelona por defecto */ elegida: boolean } {
+/**
+ * `trayecto`: el guardado, si es lo que manda (src/lib/manda.ts); si manda tu ciudad, null, y las herramientas hablan de
+ * ella. `guardado`: el que haya, mande o no.
+ */
+export function contextoGuardado(): { trayecto: Trayecto | null; guardado: Trayecto | null; zonaLluvia: Zone; /** Si la ha elegido (o tiene trayecto); si no, es Barcelona por defecto */ elegida: boolean } {
   let ls: Storage | null = null;
   try {
     ls = localStorage;
@@ -29,7 +34,7 @@ export function contextoGuardado(): { trayecto: Trayecto | null; zonaLluvia: Zon
     }
     document.documentElement.dataset.paisaje = paisajeDe(propia);
   }
-  return { trayecto: leido.trayecto, zonaLluvia: propia ?? DEFAULT_ZONE, elegida: propia !== null };
+  return { trayecto: mandaCiudad(get) ? null : leido.trayecto, guardado: leido.trayecto, zonaLluvia: propia ?? DEFAULT_ZONE, elegida: propia !== null };
 }
 
 /**

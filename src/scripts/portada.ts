@@ -9,7 +9,9 @@ import { fechaDeHoy } from '../lib/navidad';
 import { offlineStatus } from '../lib/offline';
 import { conHora, fechaPortada, filasPortada, textoTrayecto, zonasNecesarias, type PorZona } from '../lib/portada';
 import { sol } from '../lib/sol';
-import { guardarZona, paisajeDe } from '../lib/zone-choice';
+import { elegirCiudad, elegirTrayecto } from '../lib/manda';
+import { paisajeDe } from '../lib/zone-choice';
+import { MI_TRAYECTO } from './ciudad-cabecera';
 import { POLLITO, TIEMPO } from './dibujos';
 import { iniciarBuscador } from './buscador';
 import { iniciarHoja } from './hoja';
@@ -39,7 +41,9 @@ export function iniciarPortada(): void {
   const $ = <T extends HTMLElement>(sel: string, en: ParentNode = document) => en.querySelector<T>(sel)!;
   const $$ = <T extends HTMLElement>(sel: string) => [...document.querySelectorAll<T>(sel)];
 
-  const { trayecto, zonaLluvia, elegida } = contextoGuardado();
+  const { guardado, zonaLluvia, elegida, ...contexto } = contextoGuardado();
+  /** El guardado, si es lo que manda (src/lib/manda.ts) */
+  let trayecto = contexto.trayecto;
   let zona = zonaLluvia;
   /** Aún no ha elegido ciudad: sale Barcelona y se le ofrece elegir */
   let sinElegir = !elegida;
@@ -47,7 +51,7 @@ export function iniciarPortada(): void {
   const ahora = () => conHora(nowInZone(zona.timezone), location.search);
 
   /** Tu trayecto, con la hora de donde sale; las rutas y las quedadas, con la de la Península */
-  const ahoraTrayecto = () => conHora(nowInZone(horarioDe(trayecto?.salida ?? zona.id)), location.search);
+  const ahoraTrayecto = () => conHora(nowInZone(horarioDe(guardado?.salida ?? zona.id)), location.search);
   const ahoraQuedadas = () => conHora(nowInZone(DEFAULT_ZONE.timezone), location.search);
 
   // ── Datos ──
@@ -65,7 +69,7 @@ export function iniciarPortada(): void {
     const mio = ++turno;
     pedidoEl = Date.now();
     try {
-      const r = await cargarPrevision([...new Set([zona.id, ...zonasNecesarias(trayecto, zona)])]);
+      const r = await cargarPrevision([...new Set([zona.id, ...zonasNecesarias(guardado, zona)])]);
       if (mio !== turno) return;
       ({ porZona, guardadaEl } = r);
       llegoEl = guardadaEl ?? Date.now();
@@ -81,9 +85,9 @@ export function iniciarPortada(): void {
   // Con trayecto, su tráfico: aparte, para que la previsión no lo espere
   let trafico: TraficoProvincia | null = null;
   let traficoPedidoEl = 0;
-  const puntas = trayecto && [zoneById(trayecto.salida)!, zoneById(trayecto.llegada)!];
+  const puntas = guardado && [zoneById(guardado.salida)!, zoneById(guardado.llegada)!];
   async function cargarTrafico() {
-    if (!puntas) return;
+    if (!puntas || !trayecto) return;
     traficoPedidoEl = Date.now();
     try {
       trafico = await pedirProvincia(claveTrayecto(puntas[0], puntas[1]).prov);
@@ -93,7 +97,7 @@ export function iniciarPortada(): void {
     }
   }
   function textoTrafico(): string | null {
-    const t = puntas && traficoTrayecto(trafico, puntas[0], puntas[1], Date.now());
+    const t = trayecto && puntas && traficoTrayecto(trafico, puntas[0], puntas[1], Date.now());
     return t ? titularTrafico(t, Date.now()).texto : null;
   }
 
@@ -169,7 +173,7 @@ export function iniciarPortada(): void {
     pintarCartel('hoy', e?.hoy ?? null, cargando);
     pintarCartel('manana', e?.manana ?? null, cargando);
 
-    const filas = cargando ? [] : filasPortada({ ahora: a, ahoraTrayecto: ahoraTrayecto(), porZona, zona, trayecto, frio, quedada: textoQuedada(ahoraQuedadas()), trafico: textoTrafico() });
+    const filas = cargando ? [] : filasPortada({ ahora: a, ahoraTrayecto: ahoraTrayecto(), porZona, zona, trayecto, guardado, frio, quedada: textoQuedada(ahoraQuedadas()), trafico: textoTrafico() });
     for (const el of $$('[data-fila]')) {
       const f = filas.find((x) => x.id === el.dataset.fila);
       el.hidden = !f && !(cargando && SIEMPRE.includes(el.dataset.fila!));
@@ -190,7 +194,8 @@ export function iniciarPortada(): void {
     const sinRed = !navigator.onLine;
     const vieja = hay && (sinRed || Date.now() - llegoEl > VIEJOS_MS);
     const deCuando = vieja ? offlineStatus(llegoEl, Date.now(), zona.timezone).replace('Sin conexión · previsión ', '').replace(/(las? )0(\d)/, '$1$2') : '';
-    let arriba = fechaPortada(a);
+    // Con «Mi trayecto» en el botón, de qué ciudad es el tiempo
+    let arriba = trayecto ? `${zona.name} · ${fechaPortada(a)}` : fechaPortada(a);
     let titulo = '';
     let texto = '';
     if (vieja) {
@@ -213,14 +218,13 @@ export function iniciarPortada(): void {
   const dialogo = $<HTMLDialogElement>('[data-zonas]');
   const buscador = iniciarBuscador($('[data-buscador]', dialogo), elegir);
   function pintarZona() {
-    poner($('[data-zona-nombre]'), zona.name);
+    poner($('[data-zona-nombre]'), trayecto ? MI_TRAYECTO : zona.name);
     html.dataset.paisaje = paisajeDe(zona);
     $('[data-elige]').hidden = !sinElegir;
   }
-  // Barlow no tiene la flecha de textoTrayecto()
-  if (trayecto) $('[data-trayecto]').textContent = textoTrayecto(trayecto).replace(' → ', ' a ');
+  if (guardado) $('[data-trayecto]').textContent = 'Cambia tu salida, tu llegada o tus horas';
   function abrir() {
-    buscador.preparar(sinElegir ? null : zona);
+    buscador.preparar(sinElegir ? null : zona, undefined, guardado ? { texto: textoTrayecto(guardado), activo: trayecto !== null, elegir: volverAlTrayecto } : undefined);
     dialogo.showModal();
     // Con el dedo, sin foco en el campo: el teclado taparía «Usar mi ubicación» y las sugerencias.
     // Al título y no a «Cerrar»: Safari marcaría el botón como si se usara el teclado
@@ -236,18 +240,29 @@ export function iniciarPortada(): void {
     const dentro = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
     if (ev.target === dialogo && !dentro) dialogo.close();
   });
+  const get = (k: string) => localStorage.getItem(k);
+  const set = (k: string, v: string) => localStorage.setItem(k, v);
   function elegir(nueva: Zone) {
+    cambiar(nueva, null, () => elegirCiudad(get, set, nueva));
+  }
+  function volverAlTrayecto() {
+    cambiar(zoneById(guardado!.salida)!, guardado, () => elegirTrayecto(get, set, guardado!));
+    cargarTrafico();
+  }
+  /** Lo elegido vale en toda la web */
+  function cambiar(nueva: Zone, suTrayecto: typeof trayecto, guardar: () => void) {
     dialogo.close();
     try {
-      guardarZona((k, v) => localStorage.setItem(k, v), nueva);
+      guardar();
     } catch {
       // bloqueado: vale para esta visita
     }
     sinElegir = false;
+    trayecto = suTrayecto;
     const misma = nueva.id === zona.id;
     zona = nueva;
     pintarZona();
-    if (misma) return;
+    if (misma) return pintar();
     // Nunca el titular de la zona de antes con el nombre de la nueva
     if (!porZona?.has(zona.id)) {
       porZona = null;

@@ -7,9 +7,16 @@ export interface Sugeridas {
   titulo: string;
   zonas: Zone[];
 }
+/** «Mi trayecto», arriba del todo */
+export interface OpcionTrayecto {
+  /** «Badalona → Barcelona · 8:00 y 18:30» */
+  texto: string;
+  activo: boolean;
+  elegir: () => void;
+}
 export interface Buscador {
   /** Vacío y con las sugerencias de la zona de ahora (null: aún no ha elegido) o las que se le den */
-  preparar(actual: Zone | null, propias?: Sugeridas): void;
+  preparar(actual: Zone | null, propias?: Sugeridas, trayecto?: OpcionTrayecto): void;
   enfocar(): void;
 }
 
@@ -22,6 +29,9 @@ export function iniciarBuscador(raiz: HTMLElement, elegir: (z: Zone) => void): B
   const lista = $('[data-bz-lista]');
   let actual: Zone | null = null;
   let propias: Sugeridas | undefined;
+  let trayecto: OpcionTrayecto | undefined;
+  const conTrayecto = $<HTMLButtonElement>('[data-bz-trayecto]');
+  conTrayecto.addEventListener('click', () => trayecto?.elegir());
 
   function filas(zonas: Zone[]) {
     lista.replaceChildren(
@@ -30,7 +40,7 @@ export function iniciarBuscador(raiz: HTMLElement, elegir: (z: Zone) => void): B
         const b = document.createElement('button');
         b.type = 'button';
         b.dataset.zonaId = z.id;
-        if (z.id === actual?.id) b.setAttribute('aria-current', 'true');
+        if (z.id === actual?.id && !trayecto?.activo) b.setAttribute('aria-current', 'true');
         const nombre = document.createElement('span');
         nombre.textContent = z.name;
         b.append(nombre);
@@ -93,9 +103,14 @@ export function iniciarBuscador(raiz: HTMLElement, elegir: (z: Zone) => void): B
   });
 
   return {
-    preparar(z, p) {
+    preparar(z, p, t) {
       actual = z;
       propias = p;
+      trayecto = t;
+      conTrayecto.hidden = !t;
+      $('[data-bz-trayecto-texto]').textContent = t?.texto ?? '';
+      if (t?.activo) conTrayecto.setAttribute('aria-current', 'true');
+      else conTrayecto.removeAttribute('aria-current');
       campo.value = '';
       pintar();
     },
