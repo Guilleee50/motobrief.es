@@ -110,6 +110,8 @@ test('cortes y obras: tu trozo, tu sentido y, de noche, según tus horas', () =>
   const textos = (r: ReturnType<typeof de>) => r!.viajes.map((v) => v.avisos.map((a) => `${a.nivel} ${a.texto}`));
   assert.deepEqual(textos(de(estado({ avisos: [aviso({ sentido: -1 })] }))), [['pega Accidente'], []]);
   assert.deepEqual(textos(de(estado({ avisos: [aviso({ de: 14, a: 15 })] }))), [[], []], 'más allá de tu salida');
+  const lugar = (x: number, y: number) => de(estado({ avisos: [aviso({ de: x, a: y })] }), { entra: 0, sale: 9 })!.viajes[0].avisos[0].lugar;
+  assert.deepEqual([lugar(10.1, 10.5), lugar(16, 18.5), lugar(4, 5)], ['Entre Pl. Alfons Comín y Av. Jordà', 'Entre Via Júlia y Nus de la Trinitat', "Entre Diagonal y Ctra. d'Esplugues"]);
   const noche = estado({ avisos: [aviso({ nivel: 'obras', texto: CORTE_NOCHE })] });
   assert.deepEqual(textos(de(noche)), [[`obras ${CORTE_NOCHE}`], [`obras ${CORTE_NOCHE}`]]);
   const tarde = traficoRonda(prov(noche), R, { ...T, vuelta: '21:45' }, AHORA, '07:50')!;
@@ -141,12 +143,16 @@ test('titular: el del viaje que toca; un corte en el camino, antes que un atasco
   assert.equal(t(null, de(estado(), R, '07:50', null)), null);
   assert.equal(t(null, de(atasco, R, '07:50', null))!.texto, 'Atasco en la Ronda');
   assert.equal(t(general(), null)!.texto, 'Sin avisos');
+  assert.equal(t(general(), de(estado({ el: null, avisos: [aviso({ nivel: 'obras', texto: 'Obras' })] })))!.texto, 'Obras en la Ronda');
 });
 
 test('sus avisos no salen dos veces', () => {
   const a = (via: string, lugar: string) => ({ nivel: 'obras' as const, via, texto: 'Obras', lugar, desde: null, viaje: null });
   const t = general({ avisos: [a('B-20', 'km 10'), a('B-20', 'km 18 a 19'), a('B-20', ''), a('C-31', 'km 10')] });
-  assert.deepEqual(sinRonda(t).avisos.map((x) => `${x.via} ${x.lugar}`), ['B-20 km 18 a 19', 'B-20 ', 'C-31 km 10']);
+  assert.deepEqual(sinRonda(t, de(estado())).avisos.map((x) => `${x.via} ${x.lugar}`), ['B-20 km 18 a 19', 'B-20 ', 'C-31 km 10']);
+  // Sin la Ronda o sin sus avisos, no se pierden
+  assert.equal(sinRonda(t, null).avisos.length, 4);
+  assert.equal(sinRonda(t, de(estado(), R, '07:50', null)).avisos.length, 4);
 });
 
 test('del servidor al navegador, sin fiarse de la forma', () => {

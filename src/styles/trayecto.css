@@ -215,6 +215,10 @@ input[type='date'].tr-campo::-webkit-date-and-time-value {
 }
 .tr-ronda[hidden],
 .tr-ronda [hidden] { display: none; }
+/* En el móvil, una debajo de otra: «Nus de la Trinitat» no cabe en media fila */
+@media (max-width: 519px) {
+  .tr-ronda .tr-dos { grid-template-columns: minmax(0, 1fr); }
+}
 .tr-casilla {
   display: flex;
   align-items: center;

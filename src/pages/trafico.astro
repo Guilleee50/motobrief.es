@@ -152,8 +152,8 @@ const volver = '/trayecto?volver=/trafico';
     if (cargando && !datos) return;
     const ahora = Date.now();
     const todo = traficoTrayecto(datos, salida, llegada, ahora);
-    const t = todo && ronda ? sinRonda(todo) : todo;
     const deRonda = traficoRonda(datos, ronda, trayecto, ahora, conHora(nowInZone('Europe/Madrid'), location.search).slice(11, 16));
+    const t = sinRonda(todo, deRonda);
     const titular = titularConRonda(t, deRonda, ahora);
     pintarRonda(deRonda, ahora);
     const caja = $('[data-carretera]');
@@ -192,7 +192,7 @@ const volver = '/trayecto?volver=/trafico';
     const abiertas = caja.querySelector('details')?.open ?? false;
     const partes: HTMLElement[] = [];
     const quien = enumerar(t.fuentes.map((f) => NOMBRE_FUENTE[f]));
-    const demas = ronda ? 'Fuera de la Ronda, sin' : 'Sin';
+    const demas = deRonda && !deRonda.sinAvisos ? 'Fuera de la Ronda, sin' : 'Sin';
     if (importantes.length) partes.push(lista(importantes, ahora));
     else if (t.fuentes.length) partes.push(el('p', 'ru-aviso-texto', `${demas} cortes, accidentes ni nieve en los avisos de ${quien}.`));
     if (resto.length) {

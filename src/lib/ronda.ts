@@ -139,6 +139,13 @@ const deNoche = (sale: string, tarda: number) => [0, tarda].some((m) => (minutos
 /** Cortada solo de noche (api/trafico.ts, leerSct) */
 export const CORTE_NOCHE = 'Cortada por las noches por obras';
 
+/** De km a salidas, que es lo que se conoce: «Entre Pl. Alfons Comín y Av. Jordà» */
+function entre(de: number, a: number): string {
+  const x = SALIDAS.findLast((s, i) => s.km <= de && i < SALIDAS.length - 1) ?? SALIDAS[0];
+  const y = SALIDAS.find((s) => s.km >= a && s.km > x.km) ?? SALIDAS[SALIDAS.length - 1];
+  return `Entre ${x.nombre} y ${y.nombre}`;
+}
+
 export function viajeRonda(e: EstadoRonda, r: Ronda, viaje: Viaje, t: Pick<Trayecto, 'ida' | 'vuelta' | 'minutos'>, ahora: number, sctReciente: boolean): ViajeRonda {
   const [de, a] = viaje === 'ida' ? [r.entra, r.sale] : [r.sale, r.entra];
   const paso = a > de ? 1 : -1;
@@ -164,7 +171,7 @@ export function viajeRonda(e: EstadoRonda, r: Ronda, viaje: Viaje, t: Pick<Traye
   const avisos = sctReciente
     ? e.avisos
         .filter((x) => x.a >= desdeKm && x.de <= hastaKm && (x.sentido === 0 || x.sentido === paso))
-        .map(({ de: _, a: __, sentido: ___, ...x }): Aviso => (x.texto === CORTE_NOCHE && deNoche(t[viaje], t.minutos) ? { ...x, nivel: 'ojo' } : x))
+        .map(({ de: x0, a: x1, sentido: _, ...x }): Aviso => ({ ...x, lugar: entre(x0, x1), nivel: x.texto === CORTE_NOCHE && deNoche(t[viaje], t.minutos) ? 'ojo' : x.nivel }))
         .sort((x, y) => NIVELES.indexOf(x.nivel) - NIVELES.indexOf(y.nivel))
     : [];
   return {
@@ -204,8 +211,12 @@ export function traficoRonda(p: TraficoProvincia | null, r: Ronda | null, t: Tra
   return { viajes: [de(primero), de(primero === 'ida' ? 'vuelta' : 'ida')], el, sinAvisos: !sct };
 }
 
-/** Los avisos de la B-20 en la Ronda se dan con ella, en tu trozo y tu sentido: fuera de la lista general */
-export function sinRonda(t: TraficoTrayecto): TraficoTrayecto {
+/**
+ * Los avisos de la B-20 en la Ronda se dan con ella, en tu trozo y tu sentido: fuera de la lista general. Si la Ronda no
+ * ha llegado, se quedan en ella
+ */
+export function sinRonda<T extends TraficoTrayecto | null>(t: T, r: TraficoRonda | null): T {
+  if (!t || !r || r.sinAvisos) return t;
   const fin = SALIDAS.at(-1)!.km;
   const deRonda = (a: Aviso) => {
     const kms = /km (\d+)(?: a (\d+))?$/.exec(a.lugar);
@@ -238,5 +249,6 @@ export function titularConRonda(t: TraficoTrayecto | null, r: TraficoRonda | nul
   if (v.peor === 3) return con('Ronda densa', v.estado);
   // «Fluida» solo si se sabe de todo lo demás: con datos que faltan, se dice lo que falta
   if (v.peor === 1 && general?.texto !== 'Faltan datos' && !r.sinAvisos) return con('Ronda fluida', [v.estado, v.detalle.replace(/\.$/, '')].filter(Boolean).join('. '));
+  if (general?.texto === 'Sin avisos' && peor) return con('Obras en la Ronda', peor.texto);
   return general;
 }

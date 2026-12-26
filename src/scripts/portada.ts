@@ -107,7 +107,8 @@ export function iniciarPortada(): void {
     } catch {
       // bloqueado
     }
-    const r = titularConRonda(t && marcada ? sinRonda(t) : t, traficoRonda(trafico, marcada, trayecto, ya, ahoraTrayecto().slice(11, 16)), ya);
+    const deRonda = traficoRonda(trafico, marcada, trayecto, ya, ahoraTrayecto().slice(11, 16));
+    const r = titularConRonda(sinRonda(t, deRonda), deRonda, ya);
     // «Atasco en la Ronda, a la vuelta»: es el estado de ahora, y a la portada le falta el detalle
     return r && (r.viaje ? `${r.texto}, ${nombreViaje(r.viaje).toLowerCase()}` : r.texto);
   }
