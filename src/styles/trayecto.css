@@ -203,3 +203,39 @@ input[type='date'].tr-campo::-webkit-date-and-time-value {
   flex-wrap: wrap;
   gap: 8px 18px;
 }
+/* La Ronda de Dalt (0.55.0): solo en los trayectos que pueden ir por ella */
+.tr-ronda {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tr-ronda[hidden],
+.tr-ronda [hidden] { display: none; }
+/* En el móvil, una debajo de otra: «Nus de la Trinitat» no cabe en media fila */
+@media (max-width: 519px) {
+  .tr-ronda .tr-dos { grid-template-columns: minmax(0, 1fr); }
+}
+.tr-casilla {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tr-casilla input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--boton-texto);
+}
+.tr-casilla input:focus-visible {
+  outline: 3px solid #ff7a1a;
+  outline-offset: 2px;
+}

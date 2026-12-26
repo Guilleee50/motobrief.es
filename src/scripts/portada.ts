@@ -24,7 +24,8 @@ function textoQuedada(ahora: string): string | null {
   return m ? `${titulo(m.q, ahora.slice(0, 10))} a las ${hora(m.q.salida)}` : null;
 }
 import { cargarPrevision, contextoGuardado, sensibilidadGuardada } from './hoy';
-import { claveTrayecto, pedirProvincia, titularTrafico, traficoTrayecto, type TraficoProvincia } from '../lib/trafico';
+import { claveTrayecto, nombreViaje, pedirProvincia, traficoTrayecto, type TraficoProvincia } from '../lib/trafico';
+import { leerRonda, RONDA_KEY, sinRonda, titularConRonda, traficoRonda } from '../lib/ronda';
 
 const REFRESCO_MS = 15 * 60 * 1000;
 const REINTENTO_MS = 60 * 1000;
@@ -97,8 +98,19 @@ export function iniciarPortada(): void {
     }
   }
   function textoTrafico(): string | null {
-    const t = trayecto && puntas && traficoTrayecto(trafico, puntas[0], puntas[1], Date.now());
-    return t ? titularTrafico(t, Date.now()).texto : null;
+    if (!trayecto || !puntas) return null;
+    const ya = Date.now();
+    const t = traficoTrayecto(trafico, puntas[0], puntas[1], ya);
+    let marcada = null;
+    try {
+      marcada = leerRonda(localStorage.getItem(RONDA_KEY), trayecto);
+    } catch {
+      // bloqueado
+    }
+    const deRonda = traficoRonda(trafico, marcada, trayecto, ya, ahoraTrayecto().slice(11, 16));
+    const r = titularConRonda(sinRonda(t, deRonda), deRonda, ya);
+    // «Atasco en la Ronda, a la vuelta»: es el estado de ahora, y a la portada le falta el detalle
+    return r && (r.viaje ? `${r.texto}, ${nombreViaje(r.viaje).toLowerCase()}` : r.texto);
   }
 
   const ajustarHoja = iniciarHoja();

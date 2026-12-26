@@ -10,6 +10,11 @@ import Icono from '../components/interfaz/Icono.astro';
 import CampoCiudad from '../components/CampoCiudad.astro';
 import { MAX_KM, MINUTES_OPTIONS } from '../lib/commute';
 import { DAY_LABELS } from '../lib/avisos';
+import { paresRonda, SALIDAS } from '../lib/ronda';
+import caminos from '../../api/carreteras-trayectos.json';
+
+/** En qué trayectos se pregunta por la Ronda de Dalt */
+const pares = paresRonda(caminos as unknown as Parameters<typeof paresRonda>[0]).join(' ');
 
 /** «45 min», «1 h», «1 h 15 min» */
 const textoMinutos = (m: number) => (m < 60 ? `${m} min` : [`${Math.floor(m / 60)} h`, m % 60 && `${m % 60} min`].filter(Boolean).join(' '));
@@ -29,6 +34,27 @@ const textoMinutos = (m: number) => (m < 60 ? `${m} min` : [`${Math.floor(m / 60
         <CampoCiudad name="llegada" etiqueta="Llegada" vacio />
       </div>
       <p data-lejos role="status" class="tr-estado"></p>
+      <fieldset data-ronda data-pares={pares} hidden class="tr-ronda">
+        <legend class="sr-only">Ronda de Dalt</legend>
+        <label class="tr-casilla">
+          <input type="checkbox" name="ronda" />
+          <span>Voy por la Ronda de Dalt</span>
+        </label>
+        <div data-ronda-salidas hidden class="tr-campos tr-dos">
+          {[['entra', 'A la ida, entras por'], ['sale', 'Y sales por']].map(([name, texto]) => (
+            <label class="tr-etiqueta">{texto}
+              <span class="tr-lista">
+                <select name={name} class="tr-campo">
+                  <option value="">Elige</option>
+                  {SALIDAS.map((s) => <option value={s.id}>{s.nombre}</option>)}
+                </select>
+                <Icono nombre="abajo" tam={18} trazo={2.4} />
+              </span>
+            </label>
+          ))}
+        </div>
+        <p data-ronda-nota hidden class="tr-estado">Si vienes de fuera o sigues más allá, elige la punta: Diagonal o Nus de la Trinitat. La vuelta es al revés. En Tráfico verás los atascos, los cortes y las obras de tu trozo.</p>
+      </fieldset>
       <div class="tr-campos tr-tres">
         <label class="tr-etiqueta">Sales a las
           <input name="ida" type="time" required class="tr-campo" />
@@ -99,6 +125,7 @@ const textoMinutos = (m: number) => (m < 60 ? `${m} min` : [`${Math.floor(m / 60
   import { desactivarAvisos, quedanAvisos, seguirTrayecto } from '../scripts/avisos-trayecto';
   import { iniciarCiudades } from '../scripts/campo-ciudad';
   import { ZONE_KEY } from '../lib/zone-choice';
+  import { leerRonda, RONDA_KEY, SALIDAS, SIN_RONDA, textoRonda } from '../lib/ronda';
 
   const form = document.getElementById('trayecto') as HTMLFormElement;
   const estado = form.querySelector<HTMLElement>('[data-estado]')!;
@@ -153,8 +180,30 @@ const textoMinutos = (m: number) => (m < 60 ? `${m} min` : [`${Math.floor(m / 60
     avisoNoche.textContent = ida && vuelta && vuelveOtroDia({ ida, vuelta }) ? 'La vuelta es al día siguiente. Los días que marques son los de la ida.' : '';
   }
 
+  // La Ronda de Dalt, solo en los trayectos que pueden ir por ella
+  const ronda = form.querySelector<HTMLElement>('[data-ronda]')!;
+  const paresRonda = new Set(ronda.dataset.pares!.split(' '));
+  const casilla = campo('ronda') as HTMLInputElement;
+  function pintarRonda() {
+    const [s, l] = [campo('salida').value, campo('llegada').value];
+    ronda.hidden = !paresRonda.has(`${s}_${l}`) && !paresRonda.has(`${l}_${s}`);
+    for (const x of ronda.querySelectorAll<HTMLElement>('[data-ronda-salidas], [data-ronda-nota]')) x.hidden = !casilla.checked;
+  }
+  function rellenarRonda(t: Trayecto) {
+    const r = leerRonda(get(RONDA_KEY), t);
+    casilla.checked = r !== null;
+    campo('entra').value = r ? SALIDAS[r.entra].id : '';
+    campo('sale').value = r ? SALIDAS[r.sale].id : '';
+    pintarRonda();
+  }
+  /** Sin haberla marcado nunca, no se guarda nada */
+  function quitarRonda() {
+    if (get(RONDA_KEY) !== null) set(RONDA_KEY, SIN_RONDA);
+  }
+
   function rellenar(t: Trayecto) {
     ponerCiudades(t.salida, t.llegada);
+    rellenarRonda(t);
     avisoMinutos.textContent = '';
     campo('ida').value = t.ida;
     campo('vuelta').value = t.vuelta;
@@ -171,11 +220,13 @@ const textoMinutos = (m: number) => (m < 60 ? `${m} min` : [`${Math.floor(m / 60
     resultado.hidden = true;
     pintarNoche();
     if (cambiado === 'minutos') avisoMinutos.textContent = '';
+    if (cambiado === 'ronda') pintarRonda();
     if (cambiado !== 'salida' && cambiado !== 'llegada') return;
     const [salida, llegada] = [campo('salida').value, campo('llegada').value];
     lejos.textContent = '';
     if (!salida) {
       llegadaAntes = llegada;
+      pintarRonda();
       return;
     }
     if (!llegada) ciudades.poner('llegada', salida);
@@ -190,6 +241,7 @@ const textoMinutos = (m: number) => (m < 60 ? `${m} min` : [`${Math.floor(m / 60
     }
     salidaAntes = salida;
     llegadaAntes = campo('llegada').value;
+    pintarRonda();
     proponer().catch(console.error); // sin red: se queda lo que hubiera
   });
 
@@ -216,7 +268,15 @@ const textoMinutos = (m: number) => (m < 60 ? `${m} min` : [`${Math.floor(m / 60
       estado.textContent = 'La ida y la vuelta no pueden salir a la misma hora.';
       return;
     }
+    const porRonda = !ronda.hidden && casilla.checked;
+    const [entra, sale] = [campo('entra').value, campo('sale').value];
+    if (porRonda && (!entra || !sale || entra === sale)) {
+      estado.textContent = entra && sale ? 'En la Ronda de Dalt, la entrada y la salida no pueden ser la misma.' : 'Elige por dónde entras y sales de la Ronda de Dalt, o quita la marca.';
+      return;
+    }
     guardarTrayecto(set, t);
+    if (porRonda) set(RONDA_KEY, textoRonda(t, entra, sale));
+    else quitarRonda();
     elegirTrayecto(get, set, t); // lo último que se elige manda en toda la web
     document.dispatchEvent(new Event(TRAYECTO_CAMBIADO));
     contextoGuardado(); // sin ciudad elegida, el paisaje es el de la salida: que cambie ya
@@ -255,11 +315,13 @@ const textoMinutos = (m: number) => (m < 60 ? `${m} min` : [`${Math.floor(m / 60
     if (!quitar.hidden) return;
     const { id } = (e as CustomEvent<Zone>).detail;
     ponerCiudades(id, id);
+    pintarRonda();
     avisoMinutos.textContent = '';
   });
 
   quitar.addEventListener('click', async () => {
     quitarTrayecto(set);
+    quitarRonda();
     document.dispatchEvent(new Event(TRAYECTO_CAMBIADO));
     quitar.hidden = true;
     rellenar(trayectoInicial(get(ZONE_KEY)));

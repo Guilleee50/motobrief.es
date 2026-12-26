@@ -11,6 +11,7 @@
  * - Datos de hace más de VIEJO_MS no se enseñan como si fueran de ahora.
  */
 import { savedAt } from './api.ts';
+import { leerEstado, type EstadoRonda } from './ronda.ts';
 import type { ZonaRuta } from './rutas.ts';
 import { ZONES, type Zone } from './zones.ts';
 
@@ -131,6 +132,8 @@ export interface TraficoProvincia {
   avisos: (Aviso & { fuente: Fuente })[];
   /** «a_b», o «a_a» alrededor de una ciudad */
   caminos: Record<string, CaminoTrafico>;
+  /** Solo en Barcelona y en las que tienen algún trayecto que pase (0.55.0, src/lib/ronda.ts) */
+  ronda?: EstadoRonda | null;
 }
 
 /** Se guarda un solo sentido, en el orden de ZONES y en la provincia de la primera */
@@ -145,7 +148,7 @@ export function leerProvincia(raw: unknown): TraficoProvincia {
   if (!r || typeof r !== 'object' || !r.fuentes || !Array.isArray(r.avisos) || !r.caminos || typeof r.caminos !== 'object') throw new Error('Respuesta de tráfico con formato inesperado');
   const cuando = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
   const avisos = r.avisos.map((a) => ({ ...(leerAviso(a) ?? { nivel: 'obras' as const, via: '', texto: '', lugar: '', desde: null }), fuente: a?.fuente === 'sct' ? ('sct' as const) : ('dgt' as const) }));
-  return { fuentes: { dgt: cuando(r.fuentes.dgt), sct: cuando(r.fuentes.sct) }, avisos, caminos: r.caminos };
+  return { fuentes: { dgt: cuando(r.fuentes.dgt), sct: cuando(r.fuentes.sct) }, avisos, caminos: r.caminos, ronda: leerEstado(r.ronda) };
 }
 
 export async function pedirProvincia(prov: string): Promise<TraficoProvincia> {
