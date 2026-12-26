@@ -17,7 +17,7 @@ const { name, etiqueta, class: clase, vacio = false } = Astro.props;
   <span id={`${name}-etiqueta`}>{etiqueta}</span>
   <input type="hidden" name={name} value={vacio ? '' : DEFAULT_ZONE.id} />
   <button type="button" data-ciudad={name} data-etiqueta={etiqueta} aria-haspopup="dialog" aria-labelledby={`${name}-etiqueta ${name}-ciudad`} class="tr-campo tr-ciudad">
-    <span id={`${name}-ciudad`}>{vacio ? 'Elige ciudad' : DEFAULT_ZONE.name}</span>
+    <span id={`${name}-ciudad`}>{vacio ? 'Elegir' : DEFAULT_ZONE.name}</span>
     <Icono nombre="abajo" tam={18} trazo={2.4} />
   </button>
 </div>

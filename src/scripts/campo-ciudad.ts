@@ -23,7 +23,7 @@ export function iniciarCiudades(form: HTMLFormElement, sugeridas?: (name: string
 
   function vaciar(name: string) {
     campo(name).value = '';
-    document.getElementById(`${name}-ciudad`)!.textContent = 'Elige ciudad';
+    document.getElementById(`${name}-ciudad`)!.textContent = 'Elegir';
   }
 
   for (const b of form.querySelectorAll<HTMLButtonElement>('[data-ciudad]')) {
