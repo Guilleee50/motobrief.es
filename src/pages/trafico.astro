@@ -10,7 +10,7 @@ import Icono from '../components/interfaz/Icono.astro';
 
 const volver = '/trayecto?volver=/trafico';
 ---
-<Interior ciudad="trayecto"
+<Interior ciudad="recarga"
   title="Tráfico en tu trayecto en moto: cortes, accidentes y nieve — diademoto"
   description="Cortes, accidentes, nieve y obras de ahora en la carretera de tu ida y vuelta, entre ciudades de toda España, con los avisos de la DGT y del Servei Català de Trànsit. Gratis y sin cuentas."
 >
@@ -62,11 +62,12 @@ const volver = '/trayecto?volver=/trafico';
   import { zoneById } from '../lib/zones';
   import { lista, WEB } from '../scripts/carretera';
   import { contextoGuardado } from '../scripts/hoy';
+  import { enlaceTrayecto } from '../scripts/volver-trayecto';
 
   const REFRESCO_MS = 5 * 60 * 1000;
   const REINTENTO_MS = 60 * 1000;
   const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
-  const { trayecto, zonaLluvia } = contextoGuardado();
+  const { trayecto, guardado, zonaLluvia } = contextoGuardado();
   const salida = (trayecto && zoneById(trayecto.salida)) || zonaLluvia;
   const llegada = (trayecto && zoneById(trayecto.llegada)) || salida;
   const { prov } = claveTrayecto(salida, llegada);
@@ -134,7 +135,7 @@ const volver = '/trayecto?volver=/trafico';
         : t.mar
           ? `Se va por mar: miramos a ${CERCA_KM} km o menos de ${salida.name} y de ${llegada.name}.`
           : salida === llegada
-            ? `A ${CERCA_KM} km o menos del centro de ${salida.name}. ${trayecto ? 'Las calles no salen en estos avisos.' : 'Pon tu trayecto y miramos tu camino.'}`
+            ? `A ${CERCA_KM} km o menos del centro de ${salida.name}. ${trayecto ? 'Las calles no salen en estos avisos.' : guardado ? 'Las calles no salen en estos avisos.' : 'Pon tu trayecto y miramos tu camino.'}`
             : '',
     );
     const { importantes, resto } = reparte(t.avisos, ahora);
@@ -180,12 +181,12 @@ const volver = '/trayecto?volver=/trafico';
     const ruta = rutaTrayecto(trayecto);
     // La letra de la cabecera no tiene la flecha
     $('[data-antetitulo]').textContent = `Tráfico · ${ruta.replace(' → ', ' a ')}`;
-    $('[data-ruta]').textContent = `${ruta} · Cambiar trayecto`;
     $('[data-donde]').textContent = salida === llegada ? `Alrededor de ${salida.name}` : 'En tu camino';
   } else {
     $('[data-antetitulo]').textContent = `Tráfico · ${salida.name}`;
     $('[data-donde]').textContent = `Alrededor de ${salida.name}`;
   }
+  enlaceTrayecto($('[data-ruta]'), trayecto, guardado);
   pintar();
   cargar();
   const repasar = () => {

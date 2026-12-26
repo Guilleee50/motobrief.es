@@ -23,6 +23,7 @@ export const MOVE_KEYS = [
   'mb-avisos-dias',
   'mb-resumen',
   'dm-trayecto',
+  'dm-manda',
   'dm-ropa',
   'dm-ruta',
   'dm-gasolina',

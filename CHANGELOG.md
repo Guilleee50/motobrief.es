@@ -7,6 +7,14 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.53.0 — 2026-12-26
+
+- **El botón de arriba a la derecha abre siempre el desplegable de ciudades**. En Ida y vuelta, Qué me pongo y Tráfico te mandaba a «Tu trayecto».
+- **La ciudad que eliges vale en toda la web**: si la cambias en Quedadas, Gasolineras, Tráfico, Lluvia y las demás van con ella. Antes, algunas se quedaban con la suya.
+- Manda lo último que elijas. Para volver a tu trayecto, «Mi trayecto» está arriba del todo en el mismo desplegable. El botón dice qué manda: tu ciudad o «Mi trayecto».
+- Mirar otra ciudad no toca tu trayecto ni tus avisos. En la portada, la fila de Ida y vuelta sigue siendo la tuya.
+- En Ida y vuelta, con «Una franja», la respuesta de arriba es la de esa franja y no la de tu trayecto.
+
 ## 0.52.0 — 2026-12-26
 
 - **Tu trayecto, repasado.** Los días que marcas cuentan en todas partes y no solo en los avisos: el día que no toca, la portada e Ida y vuelta dicen «Hoy no tienes trayecto», y la lluvia y la ropa son las de tu ciudad.

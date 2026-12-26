@@ -146,7 +146,7 @@ const provincias = [...new Set(ZONES.map((z) => z.provincia))].sort((a, b) => a.
     }
   };
   // También la que ya estaba guardada: su sol y su paisaje, para la próxima (public/portada.js)
-  if (save || (home && get(ZONE_KEY) === zone.id)) guardarZona(set, zone);
+  if ((save && !zonaPropia(get)) || (home && get(ZONE_KEY) === zone.id)) guardarZona(set, zone);
   document.documentElement.dataset.paisaje = paisajeDe(zone);
   /** En /lluvia, sin ciudad elegida: sale Barcelona y se le ofrece elegir */
   const sinElegir = home && !zonaPropia(get);

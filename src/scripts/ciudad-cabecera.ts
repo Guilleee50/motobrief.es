@@ -1,78 +1,71 @@
-// Tu ciudad, arriba a la derecha en las páginas interiores (Interior.astro): se ve cuál es y se cambia sin
-// volver a la portada. Elegirla es hacerla tuya, como en la portada. Qué pasa después depende de la página
-// (data-al-cambiar): 'suave' no recarga (no se pierde lo que se esté escribiendo), 'recarga' vuelve a cargarla
-// con la nueva y 'pagina' (Lluvia) va a la de esa ciudad. Con 'trayecto' (Ida y vuelta, Qué me pongo), si hay
-// trayecto manda él: el botón lo enseña y lleva a cambiarlo; si no, como 'recarga'.
+// El botón de arriba a la derecha de las páginas interiores (Interior.astro): dice qué manda, tu ciudad o «Mi
+// trayecto», y abre el desplegable para cambiarlo sin salir de la página. Lo elegido vale en toda la web
+// (src/lib/manda.ts). Qué pasa después depende de la página (data-al-cambiar): 'suave' no recarga (no se pierde lo que
+// se esté escribiendo; avisa con CIUDAD_CAMBIADA), 'recarga' vuelve a cargarla y 'pagina' (Lluvia) va a la de esa
+// ciudad.
 import { abrirCiudad } from './dialogo-ciudad';
 import { contextoGuardado } from './hoy';
-import { rutaTrayecto } from '../lib/portada';
+import { elegirCiudad, elegirTrayecto } from '../lib/manda';
+import { textoTrayecto } from '../lib/portada';
 import { zoneById, zonePath, type Zone } from '../lib/zones';
-import { guardarZona, paisajeDe } from '../lib/zone-choice';
-import { GASOLINA_KEY, leerAjustes } from '../lib/gasolineras';
-import { parseSpan } from '../lib/commute';
+import { paisajeDe } from '../lib/zone-choice';
 
-/** Al elegir en una página 'suave' (detail: la ciudad) */
+/** Al elegir en una página 'suave' (detail: la ciudad; si ha elegido el trayecto, su salida) */
 export const CIUDAD_CAMBIADA = 'dm-ciudad';
+/** Al guardar o quitar el trayecto sin recargar (/trayecto): el botón se repinta */
+export const TRAYECTO_CAMBIADO = 'dm-trayecto-cambiado';
+export const MI_TRAYECTO = 'Mi trayecto';
+
+const get = (k: string) => localStorage.getItem(k);
+const set = (k: string, v: string) => localStorage.setItem(k, v);
 
 export function iniciarCiudadCabecera(): void {
   const boton = document.querySelector<HTMLButtonElement>('[data-tu-ciudad]');
   if (!boton) return;
   const nombre = boton.querySelector<HTMLElement>('[data-tu-ciudad-nombre]')!;
   const modo = boton.dataset.alCambiar!;
-  const { trayecto, zonaLluvia, elegida } = contextoGuardado();
-  let zona: Zone | null = zoneById(boton.dataset.tuCiudad) ?? (elegida ? zonaLluvia : null);
+  /** La página de una ciudad (Lluvia): el botón dice cuál es, mande lo que mande */
+  const fija = zoneById(boton.dataset.tuCiudad) ?? null;
+  /** Elegida con el almacenamiento bloqueado: vale para esta visita */
+  let suelta: Zone | null = null;
 
-  if (modo === 'trayecto' && trayecto) {
-    const a = document.createElement('a');
-    a.className = boton.className;
-    a.href = `/trayecto?volver=${location.pathname}`;
-    a.dataset.tuTrayecto = '';
-    // Barlow no tiene la flecha
-    a.textContent = rutaTrayecto(trayecto).replace(' → ', ' a ');
-    a.setAttribute('aria-label', `Tu trayecto: ${a.textContent}. Cambiarlo`);
-    boton.replaceWith(a);
-    return;
-  }
-
-  const pintar = () => (nombre.textContent = zona?.name ?? 'Elige ciudad');
+  const actual = () => {
+    const c = contextoGuardado();
+    return { ...c, enTrayecto: !fija && !suelta && c.trayecto !== null, zona: fija ?? suelta ?? (c.elegida ? c.zonaLluvia : null) };
+  };
+  const pintar = () => {
+    const { enTrayecto, zona } = actual();
+    nombre.textContent = enTrayecto ? MI_TRAYECTO : (zona?.name ?? 'Elige ciudad');
+  };
   pintar();
   boton.classList.add('lista');
-  boton.addEventListener('click', () => abrirCiudad({ titulo: 'Tu ciudad', actual: zona, elegir }));
+  document.addEventListener(TRAYECTO_CAMBIADO, pintar);
+  boton.addEventListener('click', () => {
+    const { enTrayecto, guardado, zona } = actual();
+    abrirCiudad({
+      titulo: 'Tu ciudad',
+      actual: zona,
+      elegir: (z) => cambiar(z, () => elegirCiudad(get, set, z), zonePath(z)),
+      trayecto: guardado
+        ? { texto: textoTrayecto(guardado), activo: enTrayecto, elegir: () => cambiar(zoneById(guardado.salida)!, () => elegirTrayecto(get, set, guardado), '/lluvia') }
+        : undefined,
+    });
+  });
 
-  function elegir(z: Zone) {
+  function cambiar(z: Zone, guardar: () => void, pagina: string) {
     let guardada = true;
     try {
-      guardarZona((k, v) => localStorage.setItem(k, v), z);
-      ponerEnHerramientas(z);
+      guardar();
     } catch {
-      guardada = false; // bloqueado: vale para esta visita
+      guardada = false; // bloqueado
+      suelta = z;
     }
-    zona = z;
-    pintar();
-    if (modo === 'pagina') location.href = zonePath(z);
-    else if (modo !== 'suave' && guardada) location.reload();
+    if (modo === 'pagina') location.href = pagina;
+    else if (modo === 'recarga' && guardada) location.reload();
     else {
+      pintar();
       document.documentElement.dataset.paisaje = paisajeDe(z);
       document.dispatchEvent(new CustomEvent(CIUDAD_CAMBIADA, { detail: z }));
     }
-  }
-}
-
-/** La franja de Ida y vuelta y Gasolineras recuerdan su propio sitio: si se cambia la ciudad desde ahí, van con ella */
-function ponerEnHerramientas(z: Zone): void {
-  if (location.pathname.startsWith('/ida-y-vuelta')) {
-    const franja = parseSpan(json(localStorage.getItem('mb-franja')));
-    if (franja) localStorage.setItem('mb-franja', JSON.stringify({ ...franja, zone: z.id }));
-  }
-  if (location.pathname.startsWith('/gasolineras')) {
-    const { tipo } = leerAjustes(localStorage.getItem(GASOLINA_KEY), () => true);
-    localStorage.setItem(GASOLINA_KEY, JSON.stringify({ tipo, donde: `zona:${z.id}` }));
-  }
-}
-function json(s: string | null): unknown {
-  try {
-    return JSON.parse(s ?? 'null');
-  } catch {
-    return null;
   }
 }

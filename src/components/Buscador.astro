@@ -5,6 +5,11 @@ import '../styles/buscador.css';
 import Icono from './interfaz/Icono.astro';
 ---
 <div data-buscador class="bz">
+  {/* Volver a tu trayecto, si hay uno guardado (solo al cambiar tu ciudad, no en los campos) */}
+  <button type="button" data-bz-trayecto hidden class="bz-trayecto">
+    <Icono nombre="trayecto" tam={20} trazo={2.2} />
+    <span><b>Mi trayecto</b><span data-bz-trayecto-texto class="bz-trayecto-texto"></span></span>
+  </button>
   <label class="bz-campo">
     <span class="sr-only">Busca tu ciudad o tu provincia</span>
     <input type="search" placeholder="Tu ciudad o tu provincia" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="search" />

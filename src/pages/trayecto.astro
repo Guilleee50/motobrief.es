@@ -91,11 +91,11 @@ const textoMinutos = (m: number) => (m < 60 ? `${m} min` : [`${Math.floor(m / 60
   import { cabeTrayecto, kmTrayecto, MAX_KM, nowInZone, vuelveOtroDia } from '../lib/commute';
   import { cercanas } from '../lib/buscador';
   import { horarioDe, zoneById, type Zone } from '../lib/zones';
-  import { CIUDAD_CAMBIADA } from '../scripts/ciudad-cabecera';
+  import { CIUDAD_CAMBIADA, TRAYECTO_CAMBIADO } from '../scripts/ciudad-cabecera';
   import { cargarPrevision, contextoGuardado } from '../scripts/hoy';
   import { conHora, esNoche, respuestaIdaVuelta } from '../lib/portada';
   import { hayCuenta } from '../lib/cuenta';
-  import { GASOLINA_KEY, leerAjustes } from '../lib/gasolineras';
+  import { elegirTrayecto } from '../lib/manda';
   import { desactivarAvisos, quedanAvisos, seguirTrayecto } from '../scripts/avisos-trayecto';
   import { iniciarCiudades } from '../scripts/campo-ciudad';
   import { ZONE_KEY } from '../lib/zone-choice';
@@ -216,12 +216,9 @@ const textoMinutos = (m: number) => (m < 60 ? `${m} min` : [`${Math.floor(m / 60
       estado.textContent = 'La ida y la vuelta no pueden salir a la misma hora.';
       return;
     }
-    const antes = leerTrayecto(get).trayecto;
     guardarTrayecto(set, t);
-    // Gasolineras recuerda dónde se buscó: con otro trayecto (o viniendo de allí a cambiarlo), vuelve a él
-    if (get(GASOLINA_KEY) && (volver === '/gasolineras' || antes?.salida !== t.salida || antes?.llegada !== t.llegada)) {
-      set(GASOLINA_KEY, JSON.stringify({ tipo: leerAjustes(get(GASOLINA_KEY), () => true).tipo, donde: 'trayecto' }));
-    }
+    elegirTrayecto(get, set, t); // lo último que se elige manda en toda la web
+    document.dispatchEvent(new Event(TRAYECTO_CAMBIADO));
     contextoGuardado(); // sin ciudad elegida, el paisaje es el de la salida: que cambie ya
     quitar.hidden = false;
     estado.textContent = 'Guardado.';
@@ -263,6 +260,7 @@ const textoMinutos = (m: number) => (m < 60 ? `${m} min` : [`${Math.floor(m / 60
 
   quitar.addEventListener('click', async () => {
     quitarTrayecto(set);
+    document.dispatchEvent(new Event(TRAYECTO_CAMBIADO));
     quitar.hidden = true;
     rellenar(trayectoInicial(get(ZONE_KEY)));
     resultado.hidden = true;

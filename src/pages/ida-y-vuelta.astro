@@ -20,7 +20,7 @@ import { TIEMPO } from '../scripts/dibujos';
 
 const volver = '/trayecto?volver=/ida-y-vuelta';
 ---
-<Interior ciudad="trayecto"
+<Interior ciudad="suave"
   title="Ida y vuelta: ¿te mojas al ir y al volver en moto? — diademoto"
   description={`Para tu trayecto de cada día en moto, en ${ZONES.length} ciudades de toda España: si llueve, si el suelo está mojado, si hay rachas o hielo a la hora de la ida y a la de la vuelta. Gratis y sin cuentas.`}
 >
@@ -143,7 +143,8 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   import { installHint } from '../lib/install';
   import { whoAmI } from '../lib/beta';
   import { offlineStatus, theClock } from '../lib/offline';
-  import { DEFAULT_ZONE, horarioDe, zoneById } from '../lib/zones';
+  import { DEFAULT_ZONE, horarioDe, zoneById, type Zone } from '../lib/zones';
+  import { CIUDAD_CAMBIADA } from '../scripts/ciudad-cabecera';
   import { medidaDe } from '../lib/acierto';
   import { paisajeDe } from '../lib/zone-choice';
   import { contextoGuardado } from '../scripts/hoy';
@@ -194,7 +195,8 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   const set = (k: string, v: string) => storage?.setItem(k, v);
 
   // «Tu trayecto» (src/lib/trayecto.ts; la primera vez sale de lo que guardaba esta página)
-  const { trayecto, zonaLluvia } = contextoGuardado();
+  // Aquí siempre el guardado, aunque mande tu ciudad: la página trata de él
+  const { guardado: trayecto, zonaLluvia } = contextoGuardado();
   const commute = (): Commute | null => (trayecto ? aCommute(trayecto) : null);
   const home = zonaLluvia.id;
   const ciudades = iniciarCiudades(form);
@@ -209,11 +211,11 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   const modo = (): Modo => ((new FormData(form).get('modo') as Modo) === 'franja' ? 'franja' : 'trayectos');
   const span = (): Span | null => parseSpan({ desde: input('desde').value, hasta: input('hasta').value, zone: input('zone').value });
 
-  /** Zonas que necesita lo que se ve ahora (la respuesta de arriba siempre mira el trayecto) */
+  /** Zonas que necesita lo que se ve ahora */
   function neededZones(): string[] {
     const c = commute();
     const delTrayecto = c ? [...new Set([...tripZones(c, 'ida'), ...tripZones(c, 'vuelta')])] : [];
-    if (modo() === 'franja') return [...new Set([...delTrayecto, span()?.zone ?? input('zone').value])];
+    if (modo() === 'franja') return [span()?.zone ?? input('zone').value];
     return delTrayecto;
   }
 
@@ -232,7 +234,7 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
    * (como la portada con tu trayecto). Sin trayecto, la zona de la franja.
    */
   function pintarCielo() {
-    const id = trayecto?.salida ?? span()?.zone ?? home;
+    const id = (modo() === 'trayectos' ? trayecto?.salida : undefined) ?? span()?.zone ?? home;
     const ahora = ahoraEn(id);
     const ciudad = zoneById(id) ?? DEFAULT_ZONE;
     document.documentElement.dataset.paisaje = paisajeDe(ciudad);
@@ -254,7 +256,29 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
     if (barra) barra.content = getComputedStyle(document.documentElement).getPropertyValue('--cielo-arriba').trim();
   }
 
-  /** Arriba: tu trayecto con la lógica de la portada (de noche, mañana) */
+  /** Arriba, con «Una franja»: lo que queda de la de hoy o, si ya ha pasado, la de mañana */
+  function drawSpanAnswer() {
+    const s = span();
+    const hours = s && statuses.get(s.zone);
+    if (!s || !hours) return;
+    const [dia] = spanView(hours, ahoraEn(s.zone), s);
+    const nombre = zoneById(s.zone)!.name;
+    $('[data-iv-titular]').textContent = !dia ? 'Sin previsión' : dia.title === 'Hoy' ? dia.headline : `Mañana: ${dia.headline.charAt(0).toLowerCase()}${dia.headline.slice(1)}`;
+    $('[data-iv-detalle]').textContent = dia ? `${nombre} · de ${dia.when}` : nombre;
+    ponerHora([s.zone]);
+  }
+
+  /** De cuándo es la previsión de esas ciudades */
+  function ponerHora(zonas: string[]) {
+    const timeZone = horarioDe(zonas[0]);
+    const clock = new Intl.DateTimeFormat('es-ES', { timeZone, hour: '2-digit', minute: '2-digit' });
+    const llegada = Math.min(...zonas.map((z) => fetchedAt.get(z)!));
+    hora.textContent = zonas.some((z) => guardadas.has(z))
+      ? offlineStatus(llegada, Date.now(), timeZone)
+      : `Previsión de ${theClock(clock.format(llegada).replace(/^0(\d)/, '$1'))}`;
+  }
+
+  /** Arriba: lo que se mira. Tu trayecto, con la lógica de la portada (de noche, mañana) */
   function drawAnswer() {
     const titular = $('[data-iv-titular]');
     const poner = $('[data-iv-poner]');
@@ -266,6 +290,7 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
       return;
     }
     poner.hidden = true;
+    if (modo() === 'franja') return drawSpanAnswer();
     const c = aCommute(trayecto);
     const zonas = [...new Set([...tripZones(c, 'ida'), ...tripZones(c, 'vuelta')])];
     if (!zonas.every((z) => statuses.has(z))) return;
@@ -273,12 +298,7 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
     const r = respuestaIdaVuelta({ ahora, porZona: statuses, trayecto, manana: esNoche(ahora, trayecto) });
     titular.textContent = r.texto;
     $('[data-iv-detalle]').textContent = textoTrayecto(trayecto);
-    const timeZone = horarioDe(trayecto.salida);
-    const clock = new Intl.DateTimeFormat('es-ES', { timeZone, hour: '2-digit', minute: '2-digit' });
-    const llegada = Math.min(...zonas.map((z) => fetchedAt.get(z)!));
-    hora.textContent = zonas.some((z) => guardadas.has(z))
-      ? offlineStatus(llegada, Date.now(), timeZone)
-      : `Previsión de ${theClock(clock.format(llegada).replace(/^0(\d)/, '$1'))}`;
+    ponerHora(zonas);
   }
 
   function draw() {
@@ -351,6 +371,16 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   const aAvisos = location.hash === '#avisos';
   if ((get(KEYS.modo) === 'franja' && !aAvisos) || !trayecto) (form.querySelector('input[value="franja"]') as HTMLInputElement).checked = true;
   draw();
+
+  // Cambiada arriba: su franja. No se recuerda el modo: la próxima vez, tus trayectos
+  document.addEventListener(CIUDAD_CAMBIADA, (e) => {
+    const { id } = (e as CustomEvent<Zone>).detail;
+    ciudades.poner('zone', id);
+    const suyo = trayecto && contextoGuardado().trayecto;
+    form.querySelector<HTMLInputElement>(`input[value="${suyo ? 'trayectos' : 'franja'}"]`)!.checked = true;
+    set(KEYS.modo, trayecto ? 'trayectos' : 'franja');
+    loadForecasts();
+  });
 
   form.addEventListener('submit', (e) => e.preventDefault());
   form.addEventListener('input', () => {

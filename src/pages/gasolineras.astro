@@ -102,7 +102,8 @@ import CampoCiudad from '../components/CampoCiudad.astro';
       return null; // bloqueado: lo elegido vale para esta visita
     }
   })();
-  const { trayecto, zonaLluvia } = contextoGuardado();
+  // Aquí el trayecto se puede elegir siempre, mande o no
+  const { guardado: trayecto, trayecto: manda, zonaLluvia } = contextoGuardado();
   const rutas = caminosRutas as unknown as Record<string, Camino>;
 
   interface Sitio {
@@ -153,7 +154,7 @@ import CampoCiudad from '../components/CampoCiudad.astro';
   const ciudades = iniciarCiudades(form);
   const guardado = leerAjustes(storage?.getItem(GASOLINA_KEY), existe);
   let tipo: Tipo = guardado.tipo;
-  let donde = guardado.donde ?? (trayecto ? 'trayecto' : `zona:${zonaLluvia.id}`);
+  let donde = guardado.donde ?? (manda ? 'trayecto' : `zona:${zonaLluvia.id}`);
   let soloAbiertas = true;
 
   let datos: Respuesta | null = null;

@@ -211,7 +211,10 @@ export function filasPortada(c: {
   ahoraTrayecto?: string;
   porZona: PorZona | null;
   zona: Zone;
+  /** El que manda (manda.ts); si manda tu ciudad, null */
   trayecto: Trayecto | null;
+  /** El guardado, mande o no: la fila de Ida y vuelta es siempre la suya */
+  guardado?: Trayecto | null;
   /** Friolero, normal o caluroso (ropa.ts) */
   frio?: Sensibilidad;
   /** Tu próxima quedada, si hay (quedadas.ts): «Montseny, sábado 27 a las 9:30». La fila lleva igualmente a /quedadas, con todas las tuyas */
@@ -221,7 +224,9 @@ export function filasPortada(c: {
 }): Fila[] {
   const { ahora, porZona, zona, trayecto, frio = 'normal', quedada = null, trafico = null } = c;
   const filas: Fila[] = [];
-  const suHora = trayecto ? (c.ahoraTrayecto ?? ahora) : ahora;
+  const guardado = c.guardado ?? trayecto;
+  const horaGuardado = guardado ? (c.ahoraTrayecto ?? ahora) : ahora;
+  const suHora = trayecto ? horaGuardado : ahora;
   const manana = esNoche(suHora, trayecto);
   const datos = { ahora: suHora, porZona, falla: !porZona, trayecto, zonaLluvia: zona, manana };
   let hoy: Verdict | null = null;
@@ -235,8 +240,8 @@ export function filasPortada(c: {
   // El trayecto cuenta solo si toca el día que se enseña
   const toca = !!trayecto && hayTrayecto(diaPedido(suHora, manana), trayecto);
   // Con tu ciudad en otro sitio, que se sepa de dónde es cada cosa. Barlow no tiene la flecha
-  const otroSitio = !!trayecto && zona.id !== trayecto.salida && zona.id !== trayecto.llegada;
-  const con = (detalle: string) => (otroSitio ? `${detalle} · ${rutaTrayecto(trayecto!).replace(' → ', ' a ')}` : detalle);
+  const otroSitio = !!guardado && zona.id !== guardado.salida && zona.id !== guardado.llegada;
+  const con = (detalle: string) => (otroSitio ? `${detalle} · ${rutaTrayecto(guardado!).replace(' → ', ' a ')}` : detalle);
 
   const enTrayecto = toca ? estadoHerramienta('lluvia', datos) : null;
   if (enTrayecto?.tipo === 'ok') {
@@ -247,7 +252,7 @@ export function filasPortada(c: {
   if (hoy?.wind) filas.push({ id: 'viento', texto: hoy.wind, detalle: 'Viento', ruta: '/lluvia' });
   if (hoy?.cold) filas.push({ id: 'frio', texto: hoy.cold, detalle: 'Frío', ruta: '/lluvia' });
 
-  const e = estadoHerramienta('ida-y-vuelta', datos);
+  const e = estadoHerramienta('ida-y-vuelta', { ...datos, trayecto: guardado, ahora: horaGuardado, manana: esNoche(horaGuardado, guardado) });
   const ruta = '/ida-y-vuelta';
   if (e.tipo === 'ok') filas.push({ id: 'ida-y-vuelta', texto: e.respuesta.texto, detalle: con('Ida y vuelta'), ruta });
   else if (e.tipo === 'necesita-trayecto') {

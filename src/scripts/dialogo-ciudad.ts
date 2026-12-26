@@ -1,6 +1,6 @@
 // El diálogo para elegir ciudad de las páginas interiores (src/components/DialogoCiudad.astro, uno por página,
 // en Interior.astro): lo abren el botón de la cabecera (ciudad-cabecera.ts) y los campos de ciudad (campo-ciudad.ts).
-import { iniciarBuscador, type Buscador, type Sugeridas } from './buscador';
+import { iniciarBuscador, type Buscador, type OpcionTrayecto, type Sugeridas } from './buscador';
 import type { Zone } from '../lib/zones';
 
 interface Peticion {
@@ -9,6 +9,8 @@ interface Peticion {
   actual: Zone | null;
   sugeridas?: Sugeridas;
   elegir: (z: Zone) => void;
+  /** «Mi trayecto» (solo el botón de la cabecera) */
+  trayecto?: OpcionTrayecto;
 }
 let buscador: Buscador | null = null;
 let peticion: Peticion | null = null;
@@ -31,7 +33,8 @@ export function abrirCiudad(p: Peticion): void {
   }
   peticion = p;
   titulo.textContent = p.titulo;
-  buscador.preparar(p.actual, p.sugeridas);
+  const { trayecto } = p;
+  buscador.preparar(p.actual, p.sugeridas, trayecto && { ...trayecto, elegir: () => (dialogo.close(), trayecto.elegir()) });
   dialogo.showModal();
   // Como en la portada: con el dedo, sin abrir el teclado, y el foco en el título y no en «Cerrar»
   if (matchMedia('(pointer: fine)').matches) buscador.enfocar();

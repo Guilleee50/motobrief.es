@@ -242,3 +242,11 @@ test('portada: con tu ciudad en otro sitio, se dice de dónde es el trayecto', (
   const c = { ahora: '2026-12-14T07:50', porZona: new Map([['girona', horas()], ...zonas(horas())]), zona: zoneById('girona')!, trayecto: T, trafico: 'Solo obras' };
   assert.deepEqual(filasPortada(c).slice(0, 3).map((f) => f.detalle), ['Lluvia en tu trayecto · Badalona a Barcelona', 'Ida y vuelta · Badalona a Barcelona', 'Tráfico en tu trayecto · Badalona a Barcelona']);
 });
+
+test('portada: si manda tu ciudad, lluvia y ropa son las suyas, e Ida y vuelta sigue siendo la tuya', () => {
+  const c = { ahora: '2026-12-14T07:50', porZona: new Map([['girona', horas(lluvia('2026-12-14', 17, 20))], ...zonas(horas())]), zona: zoneById('girona')!, trayecto: null, guardado: T };
+  assert.deepEqual(filasPortada(c).slice(0, 2).map((f) => [f.texto, f.detalle]), [
+    ['Seco hasta las 17 h', 'Lluvia hora a hora'],
+    ['Ida seca · vuelta seca', 'Ida y vuelta · Badalona a Barcelona'],
+  ]);
+});
