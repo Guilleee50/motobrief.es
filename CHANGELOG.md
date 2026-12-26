@@ -7,6 +7,14 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.54.0 — 2026-12-26
+
+- **La portada, repasada en el móvil**: tu ciudad y tu cuenta están arriba, con botones que se ven mejor. Ya no sale el aviso «Esto es Barcelona», que tapaba las herramientas.
+- El cartel de mañana dice que su temperatura es la máxima: «Mañana, máx. 16°».
+- Probadores tiene su fila al final de la lista, y el pie es más discreto.
+- Los números ya no se separan de su unidad al cambiar de línea («72 km/h»).
+- En iPad, en PC y con el móvil en horizontal, todo sigue igual.
+
 ## 0.53.0 — 2026-12-26
 
 - **El botón de arriba a la derecha abre siempre el desplegable de ciudades**. En Ida y vuelta, Qué me pongo y Tráfico te mandaba a «Tu trayecto».

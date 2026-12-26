@@ -10,6 +10,7 @@ import Cartel from '../components/portada/Cartel.astro';
 import Fila from '../components/portada/Fila.astro';
 import Pollito from '../components/portada/Pollito.astro';
 import Zonas from '../components/portada/Zonas.astro';
+import Icono from '../components/interfaz/Icono.astro';
 import Pie from '../components/interfaz/Pie.astro';
 import { TIEMPO } from '../scripts/dibujos';
 import titularWoff2 from '../assets/portada/letra/barlow-latin-800-italic.woff2?url';
@@ -26,7 +27,11 @@ import titularWoff2 from '../assets/portada/letra/barlow-latin-800-italic.woff2?
       <div class="cabecera">
         <div class="cabecera-barra">
           <p class="nombre">Día de moto</p>
-          <button type="button" data-zona class="boton-zona" aria-haspopup="dialog"><span class="sr-only">Zona: </span><span data-zona-nombre>Barcelona</span></button>
+          <div class="cabecera-botones">
+            <button type="button" data-zona class="boton-zona" aria-haspopup="dialog"><span class="sr-only">Zona: </span><span data-zona-nombre>Barcelona</span><Icono nombre="abajo" tam={16} trazo={2.6} class="solo-movil flex-none" /></button>
+            {/* En el móvil, la cuenta va aquí y no en el pie (portada.css) */}
+            <a href="/cuenta" class="boton-cuenta" aria-label="Tu cuenta"><Icono nombre="cuenta" tam={22} trazo={2.2} /></a>
+          </div>
         </div>
         <p data-fecha class="fecha"></p>
         <h1 data-titular class="titular-portada"><span class="hueco" aria-hidden="true"></span></h1>
@@ -51,7 +56,7 @@ import titularWoff2 from '../assets/portada/letra/barlow-latin-800-italic.woff2?
           <p><b data-aviso-titulo></b> <span data-aviso-texto></span></p>
           <button type="button" data-actualizar class="boton-enlace">Actualizar</button>
         </div>
-        {/* Quien aún no ha elegido ciudad ve Barcelona */}
+        {/* Quien aún no ha elegido ciudad ve Barcelona. En el móvil no sale: tapaba las herramientas y ya está el botón de ciudad */}
         <div data-elige class="aviso-datos" hidden>
           <p><b>Esto es Barcelona.</b> ¿Vas en moto por otro sitio?</p>
           <button type="button" data-elige-boton class="boton-enlace">Elige tu ciudad</button>
@@ -66,6 +71,17 @@ import titularWoff2 from '../assets/portada/letra/barlow-latin-800-italic.woff2?
           <Fila id="gasolina" detalle="Gasolineras" ruta="/gasolineras" />
           <Fila id="ruta" detalle="Ruta del finde" ruta="/ruta-del-finde" />
           <Fila id="quedadas" detalle="Quedadas" ruta="/quedadas" />
+          {/* Solo en el móvil; en iPad y PC, en el pie. Sin data-fila: no depende de la previsión */}
+          <li class="solo-movil">
+            <a class="fila" href="/beta">
+              <span class="fila-icono fila-probadores"><Icono nombre="estrella" tam={24} trazo={2} /></span>
+              <span class="fila-textos">
+                <span class="fila-texto">Probadores</span>
+                <span class="fila-detalle">Lo nuevo antes, con invitación</span>
+              </span>
+              <Icono nombre="adelante" tam={16} trazo={2.6} class="flex-none" />
+            </a>
+          </li>
         </ul>
         <div class="panel-pie"><Pie /></div>
       </div>

@@ -250,3 +250,13 @@ test('portada: si manda tu ciudad, lluvia y ropa son las suyas, e Ida y vuelta s
     ['Ida seca · vuelta seca', 'Ida y vuelta · Badalona a Barcelona'],
   ]);
 });
+
+test('partirMedidas: el número va con su unidad y el texto no cambia', async () => {
+  const { partirMedidas } = await import('../src/lib/portada.ts');
+  const medidas = (t: string) => partirMedidas(t).filter((x) => x.medida).map((x) => x.texto);
+  const viento = 'Rachas fuertes de hasta 72 km/h hasta mañana a las 24 h';
+  assert.deepEqual(medidas(viento), ['72 km/h', '24 h']);
+  assert.deepEqual(medidas('Frío (-4 °C) hasta mañana a las 12 h'), ['-4 °C', '12 h']);
+  assert.deepEqual(medidas('Montseny, sábado 27 hasta las 9:30'), []);
+  assert.equal(partirMedidas(viento).map((x) => x.texto).join(''), viento);
+});

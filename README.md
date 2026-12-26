@@ -71,6 +71,7 @@ Diseño «opción H» (paisaje, hoja y pollito). Estática: `public/portada.js` 
 - **Filas** (`filasPortada` en `src/lib/portada.ts`): solo lo que funciona. Rachas y frío, solo cuando los hay; Ida y vuelta (sin trayecto, «Pon tu trayecto») Qué me pongo, Gasolineras, Ruta del finde y Quedadas (con tu próxima, si hay), siempre.
 - **Estados**: cargando, sin conexión o datos de más de 1 h (aviso con su hora), y fuente caída («Sin datos»).
 - **Tamaños**: todo el paisaje se mide en `--k`, un píxel de la maqueta en esa pantalla. Tres disposiciones por la forma de la pantalla: hoja (vertical y estrecha), lista debajo (vertical desde 700 px) y lista al lado (apaisada desde 560 px). La condición de la hoja está en `portada.css` y en `HAY_HOJA` de `src/scripts/hoja.ts`: `tests/hoja.test.ts` comprueba que coinciden.
+- **Móvil** (0.54.0, vertical y menos de 700 px; final de `portada.css`): la cuenta va arriba y Probadores en la lista, no en el pie; sin aviso de ciudad; el cartel de mañana dice «máx.». Por debajo de 340 px no caben ni la cuenta (sigue en el pie) ni «máx.».
 - **Pollito**: con gorro del 1 de diciembre al 6 de enero.
 - **Para probar**: `?hora=HH:MM` y `?fecha=AAAA-MM-DD` (el disfraz y la decoración de Navidad).
 - `dm-favoritas` (favoritas de la 0.21.0) ya no se lee ni se escribe; no se borra de quien la tenga.

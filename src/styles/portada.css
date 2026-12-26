@@ -209,6 +209,10 @@ body.portada {
   gap: 12px;
   min-height: 44px;
 }
+/* Lo que solo sale en el móvil (más abajo, «Móvil»). El botón de ciudad, como si no tuviera caja alrededor */
+.solo-movil,
+.boton-cuenta { display: none; }
+.cabecera-botones { display: contents; }
 .nombre {
   font-size: 21px;
   font-weight: 700;
@@ -294,6 +298,8 @@ body.portada {
 .fila-gasolina { background: #5b6414; }
 .fila-quedadas { background: #1f62b5; }
 .fila-trayecto { background: #b8500f; }
+/* Gris: no es una herramienta */
+.fila-probadores { background: #55625a; }
 .fila-textos {
   display: flex;
   flex: 1;
@@ -655,3 +661,72 @@ body.portada {
   .abierta .pollito-alas { transition: transform 0.5s cubic-bezier(0.3, 1.45, 0.5, 1) 0.16s, opacity 0.1s linear 0.3s; }
 }
 .arrastrando :is(.panel, .pollito-hoja) { transition: none !important; }
+
+/*
+ * Móvil (vertical y estrecho, con hoja o sin ella): la ciudad y la cuenta, arriba y a la vista; la
+ * lista, sin el aviso de ciudad y con Probadores; el pie, más discreto. iPad y PC no cambian.
+ */
+@media (orientation: portrait) and (max-width: 699.98px) {
+  svg.solo-movil { display: block; }
+  li.solo-movil { display: list-item; }
+
+  .cabecera-botones {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  /* Con borde: de noche, el fondo casi no se distingue del cielo. 3,6:1 de día y 8,6:1 de noche */
+  .portada .boton-zona,
+  .boton-cuenta { box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.7); }
+  .portada .boton-zona {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px 0 14px;
+  }
+  .boton-zona [data-zona-nombre] {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .portada [data-elige] { display: none; }
+  .fila-texto { text-wrap: balance; }
+  .medida { white-space: nowrap; }
+
+  .panel-pie nav {
+    column-gap: 14px;
+    color: var(--color-gris);
+    font-weight: 500;
+  }
+  .panel-pie a[href="/beta"] { display: none; }
+}
+/* Por debajo (móvil con mucho zoom) no caben ni el botón de la cuenta, que sigue en el pie, ni «máx.» */
+@media (orientation: portrait) and (min-width: 340px) and (max-width: 699.98px) {
+  .boton-cuenta {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    background: rgb(10 20 40 / 0.32);
+  }
+  .panel-pie a[href="/cuenta"] { display: none; }
+
+  /* «Mañana, máx. 17°» arriba y el estado debajo: en una línea se saldría de la pantalla. Como .largo */
+  .cartel-temperatura .solo-movil { display: inline; }
+  .cartel-manana { font-size: calc(0.895 * var(--letra-cartel)); }
+  .cartel-manana .cartel-placa { grid-template-columns: auto auto 1fr; }
+  .cartel-manana .cartel-dia { grid-area: 1 / 2; }
+  .cartel-manana .cartel-temperatura {
+    grid-area: 1 / 3;
+    align-self: end;
+    justify-self: start;
+    font-size: 0.8421em;
+    font-weight: 400;
+  }
+  .cartel-manana .cartel-estado { grid-area: 2 / 2 / 3 / 4; }
+}
