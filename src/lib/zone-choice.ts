@@ -21,7 +21,7 @@ export function guardarZona(set: (key: string, value: string) => void, z: Zone):
 }
 
 /**
- * La zona de este navegador: la elegida o, si no ha elegido ninguna, la salida de su trayecto. La
+ * La zona de este navegador: la salida de su trayecto o la ciudad elegida, según lo que mande. La
  * usan la portada y /lluvia, para que las dos hablen del mismo sitio. null: ni una ni otra.
  */
 export function zonaPropia(get: (key: string) => string | null): Zone | null {
