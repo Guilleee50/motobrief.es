@@ -7,6 +7,16 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.52.0 — 2026-12-26
+
+- **Tu trayecto, repasado.** Los días que marcas cuentan en todas partes y no solo en los avisos: el día que no toca, la portada e Ida y vuelta dicen «Hoy no tienes trayecto», y la lluvia y la ropa son las de tu ciudad.
+- «Lo que tardas» llega a 2 horas y media (antes, 1 hora) y, al elegir las ciudades, te proponemos lo que se tarda sin tráfico.
+- **Turno de noche**: si vuelves de madrugada, la vuelta es del día siguiente. Antes, los avisos se saltaban la del sábado y avisaban de una el lunes que no existía.
+- Los avisos siguen a tu trayecto aunque lo cambies en otro dispositivo con tu cuenta, y al quitarlo puedes desactivarlos.
+- Ya no sale Barcelona puesta si no has elegido ciudad, y al guardar ves cómo va tu trayecto.
+- Si tu ciudad está en un sitio y tu trayecto en otro, la portada dice de dónde es cada cosa. Y Gasolineras vuelve a tu trayecto cuando lo cambias.
+- Corregido lo que decíamos de dónde se guarda: con cuenta, tu trayecto también está en el servidor.
+
 ## 0.51.0 — 2026-12-26
 
 - **Tráfico**, herramienta nueva: cortes, accidentes, retenciones, nieve y obras de ahora en tu ida y vuelta, con los avisos de la DGT y, en Cataluña, de Trànsit. Dice por qué carreteras miramos y, si se sabe, si te pilla a la ida o a la vuelta.

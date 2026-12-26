@@ -185,3 +185,21 @@ input[type='date'].tr-campo::-webkit-date-and-time-value {
   overflow-wrap: break-word;
 }
 .tr-ciudad svg { flex: none; }
+/* Al guardar: cómo va el trayecto y a dónde seguir */
+.tr-desactivar { align-self: flex-start; }
+.tr-resultado {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tr-resultado[hidden] { display: none; }
+.tr-respuesta {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.tr-enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}

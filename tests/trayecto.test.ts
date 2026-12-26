@@ -5,12 +5,16 @@ import {
   TRAYECTO_KEY,
   VIEJO,
   guardarTrayecto,
+  hayTrayecto,
   leerTrayecto,
   parseTrayecto,
+  proponerMinutos,
   quitarTrayecto,
   trayectoInicial,
 } from '../src/lib/trayecto.ts';
-import { parseCommute } from '../src/lib/commute.ts';
+import minutosTrayectos from '../src/data/minutos-trayectos.json' with { type: 'json' };
+import { cabeTrayecto, MINUTES_OPTIONS, parseCommute } from '../src/lib/commute.ts';
+import { ZONES } from '../src/lib/zones.ts';
 import { MOVE_KEYS } from '../src/lib/sitio.ts';
 
 /** localStorage de mentira */
@@ -103,11 +107,42 @@ test('trayecto: lo nuevo roto no se arregla con lo viejo ni revienta', () => {
 test('trayecto: el formulario vacío empieza en la zona de la lluvia', () => {
   assert.equal(trayectoInicial('sabadell').salida, 'sabadell');
   assert.equal(trayectoInicial('sabadell').llegada, 'sabadell');
-  assert.equal(trayectoInicial(null).salida, 'barcelona');
-  assert.equal(trayectoInicial('marte').salida, 'barcelona');
-  assert.ok(parseTrayecto(trayectoInicial(null)), 'es un trayecto válido');
+  assert.ok(parseTrayecto(trayectoInicial('sabadell')), 'es un trayecto válido');
+  // Sin ciudad elegida no se inventa Barcelona, y así no se puede guardar
+  for (const sin of [null, 'marte']) {
+    assert.deepEqual([trayectoInicial(sin).salida, trayectoInicial(sin).llegada], ['', '']);
+    assert.equal(parseTrayecto(trayectoInicial(sin)), null);
+  }
 });
 
 test('trayecto: se lleva en la mudanza desde motobrief.es', () => {
   assert.ok((MOVE_KEYS as readonly string[]).includes(TRAYECTO_KEY));
+});
+
+test('trayecto: los días son los de la ida; con la vuelta de madrugada, la del viernes es el sábado', () => {
+  const [viernes, sabado, domingo, lunes] = ['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21'];
+  assert.deepEqual([viernes, sabado, domingo, lunes].map((d) => hayTrayecto(d, T)), [true, false, false, true]);
+  const noche = { ...T, ida: '22:00', vuelta: '06:00' };
+  assert.deepEqual([viernes, sabado, domingo, lunes].map((d) => hayTrayecto(d, noche)), [true, true, false, true]);
+});
+
+test('trayecto: lo guardado antes de la 0.52.0 sigue valiendo, y caben los largos', () => {
+  for (const minutos of [15, 30, 45, 60, 75, 90, 120, 150]) assert.deepEqual(parseTrayecto({ ...T, minutos }), { ...T, minutos });
+  assert.equal(parseTrayecto({ ...T, minutos: 180 }), null);
+});
+
+test('trayecto: «Lo que tardas» propuesto, en los dos sentidos', () => {
+  const tabla: Record<string, number> = minutosTrayectos;
+  assert.deepEqual(proponerMinutos(tabla, 'barcelona', 'girona'), { minutos: 90, sinTrafico: 77 });
+  assert.deepEqual(proponerMinutos(tabla, 'girona', 'barcelona'), { minutos: 90, sinTrafico: 77 });
+  assert.equal(proponerMinutos(tabla, 'barcelona', 'barcelona'), null);
+  assert.equal(proponerMinutos(tabla, 'algeciras', 'ceuta'), null, 'por mar');
+});
+
+test('minutos-trayectos.json: solo pares que caben, y todos entran en las opciones', () => {
+  const tabla: Record<string, number> = minutosTrayectos;
+  const pares = ZONES.flatMap((a, i) => ZONES.slice(i + 1).filter((b) => cabeTrayecto(a.id, b.id)).map((b) => `${a.id}_${b.id}`));
+  assert.deepEqual(Object.keys(tabla).filter((k) => !pares.includes(k)), []);
+  assert.ok(pares.length - Object.keys(tabla).length <= 10, 'solo faltan los que van por mar: node tools/generar-minutos.ts');
+  assert.ok(Math.max(...Object.values(tabla)) <= MINUTES_OPTIONS.at(-1)!);
 });

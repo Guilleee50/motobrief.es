@@ -109,3 +109,8 @@ test('ropa: la respuesta corta, de noche la de mañana, y sin temperatura no se 
   assert.equal(respuestaRopa(de(datos(() => null)), 'normal', false).texto, 'Sin previsión todavía');
   assert.equal(respuestaRopa(de(new Map()), 'normal', false).texto, 'Sin previsión todavía');
 });
+
+test('ropa: el día sin trayecto, la mañana y la tarde de tu ciudad', () => {
+  const dias = diasRopa(datos(() => 12), '2026-12-14T07:00', { ...T, dias: '0100000' }, 'barcelona');
+  assert.deepEqual(dias.map((d) => d.momentos.map((m) => m.kind)), [['manana', 'tarde'], ['ida', 'vuelta']]);
+});

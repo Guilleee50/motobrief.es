@@ -1,29 +1,32 @@
 ---
 // «Tu trayecto» (0.21.0; diseño de las páginas interiores desde la 0.24.0): salida, llegada,
-// horas, lo que tardas y qué días. Lo usan todas las herramientas; se guarda solo en este
-// navegador (src/lib/trayecto.ts). Si este dispositivo tiene los avisos de Ida y vuelta, al guardar
-// se actualizan también (misma llamada de siempre a la API).
+// horas, lo que tardas y qué días. Se guarda en este navegador y, si hay cuenta, también en ella
+// (src/lib/trayecto.ts). Si este dispositivo tiene los avisos de Ida y vuelta, al guardar se
+// actualizan (scripts/avisos-trayecto.ts), y al quitar el trayecto se ofrece desactivarlos.
 // ?volver=/ruta: al guardar, vuelve ahí (solo rutas de esta web).
 import '../styles/trayecto.css';
 import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
 import CampoCiudad from '../components/CampoCiudad.astro';
-import { MINUTES_OPTIONS } from '../lib/commute';
+import { MAX_KM, MINUTES_OPTIONS } from '../lib/commute';
 import { DAY_LABELS } from '../lib/avisos';
+
+/** «45 min», «1 h», «1 h 15 min» */
+const textoMinutos = (m: number) => (m < 60 ? `${m} min` : [`${Math.floor(m / 60)} h`, m % 60 && `${m % 60} min`].filter(Boolean).join(' '));
 ---
-<Interior title="Tu trayecto — diademoto" description="Tu salida, tu llegada y tus horas, para todas las herramientas de diademoto." noindex>
+<Interior title="Tu trayecto — diademoto" description="Tu salida, tu llegada y tus horas, para saber cómo irán la ida y la vuelta en moto." noindex>
   <Fragment slot="cabecera">
     <h1 class="int-titulo">Tu trayecto</h1>
     <p class="int-subtitulo">por dónde vas y a qué hora</p>
   </Fragment>
 
   <div class="tr-marco">
-    <p class="tr-intro">Lo usan todas las herramientas. Si vives en un pueblo, pon la ciudad que tengas más cerca.</p>
+    <p class="tr-intro">Con él te decimos cómo irán la ida y la vuelta, qué ponerte, qué hay en la carretera y dónde repostar. Si vives en un pueblo, pon la ciudad que tengas más cerca. La llegada, a {MAX_KM} km como mucho.</p>
 
     <form id="trayecto" class="tr-form">
       <div class="tr-campos tr-dos">
-        <CampoCiudad name="salida" etiqueta="Salida" />
-        <CampoCiudad name="llegada" etiqueta="Llegada" />
+        <CampoCiudad name="salida" etiqueta="Salida" vacio />
+        <CampoCiudad name="llegada" etiqueta="Llegada" vacio />
       </div>
       <p data-lejos role="status" class="tr-estado"></p>
       <div class="tr-campos tr-tres">
@@ -35,11 +38,13 @@ import { DAY_LABELS } from '../lib/avisos';
         </label>
         <label class="tr-etiqueta">Lo que tardas
           <span class="tr-lista">
-            <select name="minutos" class="tr-campo">{MINUTES_OPTIONS.map((m) => <option value={m}>{m} min</option>)}</select>
+            <select name="minutos" class="tr-campo">{MINUTES_OPTIONS.map((m) => <option value={m} selected={m === 30}>{textoMinutos(m)}</option>)}</select>
             <Icono nombre="abajo" tam={18} trazo={2.4} />
           </span>
         </label>
       </div>
+      <p data-minutos role="status" class="tr-estado"></p>
+      <p data-noche role="status" class="tr-estado"></p>
       <fieldset class="tr-dias">
         <legend class="tr-etiqueta">Qué días</legend>
         <div class="tr-dias-lista" data-dias>
@@ -56,15 +61,25 @@ import { DAY_LABELS } from '../lib/avisos';
         <button type="button" data-quitar hidden class="tr-quitar">Quitar mi trayecto</button>
       </div>
       <p data-estado role="status" class="tr-estado"></p>
+      <button type="button" data-desactivar hidden class="int-boton int-boton-borde tr-desactivar">Desactivar los avisos</button>
+      <div data-resultado hidden class="tr-resultado">
+        <p data-respuesta class="tr-respuesta empty:hidden"></p>
+        <p class="tr-enlaces">
+          <a class="int-enlace" href="/ida-y-vuelta">Ida y vuelta</a>
+          <a class="int-enlace" href="/trafico">Tráfico</a>
+          <a class="int-enlace" href="/que-me-pongo">Qué me pongo</a>
+        </p>
+      </div>
     </form>
 
     <div class="int-recuadro tr-nota">
       <span class="int-icono c-movil"><Icono nombre="movil" tam={24} trazo={2} /></span>
       <div class="int-recuadro-textos">
-        <p class="int-recuadro-titulo">Se queda en este móvil</p>
+        <p data-donde class="int-recuadro-titulo">Se queda en este dispositivo</p>
         <p class="int-recuadro-texto">
-          Si tienes activados los avisos de Ida y vuelta, el servidor ya guarda sus horas, zonas y días para
-          enviártelos: al guardar aquí se actualizan. Lo demás no sale de este móvil. Más en
+          <span data-donde-texto>Solo sale de aquí si creas una cuenta o activas los avisos.</span>
+          Con los avisos de Ida y vuelta, el servidor guarda tus horas, ciudades y días para enviártelos, y al guardar
+          aquí se actualizan. Más en
           <a class="int-enlace" href="/como-funciona#privacidad">Cómo funciona y privacidad</a>.
         </p>
       </div>
@@ -72,14 +87,17 @@ import { DAY_LABELS } from '../lib/avisos';
   </div>
 </Interior>
 <script>
-  import { aCommute, guardarTrayecto, leerTrayecto, parseTrayecto, quitarTrayecto, trayectoInicial, type Trayecto } from '../lib/trayecto';
-  import { cabeTrayecto, kmTrayecto, MAX_KM } from '../lib/commute';
+  import { guardarTrayecto, leerTrayecto, parseTrayecto, proponerMinutos, quitarTrayecto, trayectoInicial, type Trayecto } from '../lib/trayecto';
+  import { cabeTrayecto, kmTrayecto, MAX_KM, nowInZone, vuelveOtroDia } from '../lib/commute';
   import { cercanas } from '../lib/buscador';
-  import { zoneById, type Zone } from '../lib/zones';
+  import { horarioDe, zoneById, type Zone } from '../lib/zones';
   import { CIUDAD_CAMBIADA } from '../scripts/ciudad-cabecera';
-  import { contextoGuardado } from '../scripts/hoy';
+  import { cargarPrevision, contextoGuardado } from '../scripts/hoy';
+  import { conHora, esNoche, respuestaIdaVuelta } from '../lib/portada';
+  import { hayCuenta } from '../lib/cuenta';
+  import { GASOLINA_KEY, leerAjustes } from '../lib/gasolineras';
+  import { desactivarAvisos, quedanAvisos, seguirTrayecto } from '../scripts/avisos-trayecto';
   import { iniciarCiudades } from '../scripts/campo-ciudad';
-  import { getAlerts, saveAlerts } from '../lib/avisos';
   import { ZONE_KEY } from '../lib/zone-choice';
 
   const form = document.getElementById('trayecto') as HTMLFormElement;
@@ -103,26 +121,65 @@ import { DAY_LABELS } from '../lib/avisos';
   const lejos = form.querySelector<HTMLElement>('[data-lejos]')!;
   let salidaAntes = '';
   let llegadaAntes = '';
+  const avisoMinutos = form.querySelector<HTMLElement>('[data-minutos]')!;
+  const avisoNoche = form.querySelector<HTMLElement>('[data-noche]')!;
+  const desactivar = form.querySelector<HTMLButtonElement>('[data-desactivar]')!;
+  const resultado = form.querySelector<HTMLElement>('[data-resultado]')!;
+
+  function ponerCiudades(salida: string, llegada: string) {
+    for (const [name, id] of [['salida', salida], ['llegada', llegada]]) {
+      if (id) ciudades.poner(name, id);
+      else ciudades.vaciar(name);
+    }
+    salidaAntes = salida;
+    llegadaAntes = llegada;
+    lejos.textContent = '';
+  }
+
+  /** Si se cambia una ciudad, lo que se tarda sin tráfico entre las dos. Sigue mandando lo que se elija después */
+  async function proponer() {
+    const [salida, llegada] = [campo('salida').value, campo('llegada').value];
+    avisoMinutos.textContent = '';
+    if (!salida || !llegada || salida === llegada) return;
+    const { default: tabla } = await import('../data/minutos-trayectos.json');
+    if (campo('salida').value !== salida || campo('llegada').value !== llegada) return; // ha vuelto a cambiar
+    const p = proponerMinutos(tabla, salida, llegada);
+    if (!p) return;
+    campo('minutos').value = String(p.minutos);
+    avisoMinutos.textContent = `Sin tráfico se tardan unos ${p.sinTrafico} minutos en coche. Cambia «Lo que tardas» si no es lo tuyo.`;
+  }
+  function pintarNoche() {
+    const [ida, vuelta] = [campo('ida').value, campo('vuelta').value];
+    avisoNoche.textContent = ida && vuelta && vuelveOtroDia({ ida, vuelta }) ? 'La vuelta es al día siguiente. Los días que marques son los de la ida.' : '';
+  }
 
   function rellenar(t: Trayecto) {
-    ciudades.poner('salida', t.salida);
-    ciudades.poner('llegada', t.llegada);
-    salidaAntes = t.salida;
-    llegadaAntes = t.llegada;
-    lejos.textContent = '';
+    ponerCiudades(t.salida, t.llegada);
+    avisoMinutos.textContent = '';
     campo('ida').value = t.ida;
     campo('vuelta').value = t.vuelta;
     campo('minutos').value = String(t.minutos);
     dias.forEach((d, i) => (d.checked = t.dias[i] === '1'));
+    pintarNoche();
   }
 
   // Demasiado lejos: si ha cambiado la salida, la llegada va con ella; si ha cambiado la llegada, se queda la de antes
   form.addEventListener('change', (e) => {
     const cambiado = (e.target as HTMLInputElement).name;
+    // Lo de antes ya no vale para lo que se está escribiendo
+    estado.textContent = '';
+    resultado.hidden = true;
+    pintarNoche();
+    if (cambiado === 'minutos') avisoMinutos.textContent = '';
     if (cambiado !== 'salida' && cambiado !== 'llegada') return;
     const [salida, llegada] = [campo('salida').value, campo('llegada').value];
     lejos.textContent = '';
-    if (!cabeTrayecto(salida, llegada)) {
+    if (!salida) {
+      llegadaAntes = llegada;
+      return;
+    }
+    if (!llegada) ciudades.poner('llegada', salida);
+    else if (!cabeTrayecto(salida, llegada)) {
       const nombre = (id: string) => zoneById(id)!.name;
       const queda = cambiado === 'salida' ? salida : llegadaAntes;
       ciudades.poner('llegada', queda);
@@ -133,30 +190,13 @@ import { DAY_LABELS } from '../lib/avisos';
     }
     salidaAntes = salida;
     llegadaAntes = campo('llegada').value;
+    proponer().catch(console.error); // sin red: se queda lo que hubiera
   });
 
   const leido = leerTrayecto(get);
   if (leido.trayecto && leido.migrado) guardarTrayecto(set, leido.trayecto);
   rellenar(leido.trayecto ?? trayectoInicial(get(ZONE_KEY)));
   quitar.hidden = !leido.trayecto;
-
-  /** Si este dispositivo tiene avisos de Ida y vuelta, que sigan el trayecto nuevo */
-  async function actualizarAvisos(t: Trayecto): Promise<'sin-avisos' | 'ok' | 'error'> {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return 'sin-avisos';
-    try {
-      const reg = await navigator.serviceWorker.getRegistration();
-      const sub = await reg?.pushManager.getSubscription();
-      if (!sub) return 'sin-avisos';
-      const { aviso } = await getAlerts();
-      if (!aviso) return 'sin-avisos';
-      await saveAlerts(sub, aCommute(t), t.dias);
-      return 'ok';
-    } catch (err) {
-      // 401: no es probador (puede tener la suscripción por otra cosa); sin red, lo mismo
-      console.error(err);
-      return (err as Error).message === 'HTTP 401' ? 'sin-avisos' : 'error';
-    }
-  }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -169,36 +209,85 @@ import { DAY_LABELS } from '../lib/avisos';
       dias: dias.map((d) => (d.checked ? '1' : '0')).join(''),
     });
     if (!t) {
-      estado.textContent = dias.some((d) => d.checked) ? 'Pon la hora de salida y la de vuelta.' : 'Marca al menos un día.';
+      estado.textContent = !campo('salida').value ? 'Elige de dónde sales.' : !campo('llegada').value ? 'Elige a dónde vas.' : dias.some((d) => d.checked) ? 'Pon la hora de salida y la de vuelta.' : 'Marca al menos un día.';
       return;
     }
+    if (t.ida === t.vuelta) {
+      estado.textContent = 'La ida y la vuelta no pueden salir a la misma hora.';
+      return;
+    }
+    const antes = leerTrayecto(get).trayecto;
     guardarTrayecto(set, t);
+    // Gasolineras recuerda dónde se buscó: con otro trayecto (o viniendo de allí a cambiarlo), vuelve a él
+    if (get(GASOLINA_KEY) && (volver === '/gasolineras' || antes?.salida !== t.salida || antes?.llegada !== t.llegada)) {
+      set(GASOLINA_KEY, JSON.stringify({ tipo: leerAjustes(get(GASOLINA_KEY), () => true).tipo, donde: 'trayecto' }));
+    }
     contextoGuardado(); // sin ciudad elegida, el paisaje es el de la salida: que cambie ya
     quitar.hidden = false;
     estado.textContent = 'Guardado.';
-    const avisos = await actualizarAvisos(t);
+    desactivar.hidden = true;
+    const avisos = await seguirTrayecto(t);
     if (avisos === 'ok') estado.textContent = 'Guardado. Tus avisos ya siguen este trayecto.';
     if (avisos === 'error') {
       estado.textContent = 'Guardado en este móvil, pero ahora no se han podido actualizar tus avisos: abre Ida y vuelta en un rato.';
+    } else if (volver) {
+      location.href = volver;
       return;
     }
-    if (volver) location.href = volver;
+    await ensenar(t);
   });
+
+  /** Cómo va lo que se acaba de guardar (la misma respuesta que la portada) y a dónde seguir */
+  async function ensenar(t: Trayecto) {
+    const respuesta = resultado.querySelector<HTMLElement>('[data-respuesta]')!;
+    respuesta.textContent = '';
+    resultado.hidden = false;
+    try {
+      const { porZona } = await cargarPrevision([...new Set([t.salida, t.llegada])]);
+      const ahora = conHora(nowInZone(horarioDe(t.salida)), location.search);
+      if ([t.salida, t.llegada].every((z) => porZona.has(z))) {
+        respuesta.textContent = `${respuestaIdaVuelta({ ahora, porZona, trayecto: t, manana: esNoche(ahora, t) }).texto}.`;
+      }
+    } catch (err) {
+      console.error(err); // sin previsión, solo los enlaces
+    }
+  }
 
   // Cambiada arriba: si aún no hay trayecto, el formulario empieza en ella
   document.addEventListener(CIUDAD_CAMBIADA, (e) => {
     if (!quitar.hidden) return;
     const { id } = (e as CustomEvent<Zone>).detail;
-    ciudades.poner('salida', id);
-    ciudades.poner('llegada', id);
-    salidaAntes = llegadaAntes = id;
-    lejos.textContent = '';
+    ponerCiudades(id, id);
+    avisoMinutos.textContent = '';
   });
 
-  quitar.addEventListener('click', () => {
+  quitar.addEventListener('click', async () => {
     quitarTrayecto(set);
     quitar.hidden = true;
     rellenar(trayectoInicial(get(ZONE_KEY)));
+    resultado.hidden = true;
     estado.textContent = 'Trayecto quitado. Las herramientas usarán tu ciudad.';
+    if (!(await quedanAvisos()) || leerTrayecto(get).trayecto) return;
+    estado.textContent = 'Trayecto quitado, pero tus avisos siguen activos con las horas de antes. ¿Los desactivas?';
+    desactivar.hidden = false;
   });
+
+  desactivar.addEventListener('click', async () => {
+    desactivar.disabled = true;
+    try {
+      await desactivarAvisos();
+      desactivar.hidden = true;
+      estado.textContent = 'Trayecto quitado y avisos desactivados.';
+    } catch (err) {
+      console.error(err);
+      estado.textContent = 'No se han podido desactivar los avisos. Prueba de nuevo en un rato.';
+    } finally {
+      desactivar.disabled = false;
+    }
+  });
+
+  if (hayCuenta(document.cookie)) {
+    document.querySelector('[data-donde]')!.textContent = 'Va con tu cuenta';
+    document.querySelector('[data-donde-texto]')!.textContent = 'Se guarda en este dispositivo y en el servidor, con tu cuenta, para que lo tengas igual en los demás.';
+  }
 </script>

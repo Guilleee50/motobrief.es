@@ -69,6 +69,7 @@ const volver = '/trayecto?volver=/que-me-pongo';
   import { el, listaFilas, sinCorte } from '../lib/render';
   import { consejoRopa, diasRopa, leerSensibilidad, respuestaRopa, SENSIBILIDAD_KEY, type DiaRopa } from '../lib/ropa';
   import { sol } from '../lib/sol';
+  import { hayTrayecto } from '../lib/trayecto';
   import { dayLabel } from '../lib/time';
   import { TOMORROW_NOTE } from '../lib/view';
   import { paisajeDe } from '../lib/zone-choice';
@@ -92,6 +93,9 @@ const volver = '/trayecto?volver=/que-me-pongo';
   const zona = (trayecto && zoneById(trayecto.salida)) || zonaLluvia;
   const reloj = new Intl.DateTimeFormat('es-ES', { timeZone: zona.timezone, hour: '2-digit', minute: '2-digit' });
   const ahora = () => conHora(nowInZone(zona.timezone), location.search);
+
+  /** Los días sin trayecto, tu ciudad */
+  const ciudad = trayecto ? zonaLluvia : zona;
 
   let frio = leerSensibilidad(storage?.getItem(SENSIBILIDAD_KEY) ?? null);
   let porZona: PorZona | null = null;
@@ -149,9 +153,10 @@ const volver = '/trayecto?volver=/que-me-pongo';
       );
       return;
     }
-    const dias = diasRopa(porZona, a, trayecto, zona.id);
+    const dias = diasRopa(porZona, a, trayecto, ciudad.id);
     $('[data-titular]').textContent = respuestaRopa(dias, frio, esNoche(a, trayecto)).texto;
-    $('[data-detalle]').textContent = trayecto ? '' : `En ${zona.name}, por la mañana y por la tarde. Con tu trayecto, a tus horas.`;
+    const libre = trayecto && dias.find((d) => !hayTrayecto(d.day, trayecto));
+    $('[data-detalle]').textContent = trayecto ? (libre ? `${libre.title} no tienes trayecto: en ${ciudad.name}, por la mañana y por la tarde.` : '') : `En ${zona.name}, por la mañana y por la tarde. Con tu trayecto, a tus horas.`;
     const sinRed = guardadaEl !== null || !navigator.onLine;
     $('[data-respuesta-hora]').textContent = sinRed
       ? offlineStatus(llegoEl, Date.now(), zona.timezone)
@@ -162,7 +167,7 @@ const volver = '/trayecto?volver=/que-me-pongo';
   async function cargar() {
     pedidoEl = Date.now();
     try {
-      ({ porZona, guardadaEl } = await cargarPrevision(zonasNecesarias(trayecto, zona)));
+      ({ porZona, guardadaEl } = await cargarPrevision([...new Set([...zonasNecesarias(trayecto, zona), ciudad.id])]));
       llegoEl = guardadaEl ?? Date.now();
       falla = false;
     } catch (err) {

@@ -209,7 +209,7 @@ test('portada: estado de cada herramienta (falta el trayecto, cargando, sin dato
   assert.equal(estadoHerramienta(lluvia, { ...c, porZona: null }).tipo, 'cargando');
   assert.equal(estadoHerramienta(lluvia, { ...c, porZona: null, falla: true }).tipo, 'sin-datos');
   assert.equal(estadoHerramienta(lluvia, { ...c, trayecto: null, ahora: '2026-12-20T07:50' }).tipo, 'sin-datos', 'previsión que no llega a hoy');
-  assert.deepEqual(estadoHerramienta(lluvia, { ...c, ahora: '2026-12-20T07:50' }), { tipo: 'ok', respuesta: { texto: 'Sin previsión todavía', atencion: false } });
+  assert.deepEqual(estadoHerramienta(lluvia, { ...c, ahora: '2026-12-21T07:50' }), { tipo: 'ok', respuesta: { texto: 'Sin previsión todavía', atencion: false } });
   assert.equal(estadoHerramienta(lluvia, { ...c, porZona: new Map([['barcelona', horas()]]) }).tipo, 'sin-datos', 'falta una zona del trayecto');
 });
 
@@ -223,4 +223,22 @@ test('portada: texto de tu trayecto', async () => {
   const { textoTrayecto, rutaTrayecto } = await import('../src/lib/portada.ts');
   assert.equal(textoTrayecto(T), 'Badalona → Barcelona · 8:00 y 18:30');
   assert.equal(rutaTrayecto({ salida: 'sabadell', llegada: 'sabadell' }), 'Sabadell');
+});
+
+test('portada: el día que no toca, «Hoy no tienes trayecto» y el tiempo de tu ciudad', () => {
+  const soloMartes = { ...T, dias: '0100000' };
+  const c = { ahora: '2026-12-14T07:50', porZona: zonas(horas(lluvia('2026-12-14', 17, 20)).map((h) => ({ ...h, tempC: 11 }))), zona: BCN, trayecto: soloMartes };
+  const [ll, iv] = filasPortada(c);
+  assert.deepEqual([ll.texto, ll.detalle], ['Seco hasta las 17 h', 'Lluvia hora a hora']);
+  assert.equal(iv.texto, 'Hoy no tienes trayecto');
+  assert.equal(filasPortada(c).find((f) => f.id === 'ropa')!.detalle, 'Qué me pongo');
+  // Hasta las 20:00 es hoy, aunque las horas del trayecto ya hayan pasado; después, mañana
+  assert.equal(esNoche('2026-12-14T19:30', soloMartes), false);
+  assert.equal(filasPortada({ ...c, ahora: '2026-12-14T20:00' })[1].texto, 'Mañana: ida seca · vuelta seca');
+  assert.equal(filasPortada({ ...c, trayecto: { ...T, dias: '1000000' }, ahora: '2026-12-14T19:30' })[1].texto, 'Mañana no tienes trayecto');
+});
+
+test('portada: con tu ciudad en otro sitio, se dice de dónde es el trayecto', () => {
+  const c = { ahora: '2026-12-14T07:50', porZona: new Map([['girona', horas()], ...zonas(horas())]), zona: zoneById('girona')!, trayecto: T, trafico: 'Solo obras' };
+  assert.deepEqual(filasPortada(c).slice(0, 3).map((f) => f.detalle), ['Lluvia en tu trayecto · Badalona a Barcelona', 'Ida y vuelta · Badalona a Barcelona', 'Tráfico en tu trayecto · Badalona a Barcelona']);
 });

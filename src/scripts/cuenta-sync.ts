@@ -1,6 +1,8 @@
 // Sincroniza los ajustes con la cuenta, si la hay (lógica en src/lib/cuenta.ts). Sin cuenta no hace
 // nada: ni una petición. Cuándo: al abrir una página, al volver a ella, poco después de cambiar algo
 // y al salir si queda algo sin enviar.
+import { leerTrayecto, TRAYECTO_KEY } from '../lib/trayecto';
+import { seguirTrayecto } from './avisos-trayecto';
 import { aplicar, cambios, CUENTA_API, detectar, hayCuenta, leerEstado, SYNC_KEY, type Estado } from '../lib/cuenta';
 
 /** Al ir de página en página no se pregunta cada vez */
@@ -52,6 +54,9 @@ export function sincronizar(keepalive = false): Promise<string[]> {
       cambiados.push(...r.cambiados);
       if (!pendientes(r.estado)) break;
     }
+    // Cambiado en otro dispositivo: que los avisos de este no sigan con las horas de antes
+    const { trayecto } = leerTrayecto(get);
+    if (trayecto && cambiados.includes(TRAYECTO_KEY)) await seguirTrayecto(trayecto);
     return cambiados;
   })().finally(() => (enMarcha = null));
   return enMarcha;

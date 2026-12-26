@@ -711,3 +711,12 @@ test('aviso de trayecto: frío solo, o añadido a la lluvia', () => {
   assert.match(both!.body, /Frío \(2 °C\): puede haber hielo\.$/);
   assert.equal(tripMessage('ida', '08:00', trip({ minTemp: 5, cold: false })), null, 'sin frío ni lluvia, nada');
 });
+
+test('avisos: turno de noche, la vuelta de madrugada es del día de la ida', () => {
+  const noche = alert({ ida: '22:00', vuelta: '06:00', dias: '1111100' });
+  assert.deepEqual(dueTrips(noche, '2026-12-19T05:30').map((t) => [t.kind, t.day]), [['vuelta', '2026-12-19']], 'sábado: la del viernes');
+  assert.deepEqual(dueTrips(noche, '2026-12-21T05:30'), [], 'lunes: el domingo no se fue');
+  assert.deepEqual(dueTrips(noche, '2026-12-18T21:30').map((t) => t.kind), ['ida']);
+  // La del domingo a las 0:20 del lunes se avisa el domingo por la noche
+  assert.deepEqual(dueTrips(alert({ ida: '16:00', vuelta: '00:20', dias: '0000001' }), '2026-12-20T23:50').map((t) => t.kind), ['vuelta']);
+});

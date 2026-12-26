@@ -34,7 +34,8 @@ export interface Commute {
   to: string;
 }
 
-export const MINUTES_OPTIONS = [15, 30, 45, 60] as const;
+/** Hasta 150: el par más lento a MAX_KM o menos son 148 min sin tráfico (src/data/minutos-trayectos.json) */
+export const MINUTES_OPTIONS = [15, 30, 45, 60, 75, 90, 120, 150] as const;
 export const DEFAULT_COMMUTE: Commute = { ida: '08:00', vuelta: '18:00', minutes: 30, from: DEFAULT_ZONE.id, to: DEFAULT_ZONE.id };
 
 /**
@@ -88,6 +89,23 @@ export const nextDay = (day: string) => fromMinutes(toMinutes(`${day}T00:00`) + 
 
 /** "8:45" (sin cero delante, como el resto de la web) */
 const clock = (hhmm: string) => hhmm.replace(/^0(\d)/, '$1');
+
+/** 0 = lunes ... 6 = domingo */
+export const weekday = (day: string): number => (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
+const TODOS = '1111111';
+
+/** La vuelta antes que la ida (turno de noche): es del día siguiente */
+export const vuelveOtroDia = (c: Pick<Commute, 'ida' | 'vuelta'>): boolean => c.vuelta < c.ida;
+
+/**
+ * Qué trayectos salen ese día. `dias` (7 caracteres 0/1, de lunes a domingo) son los de la ida: con la vuelta de
+ * madrugada, la del viernes sale el sábado, y el lunes no hay ninguna si el domingo no se va.
+ */
+export function salidas(day: string, c: Pick<Commute, 'ida' | 'vuelta'>, dias: string = TODOS): Trip['kind'][] {
+  const hoy = weekday(day);
+  const deLaVuelta = vuelveOtroDia(c) ? (hoy + 6) % 7 : hoy;
+  return [...(dias[hoy] === '1' ? (['ida'] as const) : []), ...(dias[deLaVuelta] === '1' ? (['vuelta'] as const) : [])];
+}
 
 /** Horas ("YYYY-MM-DDTHH:00") que toca un trayecto que sale ese día a esa hora */
 export function tripHours(day: string, time: string, minutes: number): string[] {
@@ -205,15 +223,15 @@ export interface CommuteDay {
 
 /**
  * Hoy (solo los trayectos que no han terminado) y mañana. `now` es la hora local de la zona
- * con minutos ("YYYY-MM-DDTHH:MM"). Si hoy ya no queda ninguno, solo mañana.
+ * con minutos ("YYYY-MM-DDTHH:MM"). Un día sin trayectos (o en el que ya no queda ninguno) no sale. `dias`, como en salidas().
  */
-export function commuteView(zones: ZoneStatuses, now: string, c: Commute): CommuteDay[] {
+export function commuteView(zones: ZoneStatuses, now: string, c: Commute, dias: string = TODOS): CommuteDay[] {
   const nowMin = toMinutes(now);
   const today = now.slice(0, 10);
   const days: CommuteDay[] = [];
   for (const [title, day] of [['Hoy', today], ['Mañana', nextDay(today)]] as const) {
     const trips: Trip[] = [];
-    for (const kind of ['ida', 'vuelta'] as const) {
+    for (const kind of salidas(day, c, dias)) {
       const start = toMinutes(`${day}T${c[kind]}`);
       if (start + c.minutes <= nowMin) continue; // ya ha terminado
       const end = fromMinutes(start + c.minutes).slice(11, 16);

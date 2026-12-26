@@ -11,7 +11,7 @@
 import { byZone, coldTripText, commuteView, nextDay, tripStatus, windText, type TripStatus } from './commute.ts';
 import type { FilaDia } from './lluvia.ts';
 import type { HourStatus } from './rules.ts';
-import { aCommute, type Trayecto } from './trayecto.ts';
+import { aCommute, hayTrayecto, type Trayecto } from './trayecto.ts';
 
 export const SENSIBILIDAD_KEY = 'dm-ropa';
 export const SENSIBILIDADES = [
@@ -82,15 +82,18 @@ export const TRAMOS = [
   { kind: 'tarde', desde: 14, hasta: 20 },
 ] as const;
 
-/** Hoy (lo que queda) y mañana. `ahora`: "YYYY-MM-DDTHH:MM" */
+/** Hoy (lo que queda) y mañana. `ahora`: "YYYY-MM-DDTHH:MM". Los días sin trayecto, la mañana y la tarde de `zona` (tu ciudad) */
 export function diasRopa(porZona: Map<string, HourStatus[]>, ahora: string, trayecto: Trayecto | null, zona: string): DiaRopa[] {
-  if (trayecto) {
-    return commuteView(byZone(porZona), ahora, aCommute(trayecto)).map((d) => ({ title: d.title, day: d.day, momentos: d.trips }));
-  }
+  const viajes = trayecto ? commuteView(byZone(porZona), ahora, aCommute(trayecto), trayecto.dias) : [];
   const horas = new Map((porZona.get(zona) ?? []).map((h) => [h.time, h]));
   const hoy = ahora.slice(0, 10);
   const dias: DiaRopa[] = [];
   for (const [title, day] of [['Hoy', hoy], ['Mañana', nextDay(hoy)]] as const) {
+    if (trayecto && hayTrayecto(day, trayecto)) {
+      const v = viajes.find((d) => d.day === day);
+      if (v) dias.push({ title, day, momentos: v.trips });
+      continue;
+    }
     const ya = title === 'Hoy' ? Number(ahora.slice(11, 13)) : 0;
     const momentos = TRAMOS.filter((t) => t.hasta > ya).map((t) => {
       const desde = Math.max(t.desde, ya);
