@@ -1,7 +1,8 @@
 /**
  * «Tu trayecto» (0.21.0): salida, llegada, horas de ida y vuelta, lo que se tarda y qué días. Lo
- * comparten todas las herramientas; se guarda solo en este navegador (localStorage, TRAYECTO_KEY)
- * y, si el dispositivo tiene avisos, también en la API (las mismas horas que ya enviaba Ida y vuelta).
+ * comparten la portada, Ida y vuelta, Qué me pongo, Tráfico y Gasolineras. Se guarda en este navegador
+ * (localStorage, TRAYECTO_KEY); si hay cuenta, también en ella (MOVE_KEYS) y, si el dispositivo tiene avisos,
+ * en los avisos de la API (scripts/avisos-trayecto.ts).
  *
  * Migración: la primera vez que no hay TRAYECTO_KEY, se rellena con lo que ya guardaba Ida y vuelta
  * (`mb-ida-vuelta`: horas, minutos y zonas; `mb-avisos-dias`: días, L-V si no hay). La zona de la
@@ -10,7 +11,7 @@
  * versión anterior de la web lo sigue leyendo. Quitar el trayecto deja SIN_TRAYECTO en la clave
  * (no se borra): así no vuelve a migrarse lo viejo.
  */
-import { cabeTrayecto, DEFAULT_COMMUTE, MINUTES_OPTIONS, parseCommute, type Commute } from './commute.ts';
+import { cabeTrayecto, DEFAULT_COMMUTE, MINUTES_OPTIONS, parseCommute, salidas, type Commute } from './commute.ts';
 import { DEFAULT_DAYS, validDays } from './avisos.ts';
 import { zoneById } from './zones.ts';
 
@@ -29,7 +30,7 @@ export interface Trayecto {
   vuelta: string;
   /** Lo que se tarda en cada trayecto (MINUTES_OPTIONS) */
   minutos: number;
-  /** 7 caracteres 0/1, de lunes a domingo */
+  /** 7 caracteres 0/1, de lunes a domingo: los días de la ida (la vuelta puede ser de madrugada, salidas()) */
   dias: string;
 }
 
@@ -90,8 +91,21 @@ export function deCommute(c: Commute): Omit<Trayecto, 'dias'> {
   return { salida: c.from, llegada: c.to, ida: c.ida, vuelta: c.vuelta, minutos: c.minutes };
 }
 
-/** Para empezar el formulario sin trayecto: la zona de la lluvia, si la hay, en salida y llegada */
+/** Para empezar el formulario sin trayecto: tu ciudad en salida y llegada; si no la has elegido, vacías */
 export function trayectoInicial(zonaLluvia: string | null): Trayecto {
-  const zona = zoneById(zonaLluvia)?.id ?? DEFAULT_COMMUTE.from;
+  const zona = zoneById(zonaLluvia)?.id ?? '';
   return { ...deCommute(DEFAULT_COMMUTE), salida: zona, llegada: zona, dias: DEFAULT_DAYS };
+}
+
+/** ¿Sale algún trayecto ese día ("YYYY-MM-DD")? */
+export const hayTrayecto = (day: string, t: Pick<Trayecto, 'ida' | 'vuelta' | 'dias'>): boolean => salidas(day, t, t.dias).length > 0;
+
+/**
+ * «Lo que tardas» que se propone entre dos ciudades: la primera opción en la que cabe el camino sin tráfico. `tabla`:
+ * src/data/minutos-trayectos.json. null: la misma ciudad, por mar o no se sabe.
+ */
+export function proponerMinutos(tabla: Record<string, number>, salida: string, llegada: string): { minutos: number; sinTrafico: number } | null {
+  const sinTrafico = tabla[`${salida}_${llegada}`] ?? tabla[`${llegada}_${salida}`];
+  if (sinTrafico === undefined) return null;
+  return { minutos: MINUTES_OPTIONS.find((m) => m >= sinTrafico) ?? MINUTES_OPTIONS.at(-1)!, sinTrafico };
 }

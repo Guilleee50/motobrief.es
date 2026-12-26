@@ -7,6 +7,8 @@ import { zoneById } from '../lib/zones';
 export interface Ciudades {
   /** Pone una ciudad en un campo, sin avisar */
   poner(name: string, id: string): void;
+  /** Lo deja sin ciudad */
+  vaciar(name: string): void;
 }
 
 export function iniciarCiudades(form: HTMLFormElement, sugeridas?: (name: string) => Sugeridas | undefined): Ciudades {
@@ -17,6 +19,11 @@ export function iniciarCiudades(form: HTMLFormElement, sugeridas?: (name: string
     if (!z) return;
     campo(name).value = z.id;
     document.getElementById(`${name}-ciudad`)!.textContent = z.name;
+  }
+
+  function vaciar(name: string) {
+    campo(name).value = '';
+    document.getElementById(`${name}-ciudad`)!.textContent = 'Elige ciudad';
   }
 
   for (const b of form.querySelectorAll<HTMLButtonElement>('[data-ciudad]')) {
@@ -34,5 +41,5 @@ export function iniciarCiudades(form: HTMLFormElement, sugeridas?: (name: string
       }),
     );
   }
-  return { poner };
+  return { poner, vaciar };
 }

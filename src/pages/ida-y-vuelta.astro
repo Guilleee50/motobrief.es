@@ -148,7 +148,8 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   import { paisajeDe } from '../lib/zone-choice';
   import { contextoGuardado } from '../scripts/hoy';
   import { iniciarCiudades } from '../scripts/campo-ciudad';
-  import { aCommute, guardarTrayecto } from '../lib/trayecto';
+  import { aCommute, guardarTrayecto, hayTrayecto } from '../lib/trayecto';
+  import { alDia } from '../scripts/avisos-trayecto';
   import { conHora, esNoche, respuestaIdaVuelta, rutaTrayecto, textoTrayecto } from '../lib/portada';
   import { escena, momento } from '../lib/escena';
   import { sol } from '../lib/sol';
@@ -163,6 +164,10 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
   const form = document.getElementById('iv-form') as HTMLFormElement;
   const alertsBox = document.getElementById('avisos')!;
   const inviteBox = document.querySelector<HTMLElement>('[data-avisos-invitacion]')!;
+  /** Un día sin trayecto, qué horas se enseñan */
+  const DIA_LIBRE = { desde: '08:00', hasta: '20:00' };
+  /** Avisos activos sin trayecto (lo ha quitado): solo para desactivarlos */
+  let avisosSueltos = false;
   /** null: aún no se sabe (o la API no responde): no sale ninguno de los dos bloques de avisos */
   let probador: boolean | null = null;
   const days = document.getElementById('iv-days')!;
@@ -282,7 +287,7 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
     form.querySelectorAll<HTMLElement>('[data-modo]').forEach((g) => (g.hidden = g.dataset.modo !== m));
     $('[data-modo-enlace]').hidden = m !== 'trayectos' || !trayecto;
     const conAvisos = m === 'trayectos' && !!trayecto;
-    alertsBox.hidden = !conAvisos || probador !== true;
+    alertsBox.hidden = probador !== true || !(conAvisos || avisosSueltos);
     inviteBox.hidden = !conAvisos || probador !== false;
     drawAnswer();
     const now = ahoraEn(m === 'trayectos' ? trayecto?.salida : span()?.zone);
@@ -290,7 +295,9 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
       const c = commute();
       if (!c) return message('Sin trayecto todavía: ponlo arriba o mira una franja.');
       if (!tripZones(c, 'ida').every((z) => statuses.has(z))) return;
-      renderCommute(days, commuteView(byZone(statuses), now, c));
+      const { salida, dias } = trayecto!;
+      const libres = spanView(statuses.get(salida)!, now, { ...DIA_LIBRE, zone: salida }).filter((d) => !hayTrayecto(d.day, trayecto!));
+      renderCommute(days, commuteView(byZone(statuses), now, c, dias), libres, zoneById(salida)!.name);
     } else {
       const s = span();
       if (!s) return message('Pon desde qué hora y hasta qué hora (distintas).');
@@ -441,12 +448,22 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
       const [{ clave, aviso }, reg] = await Promise.all([getAlerts(), navigator.serviceWorker.ready]);
       vapidKey = clave;
       subscription = await reg.pushManager.getSubscription();
-      if (aviso && subscription) {
-        setDays(aviso.dias);
+      if (aviso && subscription && !trayecto) {
+        avisosSueltos = true;
+        for (const x of ['dias', 'cuando']) alertsBox.querySelector<HTMLElement>(`[data-avisos-${x}]`)!.hidden = true;
+        showAlerts(true, `Has quitado tu trayecto, pero los avisos siguen activos: ${zoneById(aviso.origen)?.name ?? ''}, a las ${aviso.ida} y a las ${aviso.vuelta}. Desactívalos o pon tu trayecto.`);
+        alertButtons.test.hidden = true;
+        draw();
+      } else if (aviso && subscription) {
         antelacion.value = String(aviso.antelacion);
         siempre.checked = aviso.siempre;
         pintarHoras();
         showAlerts(true, 'Activados en este dispositivo.');
+        // Cambiado en otro dispositivo o sin red al guardar: manda «Tu trayecto»
+        if (!alDia(aviso, trayecto!)) {
+          await saveAlerts(subscription, aCommute(trayecto!), trayecto!.dias);
+          alertStatus.textContent = 'Activados en este dispositivo. Ya siguen tu trayecto de ahora.';
+        }
       } else {
         showAlerts(false, Notification.permission === 'denied' ? blockedText : '');
       }
@@ -491,6 +508,7 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
     if (validDays(alertDays())) {
       set(KEYS.dias, alertDays());
       saveTrip();
+      draw(); // las tarjetas también van por días
     }
     syncAlertsSoon();
   });
@@ -539,6 +557,10 @@ const volver = '/trayecto?volver=/ida-y-vuelta';
     try {
       // Sin anular la suscripción del navegador: el resumen y Mantenimiento usan la misma
       await removeAlerts();
+      if (avisosSueltos) {
+        avisosSueltos = false;
+        return draw();
+      }
       showAlerts(false, 'Desactivados. Lo guardado en el servidor se ha borrado.');
     } catch (err) {
       console.error(err);

@@ -42,7 +42,7 @@ import {
 } from './db.ts';
 import { sendPush, type PushResult } from './push.ts';
 import { assess, type HourStatus } from '../src/lib/rules.ts';
-import { coldTripText, nextDay, nowInZone, tripHours, tripStatusIn, tripText, tripZones, windText, type TripStatus } from '../src/lib/commute.ts';
+import { coldTripText, nextDay, nowInZone, salidas, tripHours, tripStatusIn, tripText, tripZones, weekday, windText, type TripStatus } from '../src/lib/commute.ts';
 import { COLD_ADVICE, verdict, type Verdict } from '../src/lib/verdict.ts';
 import { selectView } from '../src/lib/view.ts';
 import { fromOpenMeteo } from '../src/lib/sources/open-meteo.ts';
@@ -71,12 +71,9 @@ export interface DueTrip {
 
 const toMinutes = (dayTime: string) => Date.parse(`${dayTime}:00Z`) / 60_000;
 
-/** 0 = lunes ... 6 = domingo */
-const weekday = (day: string) => (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
-
 /**
  * Trayectos de un aviso que toca mirar ahora (`now`: "YYYY-MM-DDTHH:MM" de la zona): salen
- * dentro de su antelación, ese día de la semana está marcado y no se han mirado ya.
+ * dentro de su antelación, tocan ese día (salidas(): la vuelta de madrugada es del día de la ida) y no se han mirado ya.
  * Se miran hoy y mañana porque un trayecto a las 0:20 se avisa la noche anterior.
  */
 export function dueTrips(a: Pick<AlertRow, 'ida' | 'vuelta' | 'dias' | 'ida_dia' | 'vuelta_dia' | 'antelacion'>, now: string): DueTrip[] {
@@ -84,8 +81,7 @@ export function dueTrips(a: Pick<AlertRow, 'ida' | 'vuelta' | 'dias' | 'ida_dia'
   const today = now.slice(0, 10);
   const due: DueTrip[] = [];
   for (const day of [today, nextDay(today)]) {
-    if (a.dias[weekday(day)] !== '1') continue;
-    for (const kind of ['ida', 'vuelta'] as const) {
+    for (const kind of salidas(day, a, a.dias)) {
       const start = toMinutes(`${day}T${a[kind]}`);
       const left = start - nowMin;
       if (left > 0 && left <= a.antelacion && a[`${kind}_dia`] !== day) due.push({ kind, day, time: a[kind], minutesLeft: left });
@@ -195,9 +191,8 @@ export function tripsLine(
   now: string,
 ): string | null {
   const today = now.slice(0, 10);
-  if (a.dias[weekday(today)] !== '1') return null;
   const parts: string[] = [];
-  for (const kind of ['ida', 'vuelta'] as const) {
+  for (const kind of salidas(today, a, a.dias)) {
     if (toMinutes(`${today}T${a[kind]}`) <= toMinutes(now)) continue;
     const s = tripStatusIn(zones, tripZones({ from: a.origen, to: a.destino }, kind), tripHours(today, a[kind], a.minutos));
     if (!s) continue;

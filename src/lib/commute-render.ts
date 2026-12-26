@@ -24,8 +24,13 @@ function tarjeta(title: string, day: string, headline: string, filas: FilaDia[],
   return section;
 }
 
-export function renderCommute(target: HTMLElement, days: CommuteDay[]): void {
-  target.replaceChildren(...days.map((d) => tarjeta(d.title, d.day, d.headline, filasTrayectos(d))));
+/** `libres`: los días sin trayecto, con el tiempo de `ciudad` durante el día (spanView) */
+export function renderCommute(target: HTMLElement, days: CommuteDay[], libres: SpanDay[] = [], ciudad = ''): void {
+  const todos = [
+    ...days.map((d) => ({ day: d.day, el: () => tarjeta(d.title, d.day, d.headline, filasTrayectos(d)) })),
+    ...libres.map((d) => ({ day: d.day, el: () => tarjeta(d.title, d.day, `${d.title} no tienes trayecto`, filasFranja(d), `En ${ciudad}, de ${d.when}`) })),
+  ].sort((a, b) => a.day.localeCompare(b.day));
+  target.replaceChildren(...todos.map((d) => d.el()));
 }
 
 export function renderSpan(target: HTMLElement, days: SpanDay[]): void {

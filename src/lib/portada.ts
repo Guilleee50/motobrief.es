@@ -8,14 +8,15 @@
  * - Ida y vuelta: cada trayecto que queda hoy («Ida seca · vuelta con lluvia»).
  * - Después del último trayecto (esNoche; sin trayecto, desde las 20:00) los trayectos son los de
  *   mañana, con «Mañana: …» delante.
+ * - Un día que no toca (los días del trayecto): «Hoy no tienes trayecto», y la lluvia y la ropa, las de tu ciudad.
  */
-import { commuteView, byZone, tripZones, type CommuteDay, type Trip, type TripStatus } from './commute.ts';
+import { commuteView, byZone, nextDay, salidas, tripZones, type CommuteDay, type Trip, type TripStatus } from './commute.ts';
 import { selectView } from './view.ts';
 import { range, verdict, type Verdict } from './verdict.ts';
 import { spells, type HourStatus } from './rules.ts';
 import { dayOf } from './time.ts';
 import { diasRopa, respuestaRopa, type Sensibilidad } from './ropa.ts';
-import { aCommute, type Trayecto } from './trayecto.ts';
+import { aCommute, hayTrayecto, type Trayecto } from './trayecto.ts';
 import { zoneById, type Zone } from './zones.ts';
 
 export interface Respuesta {
@@ -29,10 +30,11 @@ export const NOCHE_SIN_TRAYECTO = '20:00';
 
 const minutos = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
-/** ¿Ya pasó el último trayecto de hoy? (sin trayecto, las 20:00). `ahora`: "YYYY-MM-DDTHH:MM" */
-export function esNoche(ahora: string, t: Pick<Trayecto, 'ida' | 'vuelta' | 'minutos'> | null): boolean {
+/** ¿Ya pasó el último trayecto de hoy? (sin trayecto, o si hoy no hay, las 20:00). `ahora`: "YYYY-MM-DDTHH:MM" */
+export function esNoche(ahora: string, t: (Pick<Trayecto, 'ida' | 'vuelta' | 'minutos'> & { dias?: string }) | null): boolean {
   const ya = minutos(ahora.slice(11, 16));
-  const fin = t ? Math.max(minutos(t.ida), minutos(t.vuelta)) + t.minutos : minutos(NOCHE_SIN_TRAYECTO);
+  const hoy = t ? salidas(ahora.slice(0, 10), t, t.dias) : [];
+  const fin = t && hoy.length ? Math.max(...hoy.map((k) => minutos(t[k]))) + t.minutos : minutos(NOCHE_SIN_TRAYECTO);
   return ya >= fin;
 }
 
@@ -77,6 +79,9 @@ function diaQueToca(dias: CommuteDay[], manana: boolean): CommuteDay | undefined
   return dias.find((d) => d.title === (manana ? 'Mañana' : 'Hoy'));
 }
 
+/** "YYYY-MM-DD" de hoy o de mañana */
+const diaPedido = (ahora: string, manana: boolean) => (manana ? nextDay(ahora.slice(0, 10)) : ahora.slice(0, 10));
+
 function horaActual(ahora: string): string {
   return `${ahora.slice(0, 13)}:00`;
 }
@@ -94,7 +99,7 @@ export function respuestaLluvia(p: {
   const { ahora, porZona, zonaLluvia, trayecto, manana } = p;
   if (trayecto) {
     const c = aCommute(trayecto);
-    const dia = diaQueToca(commuteView(byZone(porZona), ahora, c), manana);
+    const dia = diaQueToca(commuteView(byZone(porZona), ahora, c, trayecto.dias), manana);
     if (dia) return lluviaEnTrayectos(dia, porZona, trayecto, ahora, manana);
     // «Ver hoy» de noche: ya no quedan trayectos; lo de tu salida
     return lluviaEnZona(porZona, zoneById(trayecto.salida) ?? zonaLluvia, ahora, false);
@@ -156,8 +161,11 @@ const ESTADO_VIAJE = (s: TripStatus | null) => {
 };
 
 export function respuestaIdaVuelta(p: { ahora: string; porZona: PorZona; trayecto: Trayecto; manana: boolean }): Respuesta {
-  const dia = diaQueToca(commuteView(byZone(p.porZona), p.ahora, aCommute(p.trayecto)), p.manana);
-  if (!dia) return { texto: 'Hoy ya no quedan trayectos', atencion: false };
+  const dia = diaQueToca(commuteView(byZone(p.porZona), p.ahora, aCommute(p.trayecto), p.trayecto.dias), p.manana);
+  if (!dia) {
+    const libre = !hayTrayecto(diaPedido(p.ahora, p.manana), p.trayecto);
+    return { texto: libre ? `${p.manana ? 'Mañana' : 'Hoy'} no tienes trayecto` : 'Hoy ya no quedan trayectos', atencion: false };
+  }
   const texto = primeraMayuscula(dia.trips.map((x) => `${x.kind} ${ESTADO_VIAJE(x.status)}`).join(' · '));
   return {
     texto: p.manana ? `Mañana: ${primeraMinuscula(texto)}` : texto,
@@ -224,9 +232,15 @@ export function filasPortada(c: {
     // La previsión guardada ya no llega a la hora actual
   }
 
-  const enTrayecto = trayecto ? estadoHerramienta('lluvia', datos) : null;
+  // El trayecto cuenta solo si toca el día que se enseña
+  const toca = !!trayecto && hayTrayecto(diaPedido(suHora, manana), trayecto);
+  // Con tu ciudad en otro sitio, que se sepa de dónde es cada cosa. Barlow no tiene la flecha
+  const otroSitio = !!trayecto && zona.id !== trayecto.salida && zona.id !== trayecto.llegada;
+  const con = (detalle: string) => (otroSitio ? `${detalle} · ${rutaTrayecto(trayecto!).replace(' → ', ' a ')}` : detalle);
+
+  const enTrayecto = toca ? estadoHerramienta('lluvia', datos) : null;
   if (enTrayecto?.tipo === 'ok') {
-    filas.push({ id: 'lluvia', texto: enTrayecto.respuesta.texto, detalle: 'Lluvia en tu trayecto', ruta: '/lluvia' });
+    filas.push({ id: 'lluvia', texto: enTrayecto.respuesta.texto, detalle: con('Lluvia en tu trayecto'), ruta: '/lluvia' });
   } else {
     filas.push({ id: 'lluvia', texto: hoy?.headline ?? 'Lluvia hora a hora', detalle: hoy ? 'Lluvia hora a hora' : 'Sin datos ahora', ruta: '/lluvia' });
   }
@@ -235,17 +249,17 @@ export function filasPortada(c: {
 
   const e = estadoHerramienta('ida-y-vuelta', datos);
   const ruta = '/ida-y-vuelta';
-  if (e.tipo === 'ok') filas.push({ id: 'ida-y-vuelta', texto: e.respuesta.texto, detalle: 'Ida y vuelta', ruta });
+  if (e.tipo === 'ok') filas.push({ id: 'ida-y-vuelta', texto: e.respuesta.texto, detalle: con('Ida y vuelta'), ruta });
   else if (e.tipo === 'necesita-trayecto') {
     filas.push({ id: 'ida-y-vuelta', texto: 'Pon tu trayecto', detalle: 'Ida y vuelta', ruta: `/trayecto?volver=${encodeURIComponent(ruta)}` });
   } else filas.push({ id: 'ida-y-vuelta', texto: 'Ida y vuelta', detalle: 'Sin datos ahora', ruta });
 
   // Es otra petición y puede tardar o no llegar: mientras, la pregunta
-  filas.push({ id: 'trafico', texto: trafico ?? '¿Hay algo cortado?', detalle: trafico ? 'Tráfico en tu trayecto' : 'Tráfico', ruta: '/trafico' });
+  filas.push({ id: 'trafico', texto: trafico ?? '¿Hay algo cortado?', detalle: trafico ? con('Tráfico en tu trayecto') : 'Tráfico', ruta: '/trafico' });
 
   const ropa = porZona ? respuestaRopa(diasRopa(porZona, suHora, trayecto, zona.id), frio, manana).texto : '';
   const hayRopa = ropa !== '' && !/sin previsión/i.test(ropa);
-  filas.push({ id: 'ropa', texto: hayRopa ? ropa : 'Qué me pongo', detalle: hayRopa ? 'Qué me pongo' : 'Sin datos ahora', ruta: '/que-me-pongo' });
+  filas.push({ id: 'ropa', texto: hayRopa ? ropa : 'Qué me pongo', detalle: hayRopa ? (toca ? con('Qué me pongo') : 'Qué me pongo') : 'Sin datos ahora', ruta: '/que-me-pongo' });
   // Sin respuesta aquí: los precios (hasta 80 KB por provincia) solo se piden en su página
   filas.push({ id: 'gasolina', texto: '¿Dónde reposto barato?', detalle: 'Gasolineras', ruta: '/gasolineras' });
   // Sin respuesta aquí: su previsión es otra (las rutas de una zona, 5 días) y solo se pide en su página
