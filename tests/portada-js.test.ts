@@ -77,10 +77,12 @@ test('portada.js: la hora, el sol y el paisaje de la zona guardada o de la pági
   }
 });
 
-test('zona de cada uno: la elegida, si no la salida de su trayecto, si no ninguna', () => {
+test('zona de cada uno: la salida de su trayecto o la elegida, según lo que mande (0.53.0)', () => {
   const T = JSON.stringify({ salida: 'badalona', llegada: 'barcelona', ida: '08:00', vuelta: '18:30', minutos: 30, dias: '1111100' });
   const de = (g: Record<string, string>) => zonaPropia((k) => g[k] ?? null)?.id;
-  assert.equal(de({ [ZONE_KEY]: 'sabadell', 'dm-trayecto': T }), 'sabadell');
+  assert.equal(de({ [ZONE_KEY]: 'sabadell', 'dm-trayecto': T }), 'badalona');
+  assert.equal(de({ [ZONE_KEY]: 'sabadell', 'dm-trayecto': T, 'dm-manda': 'ciudad' }), 'sabadell');
+  assert.equal(de({ [ZONE_KEY]: 'sabadell' }), 'sabadell');
   assert.equal(de({ 'dm-trayecto': T }), 'badalona');
   assert.equal(de({}), undefined);
   assert.equal(de({ [ZONE_KEY]: 'nada' }), undefined);
