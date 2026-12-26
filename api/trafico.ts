@@ -7,10 +7,13 @@
  * Cada 5 min descarga las incidencias de la DGT (toda España menos Cataluña y el País Vasco; DATEX II, 2,5 MB) y las del
  * Servei Català de Trànsit (Cataluña; GML, 100 KB), se queda con las que tocan una de las rutas de Ruta del finde y las
  * tiene en memoria para nginx en /trafico/rutas (puerto 8081, solo en la red interna). La misma respuesta para todos:
- * de quien visita no sabe nada. Sin base de datos. Lo único que sale a Internet: DGT y SCT.
+ * de quien visita no sabe nada. Sin base de datos. Lo único que sale a Internet: DGT, SCT y Ajuntament.
  *
  * Cuándo una incidencia está en una ruta (enRuta): es la misma carretera y toca el trozo por el que pasa la ruta
  * (carreteras-rutas.json, de tools/generar-carreteras.py). Así una obra en la autovía que cruza no cuenta.
+ *
+ * Desde la 0.55.0, también el estado de la Ronda de Dalt por tramos (Ajuntament de Barcelona, 13 KB), que va con sus
+ * avisos de Trànsit dentro de /trafico/NN en Barcelona y donde haga falta (src/lib/ronda.ts).
  *
  * Si una fuente falla, se siguen dando sus avisos de antes con su hora, y la página deja de enseñarlos cuando son viejos
  * (VIEJO_MS). Cada fuente va por separado.
@@ -19,11 +22,14 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { gzipSync } from 'node:zlib';
 import { CERCA_KM, fuenteDe, fuenteProv, NIVELES, VIEJO_MS, type Aviso, type CaminoTrafico, type Fuente, type Nivel, type Sentido, type Trafico, type TraficoProvincia } from '../src/lib/trafico.ts';
+import { CORTE_NOCHE, paresRonda, SALIDAS, TRAMOS, VIA_RONDA, type AvisoRonda, type EstadoRonda } from '../src/lib/ronda.ts';
 import { ZONES } from '../src/lib/zones.ts';
 import { rutaPorId, type Ruta } from '../src/lib/rutas.ts';
 
 export const DGT = 'https://nap.dgt.es/datex2/v3/dgt/SituationPublication/datex2_v37.xml';
 export const SCT = 'https://www.gencat.cat/transit/opendata/incidenciesGML.xml';
+/** Estado de los 534 tramos de Barcelona: «tramo#AAAAMMDDHHMMSS#estado#previsto» por línea, con la hora de allí */
+export const BCN = 'https://www.bcn.cat/transit/dades/dadestrams.dat';
 /** Con muchas menos (la DGT suele tener más de 500 y el SCT más de 100), ha venido a medias */
 export const MINIMO: Record<Fuente, number> = { dgt: 100, sct: 5 };
 const CADA_MS = 5 * 60_000;
@@ -137,6 +143,7 @@ export function leerSct(xml: string): { total: number; incidencias: Incidencia[]
     let texto: string;
     if (/cadenes/i.test(junto) && !/cami|pesant/i.test(junto)) [nivel, texto] = ['corte', 'Cadenas obligatorias por nieve'];
     else if (/tallada|tancad/i.test(que)) [nivel, texto] = /^amb/i.test(uno('sentit')) || !uno('sentit') ? ['corte', `Cortada ${porque}`] : ['pega', `Cortada en un sentido ${porque}`];
+    else if (obras && /tall total/i.test(junto) && /nocturn/i.test(junto) && !/di[üu]rn/i.test(junto)) [nivel, texto] = ['obras', CORTE_NOCHE];
     else if (/\bneu\b|nevad/i.test(junto)) [nivel, texto] = ['ojo', 'Nieve en la calzada'];
     else if (/\bgel\b|glaç/i.test(junto)) [nivel, texto] = ['ojo', 'Hielo en la calzada'];
     else if (/altern/i.test(junto)) [nivel, texto] = ['pega', `Paso alternativo ${porque}`];
@@ -321,12 +328,72 @@ export function resumenTrayectos(datos: Datos, caminos: Record<string, Camino>):
   return res;
 }
 
+// ── La Ronda de Dalt ──
+
+/** «20261226220553», hora de Barcelona, en ms */
+export function horaBcn(s: string): number {
+  const m = /^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)$/.exec(s);
+  if (!m) return NaN;
+  const [a, me, d, h, mi, se] = m.slice(1).map(Number);
+  const utc = Date.UTC(a, me - 1, d, h, mi, se);
+  const alli = (t: number) => Date.parse(`${new Date(t).toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).replace(' ', 'T')}Z`);
+  const t = utc - (alli(utc) - utc);
+  // Cerca de un cambio de hora, el desfase bueno es el de la hora ya corregida
+  return utc - (alli(t) - t);
+}
+
+export type EstadoBcn = Pick<EstadoRonda, 'el' | 'besos' | 'llobregat'>;
+export function leerBcn(dat: string, ahora: number): EstadoBcn & { el: number } {
+  const tramos = new Map<number, { el: number; estado: number }>();
+  for (const l of dat.split(/\r?\n/)) {
+    const m = /^(\d+)#(\d{14})#([0-6])#/.exec(l);
+    if (m) tramos.set(Number(m[1]), { el: horaBcn(m[2]), estado: Number(m[3]) });
+  }
+  const suyos = [...TRAMOS.besos, ...TRAMOS.llobregat].flatMap((n) => (n === null ? [] : (tramos.get(n) ?? [])));
+  if (tramos.size < 300 || suyos.length < 12) throw new Error(`solo han llegado ${tramos.size} tramos, ${suyos.length} de la Ronda`);
+  // El más viejo: ninguno se da por más reciente de lo que es
+  const el = Math.min(ahora, ...suyos.map((x) => x.el));
+  if (!Number.isFinite(el)) throw new Error('sin hora');
+  const de = (ns: readonly (number | null)[]) => ns.map((n) => (n === null ? 0 : (tramos.get(n)?.estado ?? 0)));
+  return { el, besos: de(TRAMOS.besos), llobregat: de(TRAMOS.llobregat) };
+}
+
+/** Los avisos de la B-20 entre Diagonal y el Nus de la Trinitat. Trànsit da el km; sin él, el de la salida más cercana */
+export function avisosRonda(incidencias: readonly Incidencia[]): AvisoRonda[] {
+  const [primero, ultimo] = [SALIDAS[0].km, SALIDAS[SALIDAS.length - 1].km];
+  const suyas = incidencias.flatMap((i): Hacia[] => {
+    if (mismaVia(i.via) !== mismaVia(VIA_RONDA)) return [];
+    let pks = i.pks;
+    if (!pks.length) {
+      const cerca = SALIDAS.map((s) => ({ km: s.km, lejos: km(i.puntos[0], [s.lat, s.lon]) })).sort((x, y) => x.lejos - y.lejos)[0];
+      if (cerca.lejos > 1.2) return [];
+      pks = [cerca.km];
+    }
+    // Los km crecen hacia el Besòs
+    const t = { ...conTramo({ ...i, pks }), rumbo: i.sentido as Sentido };
+    return t.a >= primero && t.de <= ultimo ? [t] : [];
+  });
+  return suyas
+    .map(enTuSentido)
+    .sort((x, y) => NIVELES.indexOf(x.nivel) - NIVELES.indexOf(y.nivel) || x.de - y.de)
+    .map((x) => {
+      const [de, a] = [Math.round(x.de), Math.round(x.a)];
+      return { nivel: x.nivel, via: VIA_RONDA, texto: x.texto, lugar: de === a ? `km ${de}` : `km ${de} a ${a}`, desde: x.desde, de: x.de, a: x.a, sentido: x.rumbo };
+    });
+}
+export const provinciasRonda = (caminos: Record<string, Camino>): Set<string> =>
+  new Set(paresRonda(caminos as Parameters<typeof paresRonda>[0]).map((k) => ZONES.find((z) => z.id === k.split('_')[0])!.prov));
+export const estadoRonda = (bcn: EstadoBcn | null, datos: Datos): EstadoRonda => ({
+  ...(bcn ?? { el: null, besos: [], llobregat: [] }),
+  avisos: avisosRonda(datos.sct?.incidencias ?? []),
+});
+
 // ── Descargar ──
 
 export type Datos = Record<Fuente, { el: number; incidencias: Incidencia[] } | null>;
 
 async function texto(url: string, pedir: typeof fetch): Promise<string> {
-  const res = await pedir(url, { headers: { Accept: 'application/xml, text/xml', 'User-Agent': 'diademoto.com' }, redirect: 'error', signal: AbortSignal.timeout(60_000) });
+  const res = await pedir(url, { headers: { Accept: 'application/xml, text/xml, text/plain;q=0.9, */*;q=0.1', 'User-Agent': 'diademoto.com' }, redirect: 'error', signal: AbortSignal.timeout(60_000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const b = await res.arrayBuffer();
   if (b.byteLength > MAX_BYTES) throw new Error(`${b.byteLength} bytes`);
@@ -341,6 +408,10 @@ export async function descargar(fuente: Fuente, pedir: typeof fetch = fetch, aho
   return { el: r.el, incidencias: r.incidencias };
 }
 
+export async function descargarBcn(pedir: typeof fetch = fetch, ahora = Date.now()): Promise<EstadoBcn & { el: number }> {
+  return leerBcn(await texto(BCN, pedir), ahora);
+}
+
 export function resumen(datos: Datos, carreteras: Record<string, Trozo[]>): Trafico {
   const rutas = Object.entries(carreteras).map(([id, trozos]): [string, Aviso[]] => [id, avisosRuta(datos[fuenteDe((rutaPorId(id) as Ruta).zona)]?.incidencias ?? [], trozos)]);
   return { fuentes: { dgt: datos.dgt?.el ?? null, sct: datos.sct?.el ?? null }, rutas: Object.fromEntries(rutas) };
@@ -349,6 +420,8 @@ export function resumen(datos: Datos, carreteras: Record<string, Trozo[]>): Traf
 if (import.meta.main) {
   const carreteras = JSON.parse(readFileSync(new URL('./carreteras-rutas.json', import.meta.url), 'utf8')) as Record<string, Trozo[]>;
   const caminos = JSON.parse(readFileSync(new URL('./carreteras-trayectos.json', import.meta.url), 'utf8')) as Record<string, Camino>;
+  /** Provincias con algún trayecto que puede ir por la Ronda (Barcelona y alguna de al lado) */
+  const conRonda = provinciasRonda(caminos);
   const datos: Datos = { dgt: null, sct: null };
   /** Lo que se contesta en cada dirección */
   const cuerpos = new Map<string, { json: Buffer; gzip: Buffer }>();
@@ -357,14 +430,22 @@ if (import.meta.main) {
     cuerpos.set(url, { json, gzip: gzipSync(json) });
   };
   const arranque = Date.now();
-  const cuentas: Record<Fuente, string> = { dgt: '', sct: '' };
+  let bcn: (EstadoBcn & { el: number }) | null = null;
+  const cuentas: Record<Fuente | 'bcn', string> = { dgt: '', sct: '', bcn: '' };
   let espera: NodeJS.Timeout;
   const vuelta = async () => {
     await Promise.all(
-      (['dgt', 'sct'] as const).map(async (f) => {
+      (['dgt', 'sct', 'bcn'] as const).map(async (f) => {
         try {
-          datos[f] = await descargar(f);
-          if (!cuentas[f]) console.log(`${f}: ${datos[f].incidencias.length} avisos`);
+          let que: string;
+          if (f === 'bcn') {
+            bcn = await descargarBcn();
+            que = 'estado de la Ronda de Dalt';
+          } else {
+            datos[f] = await descargar(f);
+            que = `${datos[f].incidencias.length} avisos`;
+          }
+          if (!cuentas[f]) console.log(`${f}: ${que}`);
           else if (cuentas[f] === 'mal') console.log(`${f}: vuelve a funcionar`);
           cuentas[f] = 'bien';
         } catch (err) {
@@ -373,9 +454,9 @@ if (import.meta.main) {
         }
       }),
     );
-    if (datos.dgt || datos.sct) {
+    if (datos.dgt || datos.sct || bcn) {
       pon('/trafico/rutas', resumen(datos, carreteras));
-      for (const [prov, r] of resumenTrayectos(datos, caminos)) pon(`/trafico/${prov}`, r);
+      for (const [prov, r] of resumenTrayectos(datos, caminos)) pon(`/trafico/${prov}`, conRonda.has(prov) ? { ...r, ronda: estadoRonda(bcn, datos) } : r);
     }
     espera = setTimeout(vuelta, CADA_MS);
   };
@@ -392,8 +473,8 @@ if (import.meta.main) {
       return res.end(zip ? cuerpo.gzip : cuerpo.json);
     }
     if (req.method === 'GET' && req.url === '/salud') {
-      // Sano si las dos fuentes son recientes (al arrancar, el mismo margen)
-      const bien = (['dgt', 'sct'] as const).every((f) => Date.now() - (datos[f]?.el ?? arranque) < 2 * VIEJO_MS);
+      // Sano si las dos fuentes son recientes (al arrancar, el mismo margen); el Ajuntament, con más: solo es la Ronda
+      const bien = (['dgt', 'sct'] as const).every((f) => Date.now() - (datos[f]?.el ?? arranque) < 2 * VIEJO_MS) && Date.now() - (bcn?.el ?? arranque) < 6 * 60 * 60_000;
       res.writeHead(bien ? 200 : 503);
       return res.end();
     }

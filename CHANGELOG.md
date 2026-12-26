@@ -7,6 +7,14 @@ diademoto (antes motobrief) está en pruebas: versiones `0.X.Y` hasta la 1.0.
 
 Las versiones anteriores a la 0.5.0 se numeraron después, a partir de lo que se publicó cada día.
 
+## 0.55.0 — 2026-12-26
+
+- **La Ronda de Dalt, en tu trayecto**: si pasas por Barcelona, marca en Tu trayecto que vas por ella y por dónde entras y sales. Tráfico te dice dónde hay atasco ahora, a la ida y a la vuelta, con los datos del Ajuntament, y los cortes y las obras de tu trozo.
+- La portada dice cómo está para el viaje que te toca: «Atasco en la Ronda, a la vuelta».
+- Es el estado de ahora, sin minutos de retraso. Entre Foix y la Carretera d'Esplugues no hay un dato fiable, y lo decimos.
+- Los cortes que son solo de noche se dicen así: «Cortada por las noches por obras». Antes salían como unas obras cualquiera.
+- Por dónde vas se guarda en tu navegador y, si tienes cuenta, también en ella. Para dar el tráfico, el servidor manda la Ronda entera a todos y no sabe cuál es tu trozo.
+
 ## 0.54.0 — 2026-12-26
 
 - **La portada, repasada en el móvil**: tu ciudad y tu cuenta están arriba, con botones que se ven mejor. Ya no sale el aviso «Esto es Barcelona», que tapaba las herramientas.

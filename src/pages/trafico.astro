@@ -2,9 +2,11 @@
 // «Tráfico» (0.51.0): cortes, accidentes, nieve y obras en tu ida y vuelta o, sin trayecto, alrededor de tu ciudad.
 // La lógica, en src/lib/trafico.ts. Se piden los avisos de toda la provincia y el navegador escoge los de tu
 // trayecto: el servidor no sabe cuál es. Sin minutos de atasco: no hay datos abiertos de toda España.
+// La Ronda de Dalt (0.55.0, src/lib/ronda.ts), si está marcada en Tu trayecto: cómo está en tu trozo, a la ida y a la vuelta.
 import '../styles/lluvia.css';
 import '../styles/ida-vuelta.css';
 import '../styles/rutas.css';
+import '../styles/trafico.css';
 import Interior from '../layouts/Interior.astro';
 import Icono from '../components/interfaz/Icono.astro';
 
@@ -25,6 +27,12 @@ const volver = '/trayecto?volver=/trafico';
     <p data-hora class="ll-hora-prevision empty:hidden"></p>
   </section>
 
+  <section data-ronda hidden aria-labelledby="ronda" class="ru-carretera">
+    <h2 id="ronda" class="ru-subtitulo">Ronda de Dalt</h2>
+    <div data-ronda-viajes class="tf-viajes"></div>
+    <p data-ronda-nota class="ru-aviso-datos"></p>
+  </section>
+
   <section aria-labelledby="avisos" class="ru-carretera">
     <h2 id="avisos" class="ru-subtitulo" data-donde>En la carretera</h2>
     <p data-por class="ru-aviso-datos empty:hidden"></p>
@@ -42,10 +50,11 @@ const volver = '/trayecto?volver=/trafico';
   </a>
 
   <Fragment slot="fuentes">
-    No todos los cortes salen en estos avisos, pueden cambiar y no incluyen las calles ni los minutos de atasco: que no salga nada no
+    No todos los cortes salen en estos avisos, pueden cambiar y no incluyen las calles ni los minutos de atasco (de los atascos, solo la Ronda de Dalt, por tramos): que no salga nada no
     garantiza que la carretera esté libre. Miramos el camino más rápido entre los centros de las dos ciudades; si vas por otro sitio, no lo vemos.
     Cortes, accidentes, nieve y obras: <a href="https://nap.dgt.es/" rel="noopener">DGT</a> y, en Cataluña,
     <a href="https://transit.gencat.cat/" rel="noopener">Servei Català de Trànsit</a> (Generalitat de Catalunya), resumidos por diademoto.
+    Estado de la Ronda de Dalt: <a href="https://opendata-ajuntament.barcelona.cat/data/es/dataset/trams" rel="noopener">Ajuntament de Barcelona</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>), resumido por diademoto.
     Caminos, © colaboradores de <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>.
   </Fragment>
 </Interior>
@@ -57,7 +66,8 @@ const volver = '/trayecto?volver=/trafico';
   import { conHora, enumerar, rutaTrayecto } from '../lib/portada';
   import { el, sinCorte } from '../lib/render';
   import { sol } from '../lib/sol';
-  import { CERCA_KM, claveTrayecto, fuenteProv, NOMBRE_FUENTE, pedirProvincia, reparte, titularTrafico, traficoTrayecto, type Fuente, type TraficoProvincia } from '../lib/trafico';
+  import { CERCA_KM, claveTrayecto, fuenteProv, NOMBRE_FUENTE, pedirProvincia, reparte, traficoTrayecto, nombreViaje, type Fuente, type TraficoProvincia } from '../lib/trafico';
+  import { leerRonda, RONDA_KEY, sinRonda, titularConRonda, traficoRonda, type TraficoRonda, type ViajeRonda } from '../lib/ronda';
   import { paisajeDe } from '../lib/zone-choice';
   import { zoneById } from '../lib/zones';
   import { lista, WEB } from '../scripts/carretera';
@@ -71,6 +81,14 @@ const volver = '/trayecto?volver=/trafico';
   const salida = (trayecto && zoneById(trayecto.salida)) || zonaLluvia;
   const llegada = (trayecto && zoneById(trayecto.llegada)) || salida;
   const { prov } = claveTrayecto(salida, llegada);
+  function rondaGuardada() {
+    try {
+      return leerRonda(localStorage.getItem(RONDA_KEY), trayecto);
+    } catch {
+      return null; // bloqueado
+    }
+  }
+  const ronda = rondaGuardada();
 
   let datos: TraficoProvincia | null = null;
   let cargando = true;
@@ -100,16 +118,49 @@ const volver = '/trayecto?volver=/trafico';
     return p;
   }
 
+  /** 1 y 2, fluido; el atasco, como una pega: casi a diario hay alguno */
+  const NIVEL: Record<ViajeRonda['peor'], string> = { 6: 'corte', 5: 'pega', 4: 'pega', 3: 'obras', 1: 'bien', 0: 'obras' };
+  function viaje(v: ViajeRonda, ahora: number) {
+    const caja = el('div', 'tf-viaje');
+    const cuerpo = el('div', 'ru-aviso');
+    cuerpo.dataset.nivel = NIVEL[v.peor];
+    cuerpo.append(el('p', 'tf-estado', v.estado));
+    if (v.detalle) cuerpo.append(el('p', 'ru-aviso-datos', v.detalle));
+    caja.append(el('h3', 'tf-titulo', nombreViaje(v.viaje)), el('p', 'ru-aviso-datos', v.camino), cuerpo);
+    if (v.avisos.length) caja.append(lista(v.avisos.map((a) => ({ ...a, via: '' })), ahora));
+    return caja;
+  }
+  function pintarRonda(r: TraficoRonda | null, ahora: number) {
+    $('[data-ronda]').hidden = !ronda;
+    if (!ronda) return;
+    $('[data-ronda-viajes]').replaceChildren(...(r ? r.viajes.map((v) => viaje(v, ahora)) : [el('p', 'int-gris', 'Ahora no tenemos datos recientes de la Ronda.')]));
+    const h = r?.el ? new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' }).format(r.el).replace(/^0(\d)/, '$1') : '';
+    poner(
+      '[data-ronda-nota]',
+      [
+        h && `Estado de ${theClock(h)}: es el de ahora, no una previsión. Lo miden para los coches; en moto puede afectarte menos.`,
+        r && !h && 'El Ajuntament no ha dado el estado de la última media hora.',
+        r?.sinAvisos && 'Ahora faltan los cortes y las obras de Trànsit.',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    );
+  }
+
   function pintar() {
     pintarCielo();
     if (cargando && !datos) return;
     const ahora = Date.now();
-    const t = traficoTrayecto(datos, salida, llegada, ahora);
+    const todo = traficoTrayecto(datos, salida, llegada, ahora);
+    const t = todo && ronda ? sinRonda(todo) : todo;
+    const deRonda = traficoRonda(datos, ronda, trayecto, ahora, conHora(nowInZone('Europe/Madrid'), location.search).slice(11, 16));
+    const titular = titularConRonda(t, deRonda, ahora);
+    pintarRonda(deRonda, ahora);
     const caja = $('[data-carretera]');
     if (!t) {
       const sinRed = !navigator.onLine;
-      poner('[data-titular]', sinRed ? 'Sin conexión' : 'Sin datos');
-      poner('[data-detalle]', '');
+      poner('[data-titular]', titular?.texto ?? (sinRed ? 'Sin conexión' : deRonda ? 'Faltan datos' : 'Sin datos'));
+      poner('[data-detalle]', sinCorte(titular?.detalle ?? ''));
       poner('[data-hora]', '');
       poner('[data-por]', '');
       poner('[data-nota]', '');
@@ -120,9 +171,8 @@ const volver = '/trayecto?volver=/trafico';
       );
       return;
     }
-    const titular = titularTrafico(t, ahora);
-    poner('[data-titular]', titular.texto);
-    poner('[data-detalle]', sinCorte(titular.detalle));
+    poner('[data-titular]', titular!.texto);
+    poner('[data-detalle]', sinCorte(titular!.detalle));
     // Sin nadie que avise (País Vasco), no hay hora
     const hora = t.fuentes.length ? new Intl.DateTimeFormat('es-ES', { timeZone: salida.timezone, hour: '2-digit', minute: '2-digit' }).format(t.el).replace(/^0(\d)/, '$1') : '';
     poner('[data-hora]', t.fuentes.length ? `${navigator.onLine ? '' : 'Sin conexión · '}Avisos de ${theClock(hora)}` : '');
@@ -135,15 +185,16 @@ const volver = '/trayecto?volver=/trafico';
         : t.mar
           ? `Se va por mar: miramos a ${CERCA_KM} km o menos de ${salida.name} y de ${llegada.name}.`
           : salida === llegada
-            ? `A ${CERCA_KM} km o menos del centro de ${salida.name}. ${trayecto ? 'Las calles no salen en estos avisos.' : guardado ? 'Las calles no salen en estos avisos.' : 'Pon tu trayecto y miramos tu camino.'}`
+            ? `A ${CERCA_KM} km o menos del centro de ${salida.name}. ${trayecto ? `Las calles no salen en estos avisos.${!ronda && salida.id === 'barcelona' ? ' Si vas por la Ronda de Dalt, márcalo en tu trayecto y te decimos cómo está.' : ''}` : guardado ? 'Las calles no salen en estos avisos.' : 'Pon tu trayecto y miramos tu camino.'}`
             : '',
     );
     const { importantes, resto } = reparte(t.avisos, ahora);
     const abiertas = caja.querySelector('details')?.open ?? false;
     const partes: HTMLElement[] = [];
     const quien = enumerar(t.fuentes.map((f) => NOMBRE_FUENTE[f]));
+    const demas = ronda ? 'Fuera de la Ronda, sin' : 'Sin';
     if (importantes.length) partes.push(lista(importantes, ahora));
-    else if (t.fuentes.length) partes.push(el('p', 'ru-aviso-texto', `Sin cortes, accidentes ni nieve en los avisos de ${quien}.`));
+    else if (t.fuentes.length) partes.push(el('p', 'ru-aviso-texto', `${demas} cortes, accidentes ni nieve en los avisos de ${quien}.`));
     if (resto.length) {
       const d = el('details', 'ru-obras');
       d.open = abiertas;

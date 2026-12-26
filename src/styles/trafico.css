@@ -1,0 +1,10 @@
+/* Tráfico (0.55.0): la Ronda de Dalt, a la ida y a la vuelta. Lo demás, las piezas de rutas.css */
+.tf-viajes { display: grid; gap: 20px; }
+@media (min-width: 700px) {
+  .tf-viajes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+}
+.tf-viaje { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tf-titulo { margin: 0; font-size: 17px; font-weight: 600; }
+.tf-titulo + .ru-aviso-datos { margin-top: -6px; }
+.tf-estado { font-size: 18px; font-weight: 600; line-height: 1.3; }
+.ru-aviso[data-nivel='bien'] { border-left: 4px solid var(--seco); }

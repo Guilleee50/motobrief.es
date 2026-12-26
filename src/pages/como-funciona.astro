@@ -253,6 +253,14 @@ const INDICE = [
             avisos no quiere decir que la carretera esté abierta. En Tráfico, tu navegador pide los de toda la provincia y escoge los de tu
             trayecto: a nuestro servidor solo le llega la provincia.
           </li>
+          <li>
+            <strong class="cf-tinta">La Ronda de Dalt</strong> (Tráfico, si la marcas en Tu trayecto): los atascos, por tramos, del
+            <a class="int-enlace" href="https://opendata-ajuntament.barcelona.cat/data/es/dataset/trams" rel="noopener">Ajuntament de Barcelona</a>
+            (<a class="int-enlace" href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>), que casi siempre
+            los renueva cada 5 a 15 minutos. Es el estado de ahora, sin minutos de retraso ni previsión, y no lo damos si tiene más de media hora. Entre Foix y la Carretera
+            d'Esplugues sus datos no cambian nunca, y decimos «sin dato». La Ronda entera va dentro de los avisos de la provincia, los pida quien los pida:
+            nuestro servidor no sabe si vas por ella.
+          </li>
         </ul>
         <p class="int-gris">
           Se actualiza cada 15 minutos en Barcelona y alrededores y cada hora en las demás ciudades y en las rutas de fuera de Cataluña. Tu navegador le pide la previsión a diademoto, no a Open-Meteo:
@@ -288,7 +296,7 @@ const INDICE = [
               <h4>En tu navegador</h4>
               <p class="int-gris">
                 Se guarda la zona que eliges, tu trayecto si lo pones (zona de salida y de llegada, horas
-                de ida y vuelta, lo que tardas y qué días), si ahora miras tu ciudad o tu trayecto, la franja de horas de Ida y vuelta, cómo llevas el frío (Qué me pongo), la ruta de Ruta del finde, qué gasolina buscas y dónde (Gasolineras), tus quedadas (con la clave para cambiar las que creas), los kilómetros, los datos y el mantenimiento de tu moto (probadores), si dijiste «Ahora no» al aviso de instalar, y la
+                de ida y vuelta, lo que tardas, qué días y, si lo marcas, por dónde entras y sales de la Ronda de Dalt), si ahora miras tu ciudad o tu trayecto, la franja de horas de Ida y vuelta, cómo llevas el frío (Qué me pongo), la ruta de Ruta del finde, qué gasolina buscas y dónde (Gasolineras), tus quedadas (con la clave para cambiar las que creas), los kilómetros, los datos y el mantenimiento de tu moto (probadores), si dijiste «Ahora no» al aviso de instalar, y la
                 última previsión, para poder enseñarla sin conexión. Todo se queda en tu navegador, en
                 este móvil u ordenador, salvo que actives avisos o crees una cuenta: qué se guarda entonces en el servidor está más abajo.
               </p>
@@ -389,7 +397,7 @@ const INDICE = [
             <div class="cf-item-textos">
               <h4>Tu cuenta</h4>
               <p class="int-gris">
-                Es opcional. Guarda en el servidor los ajustes de tu navegador (también tu trayecto, con sus horas, el mantenimiento de tu moto y tus quedadas),
+                Es opcional. Guarda en el servidor los ajustes de tu navegador (también tu trayecto, con sus horas y la Ronda si la marcas, el mantenimiento de tu moto y tus quedadas),
                 el nombre si lo pones, qué tipo de dispositivos usas y cuándo entraron por última vez, y la parte
                 pública de tus llaves de acceso. Sin contraseña; tu cara o tu huella no salen de tu móvil.
                 Dos cookies mantienen la sesión. Para que nadie cree cuentas en masa, el servidor recuerda durante un día

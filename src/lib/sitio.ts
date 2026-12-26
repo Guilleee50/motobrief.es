@@ -14,7 +14,7 @@ export const DOMAIN = 'diademoto.com';
 export const CONTACTO = `contacto@${DOMAIN}`;
 export const OLD_DOMAIN = 'motobrief.es';
 
-/** Lo que se guarda en localStorage y merece llevarse (zona, horas de ida y vuelta, resumen, Tu trayecto, Qué me pongo, Ruta del finde, Gasolineras, Mantenimiento) */
+/** Lo que se guarda en localStorage y merece llevarse (zona, horas de ida y vuelta, resumen, Tu trayecto y la Ronda, Qué me pongo, Ruta del finde, Gasolineras, Mantenimiento) */
 export const MOVE_KEYS = [
   'motobrief-zona',
   'mb-ida-vuelta',
@@ -23,6 +23,7 @@ export const MOVE_KEYS = [
   'mb-avisos-dias',
   'mb-resumen',
   'dm-trayecto',
+  'dm-ronda',
   'dm-manda',
   'dm-ropa',
   'dm-ruta',
